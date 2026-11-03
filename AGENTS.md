@@ -12,7 +12,7 @@ npm registry.
 
 "The consumer monorepo" is this file's name for the one private repository, beside `nxgt-federation`, that consumes these packages. No private application name appears anywhere in this repository, nor an internal name for the set of applications ("the parc", "the estate") (owner, 2026-10-11): use generic wording such as "the consumer monorepo" or "the applications that use these packages". Repository names under `nxgt-*` are fine.
 
-It holds thirteen packages: the nine extracted from the consumer monorepo, the two
+It holds fourteen packages: the nine extracted from the consumer monorepo, the two
 that existed only in `nxgt-federation` — `shared-events`, `shared-graphql` —
 `env`, written here on 2026-09-22 and the first with a `bin`, and `i18n-vue`,
 written here on 2026-09-27 from the Vue layer of nxgt-mail's
@@ -673,7 +673,7 @@ is the check that would have caught it, and a stale lock within one minor too.
 
 ### `typescript` is a peer, 6 or 7, widened together
 
-Every package declares `typescript: ^6.0.3 || ^7.0.0`, and the thirteen
+Every package declares `typescript: ^6.0.3 || ^7.0.0`, and the fourteen
 ranges move together. Two packages arrived from `nxgt-federation` on
 `~7.0.2` while the others said `^6.0.3`: two ranges with no version in common,
 so a consumer installing the set got a peer conflict. `scripts/newest-peers.ts`
@@ -703,7 +703,7 @@ packages/*/src` finds only shared-openapi's files. Two rules keep it that way:
 
 Measured under 7.0.2 when the ranges widened (2026-10-10), by the "Newest
 peers" flow run locally: `build.ts`'s `tsc --emitDeclarationOnly` emits all
-thirteen packages, the same files as 6 (members and unions reordered, a type
+fourteen packages, the same files as 6 (members and unions reordered, a type
 named through its source import, never a TS2883); `typecheck`, the package
 suites and `verify:artifacts` pass; every subpath imports under Bun, and under
 Node the same 28 of 37 as with 6 (the other nine reach `'bun'`); a consumer's
@@ -725,12 +725,12 @@ to run on it.
 
 **`bun check` does not replace tsc here.** Bun 1.4.3's built-in checker
 (there is no `bun tsc`) reported the same result as `tsc --noEmit` on all
-thirteen packages after a build, and the same five planted errors at the same
+fourteen packages after a build, and the same five planted errors at the same
 positions (TS2322, TS2578, TS7006, TS2305, TS2339), about eight times faster
 (1.8 s against 13.9 s in total, measured 2026-10-14). Three things keep tsc:
 `bun check` checks with the TypeScript 6.0.3 Bun embeds, not the
 `typescript` the workspace installs, so the "Newest peers" job would check 6
-while claiming 7, and the thirteen packages' peer
+while claiming 7, and the fourteen packages' peer
 `typescript: ^6.0.3 || ^7.0.0` would go untested at its newest end; it emits
 no declarations, so `build.ts`'s `tsc --emitDeclarationOnly` stays; and at
 the root, `bun check` runs the `check` script (Biome) instead. `vue-tsc`

@@ -222,7 +222,7 @@ export function cloudflare(options: CloudflareOptions): DnsProvider {
 				undefined,
 				toCf(input),
 			);
-			return fromCf(env.result as CfRecord);
+			return fromCf(requireResult(env.result));
 		},
 
 		async updateRecord(zoneId, id, input) {
@@ -234,9 +234,19 @@ export function cloudflare(options: CloudflareOptions): DnsProvider {
 				undefined,
 				toCf(input),
 			);
-			return fromCf(env.result as CfRecord);
+			return fromCf(requireResult(env.result));
 		},
 	};
+}
+
+function requireResult(result: unknown): CfRecord {
+	if (typeof result !== 'object' || result === null || Array.isArray(result)) {
+		throw new DnsProviderError(
+			'UNAVAILABLE',
+			'Cloudflare answered with an unexpected body',
+		);
+	}
+	return result as CfRecord;
 }
 
 function parseRetryAfter(value: string | null): number | undefined {

@@ -14,6 +14,7 @@ repository is the single copy.
 | --- | --- |
 | `@nxgt/shared-logging` | Winston logger, Hono request logging |
 | `@nxgt/shared-openapi` | Shared OpenAPI 3.2 components and codegen |
+| `@nxgt/dns` | A `DnsProvider` interface and a Cloudflare implementation: find a zone, list, create and update records, no delete |
 | `@nxgt/i18n` | Message catalogues, ICU formatting, `LocaleKey` |
 | `@nxgt/i18n-vue` | Checked ICU catalogues, `t` typed in Vue templates, a reactive locale, a Vite plugin and a Nuxt module |
 | `@nxgt/shared` | Domain types, the two principal shapes, helpers |

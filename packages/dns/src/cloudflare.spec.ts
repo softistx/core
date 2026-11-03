@@ -534,3 +534,26 @@ describe('against an in-process fake Cloudflare', () => {
 		expect((await failure(p.listRecords('z'))).code).toBe('UNAVAILABLE');
 	});
 });
+
+describe('malformed success body', () => {
+	test('createRecord throws a DnsProviderError, not a TypeError', async () => {
+		const dns = cloudflare({
+			token: 'tok',
+			fetch: (async () =>
+				new Response(JSON.stringify({ success: true }), {
+					status: 200,
+					headers: { 'content-type': 'application/json' },
+				})) as unknown as typeof fetch,
+		});
+		const err = await dns
+			.createRecord('z', {
+				name: 'a.com',
+				type: 'A',
+				content: '1.1.1.1',
+				ttl: 1,
+			})
+			.catch((e) => e);
+		expect(err).toBeInstanceOf(DnsProviderError);
+		expect(err.code).toBe('UNAVAILABLE');
+	});
+});
