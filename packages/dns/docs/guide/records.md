@@ -29,14 +29,16 @@ never asks for a bare TLD. That is one request per label in the worst case.
 ## Names
 
 `name` is always the full name (`example.com` for the apex, `_dmarc.example.com`
-for a label). Cloudflare returns full names too, so a comparison with a
-listed record works as is. `listRecords` matches `name` exactly.
+for a label). Cloudflare returns full names too, in lowercase, so lowercase
+the name you compare with. A comparison with a listed record then works. `listRecords` matches `name` exactly.
 
 ## TXT
 
-`content` is the plain value. Over 255 characters it is sent as quoted chunks
-(`"..." "..."`), which resolvers join back. Cloudflare may return a TXT quoted,
-so compare after stripping quotes and joining chunks.
+`content` is the plain value, and it comes back as the plain value: comparing
+`content` of a listed TXT with the one you wrote works as is. The package
+quotes and escapes it for Cloudflare (a value over 255 bytes, or holding a
+quote or a backslash, is sent as quoted chunks of at most 255 UTF-8 bytes) and
+unquotes, joins and unescapes what Cloudflare returns.
 
 ## SRV and CAA
 
@@ -52,8 +54,9 @@ await dns.createRecord(zone.id, {
 ## Proxied
 
 Only A, AAAA and CNAME have a proxy. They are written `proxied: false` unless
-you pass `proxied: true`. `updateRecord` replaces the record, so pass the
-`proxied` you want to keep.
+you pass `proxied: true`. `updateRecord` replaces the record (a PUT), so pass the
+`proxied` you want to keep. It also resets the record's Cloudflare `comment` and
+`tags`, which this package does not read or write.
 
 ## Timeouts and aborts
 

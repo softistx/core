@@ -557,3 +557,146 @@ describe('malformed success body', () => {
 		expect(err.code).toBe('UNAVAILABLE');
 	});
 });
+
+describe('unexpected bodies are DnsProviderErrors', () => {
+	const bodies: [string, string][] = [
+		['a null body', 'null'],
+		['an array body', '[]'],
+		['a primitive body', '42'],
+	];
+	const run = (
+		name: string,
+		call: (p: ReturnType<typeof cloudflare>) => Promise<unknown>,
+		raw: string,
+	) =>
+		test(name, async () => {
+			const { fetch } = fake(() => new Response(raw, { status: 200 }));
+			const err = await failure(call(cloudflare({ token: TOKEN, fetch })));
+			expect(err.code).toBe('UNAVAILABLE');
+		});
+	const input = {
+		name: 'a.com',
+		type: 'A',
+		content: '1.1.1.1',
+		ttl: 1,
+	} as const;
+	const methods: [
+		string,
+		(p: ReturnType<typeof cloudflare>) => Promise<unknown>,
+	][] = [
+		['findZone', (p) => p.findZone('example.com')],
+		['listRecords', (p) => p.listRecords('z')],
+		['createRecord', (p) => p.createRecord('z', input)],
+		['updateRecord', (p) => p.updateRecord('z', 'r', input)],
+	];
+	for (const [m, call] of methods) {
+		for (const [label, raw] of bodies) run(`${m}: ${label}`, call, raw);
+		for (const [label, result] of [
+			['an object result', '{}'],
+			['a null row', '[null]'],
+			['a row without id', '[{"name":"x"}]'],
+		] as const) {
+			if (m === 'createRecord' || m === 'updateRecord') continue;
+			run(`${m}: ${label}`, call, `{"success":true,"result":${result}}`);
+		}
+	}
+});
+
+describe('findZone and listRecords details', () => {
+	test('findZone asks for 5 zones per page and reads the first', async () => {
+		const { fetch, calls } = fake(() =>
+			ok([
+				{ id: 'z1', name: 'example.com' },
+				{ id: 'z2', name: 'other.com' },
+			]),
+		);
+		const zone = await cloudflare({ token: TOKEN, fetch }).findZone(
+			'example.com',
+		);
+		expect(zone.id).toBe('z1');
+		expect(calls[0]?.url.searchParams.get('per_page')).toBe('5');
+	});
+
+	test('listRecords fails when there are more pages than it reads', async () => {
+		const { fetch, calls } = fake(() =>
+			ok([rec()], { result_info: { total_pages: 250 } }),
+		);
+		const err = await failure(
+			cloudflare({ token: TOKEN, fetch }).listRecords('z'),
+		);
+		expect(err.code).toBe('UNAVAILABLE');
+		expect(err.message).toContain('250');
+		expect(err.message).toContain('200');
+		expect(calls).toHaveLength(200);
+	});
+
+	test('without result_info a full page means keep reading', async () => {
+		const { fetch, calls } = fake(({ url }) => {
+			const page = Number(url.searchParams.get('page'));
+			const n = page === 1 ? 100 : 3;
+			return ok(
+				Array.from({ length: n }, (_, i) => rec({ id: `p${page}-${i}` })),
+			);
+		});
+		const records = await cloudflare({ token: TOKEN, fetch }).listRecords('z');
+		expect(records).toHaveLength(103);
+		expect(calls).toHaveLength(2);
+	});
+});
+
+describe('TXT round trip', () => {
+	// A fake zone that stores TXT like Cloudflare: quoted when chunked.
+	function store() {
+		const rows: Record<string, unknown>[] = [];
+		const { fetch } = fake(({ init }) => {
+			if (init.method === 'POST') {
+				const body = JSON.parse(String(init.body)) as { content: string };
+				const row = { id: `r${rows.length}`, ...body, proxied: undefined };
+				rows.push(row);
+				return ok(row);
+			}
+			return ok(rows, { result_info: { total_pages: 1 } });
+		});
+		return cloudflare({ token: TOKEN, fetch });
+	}
+	const base = {
+		name: 's._domainkey.example.com',
+		type: 'TXT',
+		ttl: 1,
+	} as const;
+
+	test('a 418-char DKIM value comes back equal', async () => {
+		const dns = store();
+		const dkim = `v=DKIM1; k=rsa; p=${'MIIBIjANBgkq'.repeat(34).slice(0, 400)}`;
+		expect(dkim).toHaveLength(418);
+		const created = await dns.createRecord('z', { ...base, content: dkim });
+		expect(created.content).toBe(dkim);
+		const [listed] = await dns.listRecords('z');
+		expect(listed?.content).toBe(dkim);
+	});
+
+	test('quotes and backslashes are escaped and restored', async () => {
+		const dns = store();
+		const value = 'a "quoted" \\ value';
+		const created = await dns.createRecord('z', { ...base, content: value });
+		expect(created.content).toBe(value);
+	});
+
+	test('chunks are 255 UTF-8 bytes, not UTF-16 units', async () => {
+		const { fetch, calls } = fake(() => ok(rec({ type: 'TXT' })));
+		const value = 'é'.repeat(200);
+		await cloudflare({ token: TOKEN, fetch }).createRecord('z', {
+			...base,
+			content: value,
+		});
+		const { content } = JSON.parse(String(calls[0]?.init.body)) as {
+			content: string;
+		};
+		const chunks = [...content.matchAll(/"([^"]*)"/g)].map((m) => m[1] ?? '');
+		expect(chunks.length).toBe(2);
+		for (const c of chunks) {
+			expect(new TextEncoder().encode(c).length).toBeLessThanOrEqual(255);
+		}
+		expect(chunks.join('')).toBe(value);
+	});
+});

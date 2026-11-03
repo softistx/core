@@ -99,6 +99,21 @@ export function cloudflare(options: CloudflareOptions): DnsProvider {
 		} catch {
 			envelope = undefined;
 		}
+		if (
+			envelope !== undefined &&
+			(typeof envelope !== 'object' ||
+				envelope === null ||
+				Array.isArray(envelope))
+		) {
+			if (res.ok) {
+				throw new DnsProviderError(
+					'UNAVAILABLE',
+					'Cloudflare answered with an unexpected body',
+					{ status: res.status },
+				);
+			}
+			envelope = undefined;
+		}
 
 		if (res.ok && envelope?.success !== false) {
 			if (envelope === undefined) {
@@ -183,9 +198,12 @@ export function cloudflare(options: CloudflareOptions): DnsProvider {
 				const env = await call('GET', '/zones', {
 					name: candidate,
 					status: 'active',
-					per_page: '1',
+					// Cloudflare's List Zones minimum is 5; only the first row is read.
+					per_page: '5',
 				});
-				const zone = (env.result as DnsZone[] | undefined)?.[0];
+				const zone = requireArray(env.result)[0] as unknown as
+					| DnsZone
+					| undefined;
 				if (zone) return { id: zone.id, name: zone.name };
 			}
 			throw new DnsProviderError(
@@ -197,6 +215,7 @@ export function cloudflare(options: CloudflareOptions): DnsProvider {
 		async listRecords(zoneId, filter?: ListRecordsFilter) {
 			const zone = requireId('zoneId', zoneId);
 			const records: DnsRecord[] = [];
+			let totalPages: number | undefined;
 			for (let page = 1; page <= MAX_PAGES; page++) {
 				const query: Record<string, string> = {
 					page: String(page),
@@ -205,13 +224,20 @@ export function cloudflare(options: CloudflareOptions): DnsProvider {
 				if (filter?.name) query['name'] = filter.name;
 				if (filter?.type) query['type'] = filter.type;
 				const env = await call('GET', `/zones/${zone}/dns_records`, query);
-				for (const r of (env.result as CfRecord[] | undefined) ?? []) {
-					records.push(fromCf(r));
-				}
-				const total = env.result_info?.total_pages ?? 1;
-				if (page >= total) break;
+				const rows = requireArray(env.result);
+				for (const r of rows) records.push(fromCf(r as unknown as CfRecord));
+				totalPages = env.result_info?.total_pages;
+				// Without result_info, a full page means there may be more.
+				const done =
+					typeof totalPages === 'number'
+						? page >= totalPages
+						: rows.length < PER_PAGE;
+				if (done) return records;
 			}
-			return records;
+			throw new DnsProviderError(
+				'UNAVAILABLE',
+				`Cloudflare lists more than ${MAX_PAGES} pages of records (${totalPages ?? 'an unknown number of'} pages, ${records.length} rows read); narrow the listing with a name or type filter`,
+			);
 		},
 
 		async createRecord(zoneId, input) {
@@ -239,6 +265,25 @@ export function cloudflare(options: CloudflareOptions): DnsProvider {
 	};
 }
 
+function requireArray(result: unknown): Record<string, unknown>[] {
+	if (
+		!Array.isArray(result) ||
+		!result.every(
+			(r) =>
+				typeof r === 'object' &&
+				r !== null &&
+				!Array.isArray(r) &&
+				typeof (r as { id?: unknown }).id === 'string',
+		)
+	) {
+		throw new DnsProviderError(
+			'UNAVAILABLE',
+			'Cloudflare answered with an unexpected body',
+		);
+	}
+	return result as Record<string, unknown>[];
+}
+
 function requireResult(result: unknown): CfRecord {
 	if (typeof result !== 'object' || result === null || Array.isArray(result)) {
 		throw new DnsProviderError(
@@ -258,14 +303,45 @@ function parseRetryAfter(value: string | null): number | undefined {
 	return Math.max(0, Math.ceil((date - Date.now()) / 1000));
 }
 
-/** Cloudflare wants a long TXT as quoted chunks of at most 255 characters. */
+const encoder = new TextEncoder();
+
+/**
+ * Cloudflare wants a TXT with quotes, backslashes or over 255 bytes as quoted
+ * chunks of at most 255 bytes (UTF-8), with `\` and `"` escaped.
+ */
 function txtContent(content: string): string {
-	if (content.startsWith('"') || content.length <= TXT_CHUNK) return content;
-	const chunks: string[] = [];
-	for (let i = 0; i < content.length; i += TXT_CHUNK) {
-		chunks.push(`"${content.slice(i, i + TXT_CHUNK).replaceAll('"', '\\"')}"`);
+	if (content.startsWith('"')) return content;
+	if (encoder.encode(content).length <= TXT_CHUNK && !/["\\]/.test(content)) {
+		return content;
 	}
-	return chunks.join(' ');
+	const chunks: string[] = [];
+	let chunk = '';
+	let size = 0;
+	for (const ch of content) {
+		const n = encoder.encode(ch).length;
+		if (size + n > TXT_CHUNK) {
+			chunks.push(chunk);
+			chunk = '';
+			size = 0;
+		}
+		chunk += ch;
+		size += n;
+	}
+	chunks.push(chunk);
+	return chunks
+		.map((c) => `"${c.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`)
+		.join(' ');
+}
+
+const QUOTED_CHUNKS = /^"(?:[^"\\]|\\.)*"(?:\s+"(?:[^"\\]|\\.)*")*$/;
+
+/** The plain value of a TXT that Cloudflare returns as quoted chunks. */
+function txtPlain(content: string): string {
+	const trimmed = content.trim();
+	if (!QUOTED_CHUNKS.test(trimmed)) return content;
+	return [...trimmed.matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+		.map((m) => (m[1] ?? '').replace(/\\(.)/g, '$1'))
+		.join('');
 }
 
 function toCf(input: DnsRecordInput) {
@@ -296,7 +372,7 @@ function fromCf(r: CfRecord): DnsRecord {
 		id: r.id,
 		name: r.name,
 		type: r.type,
-		content: r.content ?? '',
+		content: r.type === 'TXT' ? txtPlain(r.content ?? '') : (r.content ?? ''),
 		ttl: r.ttl,
 	};
 	if (r.priority !== undefined) record.priority = r.priority;
