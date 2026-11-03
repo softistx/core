@@ -2,8 +2,7 @@
 
 ## Now
 
-- 0.1.0: the `DnsProvider` interface and the Cloudflare implementation
-  (find a zone, list, create, update).
+Nothing in progress.
 
 ## Next
 
@@ -18,4 +17,5 @@
 
 ## Shipped
 
-Nothing yet.
+- 0.1.0: the `DnsProvider` interface and the Cloudflare implementation
+  (find a zone, list, create, update).

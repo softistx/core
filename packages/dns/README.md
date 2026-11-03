@@ -11,7 +11,8 @@ package does not.
 | --- | --- |
 | `@nxgt/dns` | `cloudflare`, `DnsProviderError`, and the types |
 
-No dependency: it uses the platform `fetch` (Node 20+, Bun, Deno).
+No dependency: it uses the platform `fetch` (Node 20.3+, Bun, Deno). The
+`typescript` peer is only for the shipped types.
 
 ```sh
 bun add @nxgt/dns

@@ -26,7 +26,9 @@ await sleep((e.retryAfter ?? 5) * 1000);
 
 ## `INVALID`
 
-Cloudflare refused the request (400, 409, 422...) or an argument was empty.
+Cloudflare refused the request (400, 409, 422...), or an argument was refused
+before any request: an empty token given to `cloudflare()`, an empty id, or a
+name with fewer than two labels given to `findZone`.
 The message carries Cloudflare's own text, and `providerCodes` its codes.
 Common causes: an MX without `priority`, a CNAME next to another record of the
 same name, a duplicate record, a TTL out of range.
