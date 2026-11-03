@@ -105,8 +105,8 @@ describe('buildMandate', () => {
 		],
 		['no hand-back', /Never end a turn by handing back or waiting/],
 		[
-			'the /clear question at every task boundary',
-			/except at a task boundary: every merged PR and published version is reported in a short line, then save the next step in the queue and ask « Tâche terminée — `\/clear` maintenant \? » with AskUserQuestion, giving the resume path/,
+			'the owner asks for /clear; no question per task',
+			/except at a task boundary: every merged PR and published version is reported in a short line, then save the next step in the queue and keep the resume file current\. The owner asks for `\/clear`; propose it once, at ~50 % context/,
 		],
 		[
 			'review, then docs',

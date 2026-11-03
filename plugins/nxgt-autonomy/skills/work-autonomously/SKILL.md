@@ -8,8 +8,8 @@ description: >-
   when the owner said to keep going, else the scout) and plan the roadmap
   instead of stopping. Owner decisions go through interactive questions,
   recommended option first; a question unanswered after 5 minutes goes to
-  the unanswered-question-resolver. It signals each finished task and
-  asks the /clear question after every merged PR and published version, never starts unapproved work, and never takes an
+  the unanswered-question-resolver. It signals each finished task after every
+  merged PR and published version (the owner asks for /clear), never starts unapproved work, and never takes an
   irreversible step without an explicit answer. Read it at the start of a
   session, when an item lands, and
   before ending any turn.
@@ -21,8 +21,7 @@ description: >-
 
 **This is the default mode of every session in a git repository, not something
 a phrase switches on.** The owner's standing instruction, which does not need repeating: **carry on
-without me, merge as you go, finish everything queued.** Each finished task (every merged PR and every published version) is signalled, and the `/clear` question
-is asked every time (section 2, step 8). "Merge as you go" is
+without me, merge as you go, finish everything queued.** Each finished task (every merged PR and every published version) is signalled (section 2, step 8); the owner asks for `/clear`. "Merge as you go" is
 what "Merges and releases" in `~/.claude/CLAUDE.md` allows — slices, `develop`
 and publishes included, once its conditions hold — and stops at the gates it
 keeps for the owner's explicit yes in every mode: moving `main`, a package's
@@ -161,20 +160,14 @@ Per item, in this order, and nothing skipped:
    the changeset of one slice of it: a `slice k of n` item leaves the entry
    under **Now**, a `last slice` item moves it (see `plan-the-roadmap`,
    steps 5, 6 and 8).
-8. **Signal the finished task, then ask `/clear`.** Every merged PR and every
-   published version ends a task: report it at once in a short line (what
-   landed, its commit or version, what was checked, what starts next), then
-   ask the `/clear` question every time. Do not carry its wording here; apply
-   "Every finished task is signalled, and followed by the `/clear` question" in
-   `~/.claude/CLAUDE.md`: save the resume file first, ask « Tâche terminée —
-   `/clear` maintenant ? » through AskUserQuestion, and on "Oui" **start nothing
-   more** (after the `/clear` and "reprends", re-read this skill and the queue,
-   then take the next item). Only the same PR's follow-ups and the immediate next
-   step of the same publish do not end a task; "the context is still light" is
-   never a reason to skip. Skipped only in the night window, when the owner is
-   away (recommended option « Non, continue sans `/clear` », recorded as
-   "Assumed, not answered", next task chained), and while another owner question
-   is open.
+8. **Signal the finished task.** Every merged PR and every published version
+   ends a task: report it at once in a short line (what landed, its commit or
+   version, what was checked, what starts next), keep the resume file current,
+   then chain the next item. The owner asks for `/clear`: when the session
+   may propose it is "Every finished task is signalled; the owner asks for
+   `/clear`" in `~/.claude/CLAUDE.md` (cited, not restated).
+   Only the same PR's follow-ups and the immediate next step of the same publish
+   do not end a task.
 
    A slice of a larger effort is a task too.
 
@@ -293,7 +286,7 @@ When *In flight* is empty, or everything left in it is blocked:
    (`plan-the-roadmap` step 5) — the refiller cannot — then launch those
    items through section 2, in order — after step 8: the
    session saves them as the resume point and launches them, in a fresh context
-   when step 8's `/clear` question got a yes, else in the same one. It also names the **sibling sessions that
+   when the owner has cleared, else in the same one. It also names the **sibling sessions that
    look idle**; it cannot message them. "Sessions working together" in
    `~/.claude/CLAUDE.md` allows a `SendMessage` only when the recipient has to
    act, and this is that case: a request to act on approved work. For each,
@@ -320,8 +313,8 @@ step 8: the next task is saved and resumed or chained, not dropped. That is
 the continuation trigger, and it is the auditor's answer that decides it — not a
 feeling that there is more to do. **Never end a turn by handing back or
 waiting**: a turn ends on work done and questions asked, not on "let me know".
-The one exception is a task boundary where step 8 asks the `/clear` question
-(section 2): a saved resume point, not a hand-back.
+The one exception is a task boundary (section 2, step 8): a saved resume
+point, not a hand-back.
 
 ## 6. What the report says
 

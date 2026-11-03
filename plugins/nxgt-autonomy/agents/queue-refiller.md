@@ -322,12 +322,12 @@ Sibling sessions
   - <session / repo>: idle since <time> — candidates for it: <names> | active | siblings: not checked
 For the main session
   - announce each In flight line with a roadmap entry (/crew announce --kind plan), then
-    after work-autonomously step 8 (signal, then the /clear question), launch LAUNCH NEXT through work-autonomously
+    after work-autonomously step 8 (signal the finished task), launch LAUNCH NEXT through work-autonomously
   - for each idle sibling above: one SendMessage naming its candidates, the first line self-contained — only a request to act on approved work ("Sessions working together" in ~/.claude/CLAUDE.md); status goes through /crew announce; no acknowledgements
   - run plan-the-roadmap on the Proposed items: they are owner questions
 ```
 
-The session launches the `LAUNCH NEXT` items after step 8 of `work-autonomously` (chained when the owner is away, or resumed after the `/clear` it asked).
+The session launches the `LAUNCH NEXT` items after step 8 of `work-autonomously` (chained, or resumed after a `/clear` the owner asked for).
 
 `LAUNCH NEXT` naming an item that is not under *In flight* is a
 contradiction; so is an *In flight* line that the `Mandate:` line does not
