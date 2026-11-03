@@ -203,8 +203,8 @@ goes to an agent with `model: "sonnet"`, or `model: "haiku"` for a mechanical on
 fresh agent, stopped once its PR is merged and its issue closed ("One agent per
 issue", same section). When the item's branch is cut,
 `roadmap-keeper` moves the entry to **Now**, in that item's first PR. Each queue
-item is a task that ends signalled, followed by the `/clear` question (`work-autonomously` section 2, step 8, which cites
-"Every finished task is signalled, and followed by the `/clear` question" in `~/.claude/CLAUDE.md`).
+item is a task that ends signalled (`work-autonomously` section 2, step 8, which cites
+"Every finished task is signalled; the owner asks for `/clear`" in `~/.claude/CLAUDE.md`).
 
 ### 7. Verify
 
