@@ -29,8 +29,9 @@ never asks for a bare TLD. That is one request per label in the worst case.
 ## Names
 
 `name` is always the full name (`example.com` for the apex, `_dmarc.example.com`
-for a label). Cloudflare returns full names too, in lowercase, so lowercase
-the name you compare with. A comparison with a listed record then works. `listRecords` matches `name` exactly.
+for a label). Cloudflare returns full names too, but in lowercase: lowercase
+the name you compare with, and the comparison with a listed record then works.
+`listRecords` matches `name` exactly.
 
 ## TXT
 

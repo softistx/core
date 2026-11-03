@@ -36,7 +36,9 @@ The token needs `Zone:Read` and `DNS:Edit`. A missing zone throws
 
 ## List records
 
-`listRecords` walks every page (100 per page) and returns them all.
+`listRecords` walks every page (100 per page, at most 200 pages) and returns
+them all. Past 200 pages it throws `UNAVAILABLE` rather than return a partial
+list: filter by `name` or `type`.
 
 ```ts
 const mx = await dns.listRecords(zone.id, { name: 'example.com', type: 'MX' });
@@ -92,7 +94,7 @@ try {
 | `NOT_FOUND` | 404, or no zone covers the name |
 | `RATE_LIMITED` | 429; `retryAfter` in seconds when Cloudflare says |
 | `INVALID` | any other 4xx, or an argument the call refuses |
-| `UNAVAILABLE` | 5xx, a network error, a timeout, an abort, a non-JSON answer |
+| `UNAVAILABLE` | 5xx, a network error, a timeout, an abort, a non-JSON or unexpected body, a listing over 200 pages |
 
 `status` and `providerCodes` (Cloudflare's numeric codes) are set when there
 was an answer.
@@ -104,6 +106,8 @@ header is copied into an error. A network error's original is dropped (it can
 echo the request). The provider object holds the token only in a closure.
 
 ## Options and testing
+
+Only `token` is required. `fetch` defaults to the global `fetch`.
 
 ```ts
 cloudflare({

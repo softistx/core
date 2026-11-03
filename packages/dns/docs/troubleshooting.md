@@ -39,6 +39,21 @@ A 5xx, a network error, a timeout (default 10 s), an abort, or an answer that
 was not JSON. The original network error is deliberately not attached, because
 it can echo the request. Retry with a back-off.
 
+### `Cloudflare answered with an unexpected body`
+
+Cloudflare answered 200 with JSON that is not the expected shape (a `null` or
+array body, or a `result` that is not a list of records). Retry; if it
+persists, report it with the request that triggered it.
+
+### `Cloudflare lists more than 200 pages of records ...`
+
+`listRecords` reads at most 200 pages (20 000 records) and refuses to return a
+truncated list. Narrow it with a filter:
+
+```ts
+await dns.listRecords(zone.id, { name: 'example.com', type: 'MX' });
+```
+
 ## The token must never show in logs
 
 It does not appear in any error. If you log the options object you passed to

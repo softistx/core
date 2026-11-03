@@ -8,6 +8,10 @@ Nothing in progress.
 
 - Other providers behind the same interface, when a consumer needs one.
 
+## Later
+
+Nothing yet.
+
 ## Not planned
 
 - **Deleting records.** The interface has no delete, by design: callers can
