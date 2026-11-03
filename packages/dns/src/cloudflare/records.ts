@@ -24,7 +24,7 @@ export interface CfRecord {
 	data?: DnsRecordData;
 }
 
-export function requireArray(result: unknown): Record<string, unknown>[] {
+export function requireArray(result: unknown): CfRecord[] {
 	if (
 		!Array.isArray(result) ||
 		!result.every(
@@ -40,7 +40,7 @@ export function requireArray(result: unknown): Record<string, unknown>[] {
 			'Cloudflare answered with an unexpected body',
 		);
 	}
-	return result as Record<string, unknown>[];
+	return result as CfRecord[];
 }
 
 export function requireResult(result: unknown): CfRecord {
@@ -60,7 +60,6 @@ const encoder = new TextEncoder();
  * chunks of at most 255 bytes (UTF-8), with `\` and `"` escaped.
  */
 function txtContent(content: string): string {
-	if (content.startsWith('"')) return content;
 	if (encoder.encode(content).length <= TXT_CHUNK && !/["\\]/.test(content)) {
 		return content;
 	}
@@ -111,7 +110,9 @@ export function toCf(input: DnsRecordInput) {
 	if (input.data) body.data = input.data;
 	else
 		body.content =
-			input.type === 'TXT' ? txtContent(input.content) : input.content;
+			input.type === 'TXT'
+				? txtContent(txtPlain(input.content))
+				: input.content;
 	if (input.priority !== undefined) body.priority = input.priority;
 	if (PROXIABLE.has(input.type)) body.proxied = input.proxied ?? false;
 	return body;

@@ -227,18 +227,40 @@ describe('createRecord and updateRecord', () => {
 		expect(chunks.join('')).toBe(long);
 	});
 
-	test('a short or already quoted TXT is left alone', async () => {
+	test('a short TXT is sent as is', async () => {
 		const { fetch, calls } = fake(() => ok(rec({ type: 'TXT' })));
-		const p = cloudflare({ token: TOKEN, fetch });
-		const base = { name: 'example.com', type: 'TXT', ttl: 1 } as const;
-		await p.createRecord('z', { ...base, content: 'v=spf1 mx -all' });
-		await p.createRecord('z', { ...base, content: `"${'x'.repeat(300)}"` });
+		await cloudflare({ token: TOKEN, fetch }).createRecord('z', {
+			name: 'example.com',
+			type: 'TXT',
+			ttl: 1,
+			content: 'v=spf1 mx -all',
+		});
 		expect(JSON.parse(String(calls[0]?.init.body)).content).toBe(
 			'v=spf1 mx -all',
 		);
-		expect(JSON.parse(String(calls[1]?.init.body)).content).toBe(
-			`"${'x'.repeat(300)}"`,
-		);
+	});
+
+	test('a pre-quoted TXT is accepted and reads back plain', async () => {
+		const rows: Record<string, unknown>[] = [];
+		const { fetch } = fake(({ init }) => {
+			if (init.method === 'POST') {
+				const row = { id: `r${rows.length}`, ...JSON.parse(String(init.body)) };
+				rows.push(row);
+				return ok(row);
+			}
+			return ok(rows);
+		});
+		const p = cloudflare({ token: TOKEN, fetch });
+		const base = { name: 'example.com', type: 'TXT', ttl: 1 } as const;
+		const one = await p.createRecord('z', {
+			...base,
+			content: '"already quoted"',
+		});
+		const two = await p.createRecord('z', { ...base, content: '"a" "b"' });
+		expect(one.content).toBe('already quoted');
+		expect(two.content).toBe('ab');
+		const listed = await p.listRecords('z');
+		expect(listed.map((r) => r.content)).toEqual(['already quoted', 'ab']);
 	});
 
 	test('update PUTs to the record and honours proxied: true', async () => {

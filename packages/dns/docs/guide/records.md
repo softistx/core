@@ -38,7 +38,8 @@ the name you compare with. A comparison with a listed record then works. `listRe
 `content` of a listed TXT with the one you wrote works as is. The package
 quotes and escapes it for Cloudflare (a value over 255 bytes, or holding a
 quote or a backslash, is sent as quoted chunks of at most 255 UTF-8 bytes) and
-unquotes, joins and unescapes what Cloudflare returns.
+unquotes, joins and unescapes what Cloudflare returns. A value you pass already
+quoted (`"a" "b"`) is accepted and reads back plain (`ab`).
 
 ## SRV and CAA
 

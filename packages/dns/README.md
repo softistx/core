@@ -65,8 +65,10 @@ await dns.updateRecord(zone.id, existing.id, { ...existing, content: '203.0.113.
 - `ttl: 1` means automatic at Cloudflare; otherwise 60 to 86400 seconds.
 - A, AAAA and CNAME are written with `proxied: false` unless you set it. Mail
   records must never be proxied.
-- A TXT longer than 255 characters (a DKIM key) is split into quoted chunks
-  for you. A value that already starts with `"` is sent as is.
+- A TXT is split into quoted chunks of at most 255 UTF-8 bytes for you (a DKIM
+  key), with quotes and backslashes escaped. A value that is already quoted is
+  accepted too. A listed TXT reads back as the plain value, so `content`
+  compares equal to what you wrote. See [Writing records](docs/guide/records.md).
 
 ## Errors
 
