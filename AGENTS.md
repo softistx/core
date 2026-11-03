@@ -16,7 +16,8 @@ It holds fourteen packages: the nine extracted from the consumer monorepo, the t
 that existed only in `nxgt-federation` — `shared-events`, `shared-graphql` —
 `env`, written here on 2026-09-22 and the first with a `bin`, and `i18n-vue`,
 written here on 2026-09-27 from the Vue layer of nxgt-mail's
-`@nxgt/mail-i18n`, and the first with `.vue` files and a Nuxt module. A
+`@nxgt/mail-i18n`, and the first with `.vue` files and a Nuxt module, and `dns`, written here on
+2026-11-02 (a `DnsProvider` interface and a Cloudflare implementation). A
 third from `nxgt-federation`, `datasource-rest`, moved to `softistx/nxgt-http`
 on 2026-09-14, with its history. `openapi-codegen`, written here and published
 from here at 0.1.0, followed it there the same day: its releases from 0.2.0 on
@@ -703,7 +704,7 @@ packages/*/src` finds only shared-openapi's files. Two rules keep it that way:
 
 Measured under 7.0.2 when the ranges widened (2026-10-10), by the "Newest
 peers" flow run locally: `build.ts`'s `tsc --emitDeclarationOnly` emits all
-fourteen packages, the same files as 6 (members and unions reordered, a type
+thirteen packages, the same files as 6 (members and unions reordered, a type
 named through its source import, never a TS2883); `typecheck`, the package
 suites and `verify:artifacts` pass; every subpath imports under Bun, and under
 Node the same 28 of 37 as with 6 (the other nine reach `'bun'`); a consumer's
@@ -725,7 +726,7 @@ to run on it.
 
 **`bun check` does not replace tsc here.** Bun 1.4.3's built-in checker
 (there is no `bun tsc`) reported the same result as `tsc --noEmit` on all
-fourteen packages after a build, and the same five planted errors at the same
+thirteen packages after a build, and the same five planted errors at the same
 positions (TS2322, TS2578, TS7006, TS2305, TS2339), about eight times faster
 (1.8 s against 13.9 s in total, measured 2026-10-14). Three things keep tsc:
 `bun check` checks with the TypeScript 6.0.3 Bun embeds, not the
