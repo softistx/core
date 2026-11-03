@@ -163,9 +163,9 @@ Per item, in this order, and nothing skipped:
 8. **Signal the finished task.** Every merged PR and every published version
    ends a task: report it at once in a short line (what landed, its commit or
    version, what was checked, what starts next), keep the resume file current,
-   then chain the next item. The owner asks for `/clear`; the session may
-   propose it once at ~50 % context, as "Every finished task is signalled; the
-   owner asks for `/clear`" in `~/.claude/CLAUDE.md` says (cited, not restated).
+   then chain the next item. The owner asks for `/clear`: when the session
+   may propose it is "Every finished task is signalled; the owner asks for
+   `/clear`" in `~/.claude/CLAUDE.md` (cited, not restated).
    Only the same PR's follow-ups and the immediate next step of the same publish
    do not end a task.
 
