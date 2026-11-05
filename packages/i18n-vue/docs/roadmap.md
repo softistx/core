@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@nxgt/i18n-vue` does now, what may come, and what it will not do.
+What `@softistx/i18n-vue` does now, what may come, and what it will not do.
 
 ## Now
 
@@ -33,7 +33,7 @@ server and hydrates from the payload.
   catalogues and the types make a missing key a build failure first.
 - **HTML in messages.** A message is text, escaped like any other. Markup
   belongs in the template.
-- **A dependency on `vue-i18n`.** This package keeps `@nxgt/i18n`'s
+- **A dependency on `vue-i18n`.** This package keeps `@softistx/i18n`'s
   catalogue shape and translator instead.
 
 ## Shipped
@@ -50,12 +50,12 @@ server and hydrates from the payload.
 - **TypeScript 7 as well as 6** — the `typescript` peer accepts either. Under
   7, `tsc` checks the `.ts` files and the `.vue` templates go unchecked until
   `vue-tsc` runs on 7; see the troubleshooting page.
-- **Catalogue keys in kebab-case, `@nxgt/i18n`'s own convention** — a key is
+- **Catalogue keys in kebab-case, `@softistx/i18n`'s own convention** — a key is
   written `sign-in` or `signIn`, either one, and `t()` finds the message
-  whichever spelling the call uses. `@nxgt/i18n`'s own catalogues, kebab-case
+  whichever spelling the call uses. `@softistx/i18n`'s own catalogues, kebab-case
   from the start, can now be checked and layered here as they are.
 - **Splitting a catalogue across files, or generating it in code** —
   `locales/<locale>/**/*.json`, a file's path a key prefix, alongside the
   flat `locales/<locale>.json`; or a `messages` module the resources object
   comes from instead, shared by the app and the type generator. The shared
-  loader is `@nxgt/i18n-vue/node`, for a build that is neither Vite nor Nuxt.
+  loader is `@softistx/i18n-vue/node`, for a build that is neither Vite nor Nuxt.

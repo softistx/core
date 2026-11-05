@@ -1,6 +1,6 @@
 # Migrating to 3.0
 
-`@nxgt/shared-graphql` 3.0 is a major release. Most of it is the removals and
+`@softistx/shared-graphql` 3.0 is a major release. Most of it is the removals and
 renames 2.x announced, plus one security fix that changes how the caller is
 read. Each section below is one break: what changed, why, and the code before
 and after.
@@ -39,7 +39,7 @@ new ApolloServer({ plugins: [extractJwtPlugin] });
 **After**
 
 ```ts
-import { extractJwtPlugin, gatewaySecret, useAuth } from '@nxgt/shared-graphql';
+import { extractJwtPlugin, gatewaySecret, useAuth } from '@softistx/shared-graphql';
 
 const trustedGateway = gatewaySecret({ secret: process.env.GATEWAY_SECRET! });
 
@@ -136,7 +136,7 @@ refuses it (`Unknown directive "@check"`). With a declaration of 2.x's shape
 copied into your schema, `useKetoChecks` refuses it:
 
 ```
-@check on Query.note: @check was removed in @nxgt/shared-graphql 3.0 — write one @permission(name: "<permit>", type: "<namespace>") per term, and move an OR into the Keto model
+@check on Query.note: @check was removed in @softistx/shared-graphql 3.0 — write one @permission(name: "<permit>", type: "<namespace>") per term, and move an OR into the Keto model
 ```
 
 A `@check` directive of another shape (without `permissions`) is yours, and is
@@ -163,7 +163,7 @@ webhooks: [Webhook!]! @authenticated(type: ["token"])
 ```
 
 ```ts
-import { useAuthenticated, useOryAuth } from '@nxgt/shared-graphql';
+import { useAuthenticated, useOryAuth } from '@softistx/shared-graphql';
 
 createYoga({ plugins: [useOryAuth(ory), useAuthenticated()] });
 ```
@@ -197,7 +197,7 @@ package, and now gets `Cannot find module`. Declare what you use:
 ```diff
  "dependencies": {
 +	"@envelop/generic-auth": "^11.1.1",
- 	"@nxgt/shared-graphql": "^3.0.0"
+ 	"@softistx/shared-graphql": "^3.0.0"
  }
 ```
 
@@ -205,8 +205,8 @@ package, and now gets `Cannot find module`. Declare what you use:
 
 **Why.** An open range admitted a breaking SDK major the day it was
 published, untested. Every published version (0.1.x) is still admitted;
-nothing changes for an install today. `@nxgt/security` and
-`@nxgt/shared-hono` take the same ceiling.
+nothing changes for an install today. `@softistx/security` and
+`@softistx/shared-hono` take the same ceiling.
 
 ## 6. `graphql` is peered `^16.9.0 || ^17.0.0`
 
@@ -222,14 +222,14 @@ bun add graphql@^16.9.0
 **Before**
 
 ```ts
-import { sandboxExpolorer } from '@nxgt/shared-graphql';
+import { sandboxExpolorer } from '@softistx/shared-graphql';
 app.get('/sandbox', sandboxExpolorer({ port: 4000 }));
 ```
 
 **After**
 
 ```ts
-import { sandboxExplorer } from '@nxgt/shared-graphql';
+import { sandboxExplorer } from '@softistx/shared-graphql';
 app.get('/sandbox', sandboxExplorer({ port: 4000 }));
 ```
 
@@ -269,7 +269,7 @@ try {
 ```
 
 Without `createMaskError`, the message is the shared key translated with
-`@nxgt/i18n`'s own resources (`Could not find the requested resource.`), in
+`@softistx/i18n`'s own resources (`Could not find the requested resource.`), in
 the request's language when one is known. A custom `message:` key those
 resources do not hold reaches the client as the key: register
 `createMaskError(translate)` to translate it with yours. `denial` and

@@ -1,5 +1,5 @@
 /**
- * `@nxgt/i18n-vue/vite` — the build side, for Node: the Vite plugin that
+ * `@softistx/i18n-vue/vite` — the build side, for Node: the Vite plugin that
  * checks the catalogues and writes the types of `t`, and the pieces it is
  * made of, for a build that is not Vite.
  */
@@ -42,7 +42,7 @@ export interface I18nTypesOptions extends CatalogueSource {
 	readonly out?: string;
 	/**
 	 * Serve the catalogues as modules, the fallback locale's inline and every
-	 * other locale's loaded on demand: `virtual:@nxgt/i18n-vue/catalogues`
+	 * other locale's loaded on demand: `virtual:@softistx/i18n-vue/catalogues`
 	 * exports `fallbackLocale`, `locales`, `catalogues` and `loaders`, ready
 	 * for `createI18n`. Their types go beside `out`, in
 	 * `<out>.catalogues.d.ts`. Default `false`: nothing is served, and only
@@ -62,7 +62,7 @@ export const TYPES_FILE = 'src/generated/i18n.d.ts';
  * ```ts
  * // vite.config.ts
  * import vue from '@vitejs/plugin-vue';
- * import { i18nTypes } from '@nxgt/i18n-vue/vite';
+ * import { i18nTypes } from '@softistx/i18n-vue/vite';
  *
  * export default defineConfig({ plugins: [vue(), i18nTypes({ locales: ['en', 'fr'] })] });
  * ```
@@ -77,7 +77,7 @@ export const TYPES_FILE = 'src/generated/i18n.d.ts';
  * reloads the page; a broken one keeps them, like the types.
  *
  * ```ts
- * import { catalogues, fallbackLocale, loaders } from 'virtual:@nxgt/i18n-vue/catalogues';
+ * import { catalogues, fallbackLocale, loaders } from 'virtual:@softistx/i18n-vue/catalogues';
  *
  * createApp(App).use(createI18n({ catalogues, loaders, fallbackLocale }));
  * ```
@@ -120,7 +120,7 @@ export function i18nTypes(options: I18nTypesOptions): Plugin {
 		return loaded;
 	};
 	return {
-		name: '@nxgt/i18n-vue:types',
+		name: '@softistx/i18n-vue:types',
 		...(lazy === true
 			? virtualHooks(options.locales, async () => served ?? (await generate()))
 			: {}),

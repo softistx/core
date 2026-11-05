@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createOry, OryUnavailable } from '@nxgt/ory-sdk';
-import { USER_HEADERS } from '@nxgt/shared/models';
+import { USER_HEADERS } from '@softistx/shared/models';
 import { Hono } from 'hono';
 import { createErrorHandler } from './error-handler';
 import { oryAuth, toPrincipal, withOryUnavailable } from './ory-auth';

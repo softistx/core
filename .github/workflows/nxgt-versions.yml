@@ -1,6 +1,6 @@
 name: nxgt versions
 
-# @nxgt/security, @nxgt/shared-hono and @nxgt/shared-graphql peer
+# @softistx/security, @softistx/shared-hono and @softistx/shared-graphql peer
 # @nxgt/ory-sdk by the open range >=0.1.0, and their specs run only the
 # version bun.lock holds: a new @nxgt/* release is admitted by
 # the range the day it is published and tested by nobody until the lock is
@@ -33,7 +33,7 @@ permissions:
 jobs:
   check:
     name: '@nxgt/* devDependencies at npm latest'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}

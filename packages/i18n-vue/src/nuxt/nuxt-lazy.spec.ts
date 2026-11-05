@@ -103,13 +103,13 @@ describe('a Nuxt app built with the module and lazy: true', () => {
 
 	test('puts the catalogue it rendered in in the payload, and null for the fallback locale', async () => {
 		const de = await page({ cookie: 'language=de' });
-		expect(stateOf(de, '@nxgt/i18n-vue:locale')).toBe('de');
-		expect(stateOf(de, '@nxgt/i18n-vue:catalogue')).toEqual({
+		expect(stateOf(de, '@softistx/i18n-vue:locale')).toBe('de');
+		expect(stateOf(de, '@softistx/i18n-vue:catalogue')).toEqual({
 			home: { title: 'Willkommen', greeting: 'Hallo {name}' },
 			extra: { title: 'Zusatz' },
 		});
 		const en = await page({ cookie: 'language=en' });
-		expect(stateOf(en, '@nxgt/i18n-vue:catalogue')).toBeNull();
+		expect(stateOf(en, '@softistx/i18n-vue:catalogue')).toBeNull();
 	});
 
 	test('renders in, and remembers, a locale loaded on demand that setLocale chose on the server', async () => {

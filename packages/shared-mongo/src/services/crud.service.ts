@@ -1,7 +1,7 @@
-import type { LocaleKey } from '@nxgt/i18n';
-import type { Principal, TokenPrincipal } from '@nxgt/shared';
-import { cleanObject } from '@nxgt/shared/helpers';
-import { CustomException } from '@nxgt/shared-exceptions';
+import type { LocaleKey } from '@softistx/i18n';
+import type { Principal, TokenPrincipal } from '@softistx/shared';
+import { cleanObject } from '@softistx/shared/helpers';
+import { CustomException } from '@softistx/shared-exceptions';
 import type { Mutex } from 'async-mutex';
 import type { HydratedDocument, Model, QueryFilter } from 'mongoose';
 import { runWithChangesListening } from '../audit';

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { CustomException } from '@nxgt/shared-exceptions';
-import { logger } from '@nxgt/shared-logging';
+import { CustomException } from '@softistx/shared-exceptions';
+import { logger } from '@softistx/shared-logging';
 import { Hono } from 'hono';
 import { basicAuth } from 'hono/basic-auth';
 import { HTTPException } from 'hono/http-exception';

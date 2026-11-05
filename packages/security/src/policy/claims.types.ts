@@ -14,7 +14,7 @@
  * client forging one — see the note in the package README.
  *
  * Producers must not hand-roll it. `claimsFromOryPrincipal` in
- * `@nxgt/security/integrations/ory` is the one mapper, shared by the REST and
+ * `@softistx/security/integrations/ory` is the one mapper, shared by the REST and
  * GraphQL Ory middlewares, because two hand-written producers had already
  * drifted: one wrote `exp` as an ISO string under a field declared `number`,
  * the other dropped `email_verified`, `aal` and `aud` entirely, so the same

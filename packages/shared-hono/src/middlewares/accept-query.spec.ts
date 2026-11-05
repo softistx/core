@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { CustomException } from '@nxgt/shared-exceptions';
+import { CustomException } from '@softistx/shared-exceptions';
 import { type Context, Hono } from 'hono';
 import { ACCEPT_QUERY_MEDIA_TYPE, acceptQuery } from './accept-query';
 import { createErrorHandler } from './error-handler';

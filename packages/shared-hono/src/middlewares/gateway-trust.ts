@@ -3,11 +3,11 @@ import {
 	type GatewayTrustOptions,
 	type HeaderReader,
 	requireGatewayTrust as requireTrust,
-} from '@nxgt/security/gateway';
-import { type Principal, USER_HEADERS } from '@nxgt/shared/models';
-import { logger } from '@nxgt/shared-logging';
+} from '@softistx/security/gateway';
+import { type Principal, USER_HEADERS } from '@softistx/shared/models';
+import { logger } from '@softistx/shared-logging';
 
-// One definition, in `@nxgt/security`, shared with `@nxgt/shared-graphql`'s
+// One definition, in `@softistx/security`, shared with `@softistx/shared-graphql`'s
 // `useAuth()` — so a gateway's secret means the same thing to both.
 export {
 	GATEWAY_SECRET_HEADER,
@@ -16,7 +16,7 @@ export {
 	type GatewayTrustOptions,
 	gatewaySecret,
 	type HeaderReader,
-} from '@nxgt/security/gateway';
+} from '@softistx/security/gateway';
 
 /**
  * The `trustedGateway` a middleware was given, or a `TypeError` naming it:

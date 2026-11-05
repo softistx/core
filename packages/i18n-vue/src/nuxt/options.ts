@@ -2,7 +2,7 @@ import { type CatalogueSource, checkCatalogueSource } from '../node/load';
 
 /** The module's options, under `nxgtI18n` in `nuxt.config.ts`. */
 export interface ModuleOptions extends CatalogueSource {
-	/** The cookie that stores a chosen locale. Default `'language'`, as `@nxgt/i18n`'s `LANGUAGE_KEY`. */
+	/** The cookie that stores a chosen locale. Default `'language'`, as `@softistx/i18n`'s `LANGUAGE_KEY`. */
 	readonly cookie?: string;
 	/**
 	 * `true` loads every locale but the fallback one on demand: each is a

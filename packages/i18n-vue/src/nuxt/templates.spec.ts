@@ -34,7 +34,7 @@ describe('moduleTemplates without lazy (characterization)', () => {
 			expect(templates.types.getContents()).toBe(
 				typesSource(eager.reference, 'en', {
 					locales: ['en', 'fr'],
-					generator: '@nxgt/i18n-vue/nuxt',
+					generator: '@softistx/i18n-vue/nuxt',
 				}),
 			);
 			expect(templates.locales).toEqual([]);

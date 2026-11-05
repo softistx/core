@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { ApolloServer } from '@apollo/server';
 import { OryUnavailable } from '@nxgt/ory-sdk';
-import { CustomException, ErrorCode } from '@nxgt/shared-exceptions';
-import { mongoose } from '@nxgt/shared-mongo';
+import { CustomException, ErrorCode } from '@softistx/shared-exceptions';
+import { mongoose } from '@softistx/shared-mongo';
 import type { GraphQLFormattedError } from 'graphql';
 import { GraphQLError } from 'graphql';
 import { denial } from './denial';

@@ -1,5 +1,5 @@
-import { type Principal, USER_HEADERS } from '@nxgt/shared/models';
-import { mongoose } from '@nxgt/shared-mongo';
+import { type Principal, USER_HEADERS } from '@softistx/shared/models';
+import { mongoose } from '@softistx/shared-mongo';
 import type { Context } from 'hono';
 import type { Middleware } from 'openapi-fetch';
 import {

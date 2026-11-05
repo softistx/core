@@ -49,7 +49,7 @@ export function mergeCatalogues<B extends Catalogue>(
 	for (const catalogue of [base, ...overrides]) {
 		if (!isBranch(catalogue)) {
 			throw new TypeError(
-				`@nxgt/i18n: mergeCatalogues takes catalogue objects, got ${catalogue === null ? 'null' : typeof catalogue}`,
+				`@softistx/i18n: mergeCatalogues takes catalogue objects, got ${catalogue === null ? 'null' : typeof catalogue}`,
 			);
 		}
 		mergeInto(result, catalogue);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Permission, Subject } from '@nxgt/ory-sdk';
-import { USER_HEADERS } from '@nxgt/shared/models';
-import { CustomException } from '@nxgt/shared-exceptions';
+import { USER_HEADERS } from '@softistx/shared/models';
+import { CustomException } from '@softistx/shared-exceptions';
 import { Hono } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ketoPermissions } from './keto';

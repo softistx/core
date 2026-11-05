@@ -1,4 +1,4 @@
-# Troubleshooting `@nxgt/shared-openapi`
+# Troubleshooting `@softistx/shared-openapi`
 
 Each entry is headed by the message you see, then says when it happens, why,
 and the fix. Importing the package never throws; the errors below are raised
@@ -40,7 +40,7 @@ Node: `Cannot read properties of undefined (reading 'createKeywordTypeNode')`.
 **Why.** the tools were loaded at import.
 **Fix.** upgrade to 2.1.0 or later, then follow the entry above.
 
-## ``<helper> needs `<pkg>`, an optional peer of @nxgt/shared-openapi that only a consumer generating clients installs. Install it where the codegen runs: bun add -d <pkg>``
+## ``<helper> needs `<pkg>`, an optional peer of @softistx/shared-openapi that only a consumer generating clients installs. Install it where the codegen runs: bun add -d <pkg>``
 
 **When.** a helper is called and `openapi-typescript` (for
 `generateOpenapiTS`) or `@hey-api/openapi-ts` (for `defineHeyApiConfig`) is
@@ -81,5 +81,5 @@ the file that contains the `$ref`, up to your app's own `node_modules`.
 **Fix.**
 
 ```yaml
-$ref: ../../../node_modules/@nxgt/shared-openapi/openapi/components/parameters/before.yaml
+$ref: ../../../node_modules/@softistx/shared-openapi/openapi/components/parameters/before.yaml
 ```

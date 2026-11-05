@@ -1,5 +1,5 @@
-import { CustomException } from '@nxgt/shared-exceptions';
-import { getLogger } from '@nxgt/shared-logging';
+import { CustomException } from '@softistx/shared-exceptions';
+import { getLogger } from '@softistx/shared-logging';
 import {
 	fetch,
 	S3Client,

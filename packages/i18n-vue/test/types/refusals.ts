@@ -1,5 +1,5 @@
 /**
- * What `@nxgt/i18n-vue` refuses at COMPILE time, with the types generated
+ * What `@softistx/i18n-vue` refuses at COMPILE time, with the types generated
  * from `test/types/locales/` (`generated/i18n.d.ts`).
  *
  * Checked by `bun run typecheck:types` (vue-tsc), never run. Every
@@ -19,8 +19,8 @@ import {
 	fallbackLocale as servedFallback,
 	loaders as servedLoaders,
 	locales as servedLocales,
-} from 'virtual:@nxgt/i18n-vue/catalogues';
-import servedFr from 'virtual:@nxgt/i18n-vue/locale/fr';
+} from 'virtual:@softistx/i18n-vue/catalogues';
+import servedFr from 'virtual:@softistx/i18n-vue/locale/fr';
 import {
 	type CatalogueKey,
 	createI18n,
@@ -29,10 +29,13 @@ import {
 	type Locale,
 	pickLocale,
 	useI18n,
-} from '@nxgt/i18n-vue';
-import type { ModuleOptions } from '@nxgt/i18n-vue/nuxt';
-import { setupLazyNuxtI18n, setupNuxtI18n } from '@nxgt/i18n-vue/nuxt/runtime';
-import { i18nTypes } from '@nxgt/i18n-vue/vite';
+} from '@softistx/i18n-vue';
+import type { ModuleOptions } from '@softistx/i18n-vue/nuxt';
+import {
+	setupLazyNuxtI18n,
+	setupNuxtI18n,
+} from '@softistx/i18n-vue/nuxt/runtime';
+import { i18nTypes } from '@softistx/i18n-vue/vite';
 import { ref } from 'vue';
 import en from './locales/en.json';
 import fr from './locales/fr.json';

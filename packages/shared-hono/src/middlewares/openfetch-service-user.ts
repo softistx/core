@@ -1,5 +1,5 @@
-import type { GatewaySecretOptions } from '@nxgt/security/gateway';
-import { USER_HEADERS } from '@nxgt/shared/models';
+import type { GatewaySecretOptions } from '@softistx/security/gateway';
+import { USER_HEADERS } from '@softistx/shared/models';
 import { tryGetContext } from 'hono/context-storage';
 import type { Middleware } from 'openapi-fetch';
 import { gatewayProof } from '../utils/gateway-proof';

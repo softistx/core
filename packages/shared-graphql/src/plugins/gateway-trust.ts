@@ -2,10 +2,10 @@ import {
 	type GatewayTrust,
 	type GatewayTrustOptions,
 	requireGatewayTrust as requireTrust,
-} from '@nxgt/security/gateway';
-import type { TokenPrincipal } from '@nxgt/shared';
+} from '@softistx/security/gateway';
+import type { TokenPrincipal } from '@softistx/shared';
 
-// One definition, in `@nxgt/security`, shared with `@nxgt/shared-hono`'s
+// One definition, in `@softistx/security`, shared with `@softistx/shared-hono`'s
 // `currentUser()` — so a gateway's secret means the same thing to both.
 export {
 	GATEWAY_SECRET_HEADER,
@@ -14,7 +14,7 @@ export {
 	type GatewayTrustOptions,
 	gatewaySecret,
 	type HeaderReader,
-} from '@nxgt/security/gateway';
+} from '@softistx/security/gateway';
 
 /**
  * The `trustedGateway` a plugin was given, or a `TypeError` naming the plugin:

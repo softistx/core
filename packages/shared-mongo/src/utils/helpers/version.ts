@@ -1,4 +1,4 @@
-import { CustomException } from '@nxgt/shared-exceptions';
+import { CustomException } from '@softistx/shared-exceptions';
 import { isNil } from 'lodash';
 
 export function checkVersion(modelVersion: number, version?: number) {

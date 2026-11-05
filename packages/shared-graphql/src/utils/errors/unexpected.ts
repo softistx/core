@@ -1,4 +1,4 @@
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { ErrorCode } from '@softistx/shared-exceptions';
 import { GraphQLError } from 'graphql';
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { OryUnavailable, type Permission, tuple } from '@nxgt/ory-sdk';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { ErrorCode } from '@softistx/shared-exceptions';
 import { type ExecutionResult, graphql } from 'graphql';
 import { createSchema } from 'graphql-yoga';
 import { KETO_DIRECTIVES_SDL } from '../directives';

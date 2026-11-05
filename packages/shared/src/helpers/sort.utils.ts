@@ -2,8 +2,8 @@
  * Sort order, matching the OpenAPI `SortOrder` schema.
  *
  * `SortDirection` is the name the consumer monorepo gave the identical enum in
- * `@nxgt/shared-mongo`. The two packages carried the same twenty lines under
- * two names; this is the one copy, and `@nxgt/shared-mongo` re-exports it so
+ * `@softistx/shared-mongo`. The two packages carried the same twenty lines under
+ * two names; this is the one copy, and `@softistx/shared-mongo` re-exports it so
  * neither repository's imports change.
  */
 export enum SortOrder {

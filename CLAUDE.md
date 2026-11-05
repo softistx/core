@@ -62,11 +62,11 @@ a deep review must check. `references/nxgt-core.md` is this one's.
 the two consumer repositories consume every package here from the
 public npm registry, with no token and no registry configuration. Their
 `AGENTS.md` files carry the import rule (`Types`, `ObjectId`, `Connection` come
-from `@nxgt/shared-mongo`, never from `mongoose`), which this split did not
+from `@softistx/shared-mongo`, never from `mongoose`), which this split did not
 change. Keep the three in step by hand.
 
 `stx-sdk` is published to the public npm registry and is a required peer of
-`@nxgt/shared-hono` and `@nxgt/shared-graphql`. `@nxgt/material` and
+`@softistx/shared-hono` and `@softistx/shared-graphql`. `@nxgt/material` and
 `@nxgt/map` are **not** published anywhere and are consumed through `link:`;
 `@nxgt/material` in particular stays private for licence reasons — it vendors
 Font Awesome Pro assets.

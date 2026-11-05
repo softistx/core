@@ -20,15 +20,14 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  packages: write
 
 jobs:
   release:
     name: Release
-    # GitHub-hosted: this repository is public, so the minutes are free and
-    # unlimited. The self-hosted runner the private repos use is a single
-    # VPS that is not always online — CI here sat queued for an hour behind
-    # it before this changed.
-    runs-on: ubuntu-latest
+    # The runner comes from the org variable CI_RUNNER_LIBS, JSON: a string or a
+    # label array; ubuntu-latest when unset.
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Measured on the 60 runs up to 2026-09-27: under two minutes. Generous
     # on purpose: a publish killed half-way is worse than one waited on, and
     # the concurrency group above never cancels one under way — this only
@@ -44,10 +43,14 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Build packages
         run: bun run build
-      # No npmrc step: `bunfig.toml` reads $NPM_TOKEN from the environment.
-      # v2 of the action no longer writes one from NPM_TOKEN either.
+      # No npmrc: `bun publish` authenticates with `Bearer $GITHUB_TOKEN` from
+      # the `[install.scopes]` entry of `bunfig.toml`. The install above used
+      # PACKAGES_TOKEN to read the private @softistx packages; publishing uses
+      # the job's own token, which carries `packages: write`.
       - name: Version or publish
         id: changesets
         uses: changesets/action@v2
@@ -59,17 +62,16 @@ jobs:
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          # changelog-github still reads GITHUB_TOKEN while versioning.
-          # NPM_TOKEN publishes, read through bunfig.toml.
+          # changelog-github reads GITHUB_TOKEN while versioning, and `bun publish`
+          # reads it through bunfig.toml to publish to GitHub Packages.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   # Comments on, labels `released` and closes the issues the published versions
   # fix. A job of its own so that `issues: write` reaches this step only, not
-  # the job that holds the npm token. `published-packages` (hyphenated in v2 of
+  # the job that holds the publish token. `published-packages` (hyphenated in v2 of
   # the action) is a JSON array built from the `git-tag` events
   # scripts/publish.ts writes to $CHANGESETS_OUTPUT. `continue-on-error`: the
-  # packages are on npm by now, and a failure here must not turn the release
+  # packages are on GitHub Packages by now, and a failure here must not turn the release
   # red; redo it by hand with `issues.ts released <package>@<version>` of the
   # nxgt-issues plugin, from a checkout (idempotent: a second run changes
   # nothing). scripts/close-released-issues*.ts is a byte-for-byte copy of the
@@ -78,7 +80,7 @@ jobs:
     name: Close released issues
     needs: release
     if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -92,6 +94,8 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Close released issues
         continue-on-error: true
         env:

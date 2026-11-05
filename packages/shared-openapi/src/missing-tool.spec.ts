@@ -56,13 +56,13 @@ describe('where neither code generator is installed', () => {
 			outputFolder: join(root, 'generated'),
 		});
 		await expect(run).rejects.toThrow(
-			/generateOpenapiTS needs `openapi-typescript`, an optional peer of @nxgt\/shared-openapi.*bun add -d openapi-typescript/s,
+			/generateOpenapiTS needs `openapi-typescript`, an optional peer of @softistx\/shared-openapi.*bun add -d openapi-typescript/s,
 		);
 	});
 
 	test('defineHeyApiConfig names @hey-api/openapi-ts and how to install it', async () => {
 		await expect(shared.defineHeyApiConfig()).rejects.toThrow(
-			/defineHeyApiConfig needs `@hey-api\/openapi-ts`, an optional peer of @nxgt\/shared-openapi.*bun add -d @hey-api\/openapi-ts/s,
+			/defineHeyApiConfig needs `@hey-api\/openapi-ts`, an optional peer of @softistx\/shared-openapi.*bun add -d @hey-api\/openapi-ts/s,
 		);
 	});
 

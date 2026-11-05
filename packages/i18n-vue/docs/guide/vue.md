@@ -8,7 +8,7 @@ templates and code.
 ```ts
 // main.ts
 import { createApp } from 'vue';
-import { createI18n, detectLocale } from '@nxgt/i18n-vue';
+import { createI18n, detectLocale } from '@softistx/i18n-vue';
 import App from './app.vue';
 import en from './locales/en.json';
 import fr from './locales/fr.json';
@@ -53,7 +53,7 @@ it to `v-html`: an argument would be written as markup.
 
 ```vue
 <script setup lang="ts">
-import { useI18n } from '@nxgt/i18n-vue';
+import { useI18n } from '@softistx/i18n-vue';
 import { computed } from 'vue';
 
 const { t, locale, setLocale } = useI18n();
@@ -94,7 +94,7 @@ Give the others as `loaders` instead, and each is fetched the first time
 `setLocale` asks for it:
 
 ```ts
-import { createI18n } from '@nxgt/i18n-vue';
+import { createI18n } from '@softistx/i18n-vue';
 import en from './locales/en.json';
 
 const i18n = createI18n({
@@ -232,7 +232,7 @@ Create the i18n per request, and `await setLocale` **before** rendering:
 ```ts
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { createI18n, parseAcceptLanguage, pickLocale } from '@nxgt/i18n-vue';
+import { createI18n, parseAcceptLanguage, pickLocale } from '@softistx/i18n-vue';
 import App from './app.vue';
 import en from './locales/en.json';
 
@@ -257,7 +257,7 @@ backend writes the same record and gets the same behaviour — for an e-mail,
 say, with `t` and no app at all:
 
 ```ts
-import { createI18n } from '@nxgt/i18n-vue';
+import { createI18n } from '@softistx/i18n-vue';
 import en from './locales/en.json';
 
 const loaders = { fr: () => import('./locales/fr.json') };
@@ -304,7 +304,7 @@ shared across requests would switch every visitor at once.
 ```ts
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { createI18n, parseAcceptLanguage, pickLocale } from '@nxgt/i18n-vue';
+import { createI18n, parseAcceptLanguage, pickLocale } from '@softistx/i18n-vue';
 import App from './app.vue';
 import en from './locales/en.json';
 import fr from './locales/fr.json';

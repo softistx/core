@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/shared-hono",
+	"name": "@softistx/shared-hono",
 	"version": "4.4.0",
 	"license": "MIT",
 	"type": "module",
@@ -36,8 +36,8 @@
 		"directory": "packages/shared-hono"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -55,12 +55,12 @@
 		"@hono/zod-validator": "^0.9.0",
 		"@modelcontextprotocol/hono": "^2.0.0",
 		"@modelcontextprotocol/server": "^2.0.0",
-		"@nxgt/i18n": "workspace:^",
-		"@nxgt/security": "workspace:^",
-		"@nxgt/shared": "workspace:^",
-		"@nxgt/shared-exceptions": "workspace:^",
-		"@nxgt/shared-logging": "workspace:^",
-		"@nxgt/shared-mongo": "workspace:^",
+		"@softistx/i18n": "workspace:^",
+		"@softistx/security": "workspace:^",
+		"@softistx/shared": "workspace:^",
+		"@softistx/shared-exceptions": "workspace:^",
+		"@softistx/shared-logging": "workspace:^",
+		"@softistx/shared-mongo": "workspace:^",
 		"@upstash/redis": "^1.38.2",
 		"dataloader": "^2.2.3",
 		"hono": "^4.13.4",

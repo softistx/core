@@ -1,6 +1,6 @@
 /**
- * `@nxgt/i18n-vue` accepts a message key's segments written in either of
- * `@nxgt/i18n`'s two conventions — `signIn` or `sign-in` — on either side: a
+ * `@softistx/i18n-vue` accepts a message key's segments written in either of
+ * `@softistx/i18n`'s two conventions — `signIn` or `sign-in` — on either side: a
  * catalogue may be authored in one, a call to `t()` may use the other, and
  * they still find each other. This is for **key path segments only**: an
  * ICU argument name (`{firstName}`) is still camelCase-only, checked by

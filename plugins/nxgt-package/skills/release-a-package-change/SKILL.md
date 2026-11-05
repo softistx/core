@@ -117,7 +117,7 @@ Shape — a one-line summary, then the defect, then the fix:
 
 ```markdown
 ---
-'@nxgt/shared-mongo': minor
+'@softistx/shared-mongo': minor
 ---
 
 Let a service say which principal shape it is given.
@@ -186,9 +186,9 @@ shipped past a green build:
 
 | package | threw at import | cause |
 | --- | --- | --- |
-| `@nxgt/shared-mongo` | `mongoose2 is not defined` | `export *` of an external package below the entry point |
-| `@nxgt/shared-hono/mcp` | `hono is not defined` | same |
-| `@nxgt/shared-openapi` | `ts.factory` undefined | wrong TypeScript major resolved by a peer conflict |
+| `@softistx/shared-mongo` | `mongoose2 is not defined` | `export *` of an external package below the entry point |
+| `@softistx/shared-hono/mcp` | `hono is not defined` | same |
+| `@softistx/shared-openapi` | `ts.factory` undefined | wrong TypeScript major resolved by a peer conflict |
 
 `bun run verify:artifacts` packs the thirteen, installs them the way a consumer
 does, imports **every subpath each package declares**, and refuses a manifest
@@ -227,8 +227,8 @@ All of them are in `AGENTS.md` with the detail; the short forms:
   refuses an exact sibling pin.
 - **Assets are not in `dist`.** `bun build` bundles code and nothing else, so a
   `.graphqls`, a YAML file or a font must live in its own top-level directory
-  and be named in `files` — `@nxgt/shared-graphql`'s `graphql/` and
-  `@nxgt/shared-openapi`'s `openapi/`. A path exported for consumers to glob
+  and be named in `files` — `@softistx/shared-graphql`'s `graphql/` and
+  `@softistx/shared-openapi`'s `openapi/`. A path exported for consumers to glob
   must resolve against the **package root**: the bundle is `dist/index.js` and
   the source is `src/<dir>/<file>.ts`, so no fixed relative depth serves both
   layouts.

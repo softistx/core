@@ -1,4 +1,4 @@
-# @nxgt/shared-mongo
+# @softistx/shared-mongo
 
 Everything Mongoose in one place: the re-exported driver, `MongoCrudService`,
 the audit change-stream, the migration runner, the referential-integrity
@@ -7,18 +7,18 @@ registry, pagination, filters, validators and the shared schema plugins.
 ## Install
 
 ```bash
-bun add @nxgt/shared-mongo
+bun add @softistx/shared-mongo
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either.
 
 ## Import mongoose from here, never directly
 
 `export * from 'mongoose'` is part of this package's surface. App code must
 take `Types`, `ObjectId`, `Connection` and the rest **from
-`@nxgt/shared-mongo`** — under Bun's isolated linker a package resolves its own
+`@softistx/shared-mongo`** — under Bun's isolated linker a package resolves its own
 dependencies, not yours, so a bare `from 'mongoose'` in an app relies on a hoist
 that is not guaranteed, even when `tsc` is happy.
 
@@ -30,8 +30,8 @@ throw `OverwriteModelError`.
 
 | Subpath | What is in it |
 | --- | --- |
-| `@nxgt/shared-mongo` | the driver, `MongoCrudService`, audit, migrations, integrity, plugins, REST filters, validators |
-| `@nxgt/shared-mongo/filters` | the GraphQL filter DSL (`buildStringFilter`, `buildLogicalFilter`, …) |
+| `@softistx/shared-mongo` | the driver, `MongoCrudService`, audit, migrations, integrity, plugins, REST filters, validators |
+| `@softistx/shared-mongo/filters` | the GraphQL filter DSL (`buildStringFilter`, `buildLogicalFilter`, …) |
 
 ## CRUD
 
@@ -57,7 +57,7 @@ Deletes consult the integrity registry before they proceed.
 ## Plugins
 
 ```ts
-import { applyPlugins, MONGOOSE_PLUGINS } from '@nxgt/shared-mongo';
+import { applyPlugins, MONGOOSE_PLUGINS } from '@softistx/shared-mongo';
 
 applyPlugins(schema, [
 	MONGOOSE_PLUGINS.shared,      // timestamps, toJSON, …
@@ -90,7 +90,7 @@ The CLI under `src/migrations/cli.ts` is a workspace script, not a published
 bin. Consumers call `migrate` or `MigrationRunner`:
 
 ```ts
-import { migrate, MigrationRunner } from '@nxgt/shared-mongo';
+import { migrate, MigrationRunner } from '@softistx/shared-mongo';
 
 await migrate('up', { migrationsDir: './migrations' });
 await migrate('create', { migrationsDir: './migrations', create: { name: 'add-user-indexes' } });
@@ -110,7 +110,7 @@ under `.name` puts every blocker in the process under one key.
 ## Things that bite
 
 - **Two filter DSLs, same names, incompatible meanings.** REST helpers live on
-  the package root; the GraphQL ones live on `@nxgt/shared-mongo/filters`.
+  the package root; the GraphQL ones live on `@softistx/shared-mongo/filters`.
   `buildArrayFilter` is an exact match on one side and `$in` on the other.
   Import from the subpath when the input is GraphQL, from the root when it is
   REST query parameters. Do not merge them.

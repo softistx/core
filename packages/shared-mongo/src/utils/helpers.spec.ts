@@ -6,7 +6,7 @@ import {
 	expect,
 	it,
 } from 'bun:test';
-import { CustomException } from '@nxgt/shared-exceptions';
+import { CustomException } from '@softistx/shared-exceptions';
 import mongoose from 'mongoose';
 import { disconnectQuietly } from '../migrations/disconnect';
 import { hasMongoHost } from '../test/has-mongo-host';

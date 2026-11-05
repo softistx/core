@@ -1,4 +1,4 @@
-# @nxgt/shared-openapi
+# @softistx/shared-openapi
 
 The OpenAPI components every service `$ref`s — parameters, responses, schemas,
 security schemes — plus the codegen helpers that turn a bundled spec into typed
@@ -7,11 +7,11 @@ clients.
 ## Install
 
 ```bash
-bun add @nxgt/shared-openapi
+bun add @softistx/shared-openapi
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either. The codegen helpers need TypeScript 6 to run
 ([below](#typescript-6-and-7)). `@hey-api/openapi-ts` and
 `openapi-typescript` are optional peers — only a consumer that actually
@@ -35,7 +35,7 @@ are named in `files`. Reference them out of `node_modules`, at a depth relative
 to **your app's own root**, because Bun's isolated linker does not hoist:
 
 ```yaml
-$ref: ../../../node_modules/@nxgt/shared-openapi/openapi/components/parameters/before.yaml
+$ref: ../../../node_modules/@softistx/shared-openapi/openapi/components/parameters/before.yaml
 ```
 
 The specs are **OpenAPI 3.2**: nullability is `type: [string, "null"]`, not the
@@ -45,7 +45,7 @@ line outright.
 ## Codegen
 
 ```ts
-import { generateOpenapiTS, defineHeyApiConfig } from '@nxgt/shared-openapi';
+import { generateOpenapiTS, defineHeyApiConfig } from '@softistx/shared-openapi';
 
 await generateOpenapiTS(new URL('./openapi/api-docs.yaml', import.meta.url), {
 	outputFolder: './src/generated',
@@ -74,7 +74,7 @@ default export holds `version` and nothing else — and both tools read the API
 the moment they are imported. So this package loads them, and `typescript`,
 only when a helper is called:
 
-- **Importing `@nxgt/shared-openapi` works under TypeScript 6 and 7.** The
+- **Importing `@softistx/shared-openapi` works under TypeScript 6 and 7.** The
   YAML in `openapi/` needs no TypeScript at all.
 - **Running a helper needs TypeScript 6.** Where `typescript` resolves to 7,
   `generateOpenapiTS` and `defineHeyApiConfig` reject with:
@@ -101,7 +101,7 @@ above.
 `SortField` / `SortOrder` / `SortDirection` shipped alongside it — so every
 service that `$ref`ed the generic search body advertised sorting it could not
 perform. The paginator these bodies feed, `Model.cursorPaginate` in
-`@nxgt/shared-mongo`, orders by `_id` and reads no `sort` at all: the cursor
+`@softistx/shared-mongo`, orders by `_id` and reads no `sort` at all: the cursor
 *is* the `_id`, so a second sort key would have to be part of the cursor.
 Every endpoint that took the generic search body accepted the parameter and
 discarded it.

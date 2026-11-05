@@ -4,13 +4,13 @@ How the Nuxt module installs the i18n, resolves the locale on the server, and
 types `t`.
 
 ```sh
-bun add @nxgt/i18n-vue
+bun add @softistx/i18n-vue
 ```
 
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-	modules: ['@nxgt/i18n-vue/nuxt'],
+	modules: ['@softistx/i18n-vue/nuxt'],
 	nxgtI18n: {
 		locales: ['en', 'fr'],
 	},
@@ -86,7 +86,7 @@ A wrong option is a `TypeError` starting `nxgtI18n:` when Nuxt starts.
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-	modules: ['@nxgt/i18n-vue/nuxt'],
+	modules: ['@softistx/i18n-vue/nuxt'],
 	nxgtI18n: {
 		locales: ['en', 'fr', 'de'],
 		lazy: true,
@@ -121,7 +121,7 @@ holds them all. With `lazy: true`, the module writes, under `.nuxt/`:
   const locales = ["en","fr","de"];
 
   export default defineNuxtPlugin({
-  	name: '@nxgt/i18n-vue',
+  	name: '@softistx/i18n-vue',
   	enforce: 'pre',
   	async setup(nuxtApp) {
   		// useRequestHeaders, useCookie and useState, all before the await
@@ -191,7 +191,7 @@ On each request, on the server:
 3. else `fallbackLocale`.
 
 The page is rendered in it, `<html lang>` is set to it, and it is written to
-Nuxt's payload (`useState('@nxgt/i18n-vue:locale')`). In the browser, the
+Nuxt's payload (`useState('@softistx/i18n-vue:locale')`). In the browser, the
 plugin reads the payload rather than resolving again, so the app hydrates in
 the locale the server rendered in — `navigator.languages` and the browser's
 own view of the cookie play no part, and there is no hydration mismatch.
@@ -230,13 +230,13 @@ nuxt prepare && vue-tsc -b
 
 The module's plugin is generated (`pluginSource`; with its `loaders`
 option, the plugin of `lazy`); it only passes Nuxt's composables to
-`setupNuxtI18n`, from `@nxgt/i18n-vue/nuxt/runtime`. To change
+`setupNuxtI18n`, from `@softistx/i18n-vue/nuxt/runtime`. To change
 what it does — another cookie option, another source of the requested
 locale — write the same plugin without the module:
 
 ```ts
 // app/plugins/i18n.ts
-import { STATE_KEY, setupNuxtI18n } from '@nxgt/i18n-vue/nuxt/runtime';
+import { STATE_KEY, setupNuxtI18n } from '@softistx/i18n-vue/nuxt/runtime';
 import en from '~~/locales/en.json';
 import fr from '~~/locales/fr.json';
 
@@ -277,12 +277,12 @@ own. It is async, so the plugin is too:
 
 ```ts
 // app/plugins/i18n.ts
-import type { Catalogue } from '@nxgt/i18n-vue';
+import type { Catalogue } from '@softistx/i18n-vue';
 import {
 	CATALOGUE_STATE_KEY,
 	STATE_KEY,
 	setupLazyNuxtI18n,
-} from '@nxgt/i18n-vue/nuxt/runtime';
+} from '@softistx/i18n-vue/nuxt/runtime';
 import en from '~~/locales/en.json';
 
 export default defineNuxtPlugin({

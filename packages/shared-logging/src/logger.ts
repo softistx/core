@@ -8,7 +8,7 @@ import 'winston-daily-rotate-file';
  * have to name `winston.Logger` through this package's nested `node_modules`,
  * which `tsc` refuses to emit into a `.d.ts` (TS2883) because the path does
  * not exist for a consumer installing from the registry. Annotating against
- * `Logger` keeps the reference on `@nxgt/shared-logging`, which every
+ * `Logger` keeps the reference on `@softistx/shared-logging`, which every
  * dependent already declares.
  */
 export type Logger = winston.Logger;

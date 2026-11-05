@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { Principal } from '@nxgt/shared/models';
+import type { Principal } from '@softistx/shared/models';
 import { Hono } from 'hono';
 import { createErrorHandler } from './error-handler';
 import { secured } from './secured';

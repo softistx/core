@@ -1,4 +1,4 @@
-import type { TokenPrincipal } from '@nxgt/shared';
+import type { TokenPrincipal } from '@softistx/shared';
 import type { Context } from 'graphql-ws';
 import type { createAuthClient } from 'stx-sdk/auth';
 

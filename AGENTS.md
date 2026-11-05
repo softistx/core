@@ -4,11 +4,12 @@ Instructions for any coding agent working in `nxgt-core`.
 
 ## What this repository is
 
-The shared `@nxgt/*` packages that the two consumer repositories both
+The shared `@softistx/*` packages that the two consumer repositories both
 depend on. Until 2026-09-06 each monorepo carried its own copy under
 `packages/`, and the copies had forked: `shared-mongo` differed by ~1430 lines,
-`shared` by ~260. This repository is the single copy, published to the public
-npm registry.
+`shared` by ~260. This repository is the single copy, published to GitHub Packages (private) under
+the `@softistx` scope; until 2026-11-05 they were `@nxgt/*` on the public npm
+registry.
 
 "The consumer monorepo" is this file's name for the one private repository, beside `nxgt-federation`, that consumes these packages. No private application name appears anywhere in this repository, nor an internal name for the set of applications ("the parc", "the estate") (owner, 2026-10-11): use generic wording such as "the consumer monorepo" or "the applications that use these packages". Repository names under `nxgt-*` are fine.
 
@@ -72,7 +73,7 @@ package because they differ only in their entry points. It produces two things:
 
 - **JavaScript**, from `Bun.build` with `packages: 'external'`. A library must
   never bundle its dependencies. `mongoose` above all: its model registry is a
-  process singleton, and `@nxgt/shared-mongo` re-exports it, so a second copy
+  process singleton, and `@softistx/shared-mongo` re-exports it, so a second copy
   in the graph means models registered against one connection and looked up on
   another.
 - **Declarations**, from `tsc --emitDeclarationOnly` against
@@ -89,7 +90,7 @@ both declarations; the shared-mongo half is always present.
 
 Entry points are declared per package under `nxgt.entrypoints` in its
 `package.json`, and each one must have a matching key in `exports`. A consumer
-importing `@nxgt/shared/helpers` resolves through that map; adding a subpath
+importing `@softistx/shared/helpers` resolves through that map; adding a subpath
 means adding both.
 
 ### Nothing emitted declarations before this repository existed
@@ -104,7 +105,7 @@ the `.d.ts`, where it does not exist for a consumer. It hit
 `createLogger` (winston, reached through `shared-logging/node_modules`) and
 four `MinioService` methods (minio's internal type module). The fix is always
 an explicit annotation naming the type through something the consumer can
-resolve — `@nxgt/shared-logging` exports `Logger` for exactly this, and
+resolve — `@softistx/shared-logging` exports `Logger` for exactly this, and
 `minio.service.ts` names its result types through the public `Client`
 (`Awaited<ReturnType<Client['putObject']>>`) rather than duplicating shapes.
 
@@ -128,16 +129,16 @@ it is imported — before any of its own code runs — while `bun run build` exi
 
 | package | was | threw |
 | --- | --- | --- |
-| `@nxgt/shared-mongo` | `export * from 'mongoose'` in `src/mongoose.ts` | `mongoose2 is not defined` |
-| `@nxgt/shared-hono/mcp` | `export * from '@modelcontextprotocol/{hono,server}'` in `src/mcp/helpers.ts` | `hono is not defined` |
+| `@softistx/shared-mongo` | `export * from 'mongoose'` in `src/mongoose.ts` | `mongoose2 is not defined` |
+| `@softistx/shared-hono/mcp` | `export * from '@modelcontextprotocol/{hono,server}'` in `src/mcp/helpers.ts` | `hono is not defined` |
 
 **The rule: every `export * from '<external package>'` must live in a file
 listed in that package's `nxgt.entrypoints`.** In an entry point Bun emits a
 plain `export * from "..."` passthrough and everything works. Both were fixed by
 moving the line up into the entry, not by changing what is exported.
 
-A corollary for `@nxgt/shared-mongo`: inside this package, import mongoose's own
-types from `'mongoose'` directly. The `@nxgt/shared-mongo` import rule is for
+A corollary for `@softistx/shared-mongo`: inside this package, import mongoose's own
+types from `'mongoose'` directly. The `@softistx/shared-mongo` import rule is for
 *consumers*; routing internal type imports through `../mongoose` is what forced
 the star re-export down below the entry in the first place.
 
@@ -192,7 +193,7 @@ and the spec but for the one package it expects to find (`@nxgt/ory-sdk`);
 nxgt-data has a copy too, which also reads `examples/*`. nxgt-http has none:
 every `@nxgt/*` package there depends only on its siblings.
 
-Then it reads each `.d.ts` import's types (`types.ts`, with `resolve-types.ts`): every package a built declaration file names must resolve types for a consumer, either its own or an `@types` package (`@scope/x` → `@types/scope__x`) in `dependencies`, `peerDependencies` or `optionalDependencies`, found in the install by Node's lookup (`<package>: dist/<file> imports "<specifier>", which ships no types, and @types/<name> is not declared`). Its own types are read for the import's subpath, close to how tsc under `bundler`, Bun's resolution, reads them, not by tsc itself: with `exports`, only that subpath's entry counts (the exact key, then the longest `*` pattern, the longer key at a tie), and in it only the conditions tsc matches there (`import`, `types`, `types@…` and `default`, in order, stopping at a `null`), never `node`, which only `node16` adds, nor `require` or `browser`. A target passes as a declaration file or TypeScript source that is there, or with a declaration file beside it (`.d.mts` beside `.mjs`). yargs 18 types `./browser` alone, so `yargs` itself fails. Without `exports`, `types`, `typings`, `main` or an `index.d.ts`, an extensionless path read as `<path>.d.ts` or `<path>/index.d.ts`; a `typesVersions` there counts as typed unresolved, since its ranges match the consumer's TypeScript. An `@types` left in `devDependencies` passes everything else, since the workspace installs it, and gives a consumer TS7016, or a silent `any` under `skipLibCheck`: nxgt-core's `@nxgt/shared` shipped that with `nodemailer` (softistx/nxgt-core#194). The runtime's own (`bun`, `bun:*`, Node's built-ins, `/// <reference types="node" />`) is exempt: every package here targets Bun and lists `@types/bun` as a devDependency only, as in all five repositories, so the consumer's own `@types/bun` or `@types/node` supplies them, and an `@types/node` dependency would pin one on every consumer. A package the install does not hold (an optional peer on no registry) is printed as `skip`, not failed. Like `imports.ts`, it reads `.d.ts` files only, not a `.d.mts` or `.d.cts` a build emits.
+Then it reads each `.d.ts` import's types (`types.ts`, with `resolve-types.ts`): every package a built declaration file names must resolve types for a consumer, either its own or an `@types` package (`@scope/x` → `@types/scope__x`) in `dependencies`, `peerDependencies` or `optionalDependencies`, found in the install by Node's lookup (`<package>: dist/<file> imports "<specifier>", which ships no types, and @types/<name> is not declared`). Its own types are read for the import's subpath, close to how tsc under `bundler`, Bun's resolution, reads them, not by tsc itself: with `exports`, only that subpath's entry counts (the exact key, then the longest `*` pattern, the longer key at a tie), and in it only the conditions tsc matches there (`import`, `types`, `types@…` and `default`, in order, stopping at a `null`), never `node`, which only `node16` adds, nor `require` or `browser`. A target passes as a declaration file or TypeScript source that is there, or with a declaration file beside it (`.d.mts` beside `.mjs`). yargs 18 types `./browser` alone, so `yargs` itself fails. Without `exports`, `types`, `typings`, `main` or an `index.d.ts`, an extensionless path read as `<path>.d.ts` or `<path>/index.d.ts`; a `typesVersions` there counts as typed unresolved, since its ranges match the consumer's TypeScript. An `@types` left in `devDependencies` passes everything else, since the workspace installs it, and gives a consumer TS7016, or a silent `any` under `skipLibCheck`: nxgt-core's `@softistx/shared` shipped that with `nodemailer` (softistx/nxgt-core#194). The runtime's own (`bun`, `bun:*`, Node's built-ins, `/// <reference types="node" />`) is exempt: every package here targets Bun and lists `@types/bun` as a devDependency only, as in all five repositories, so the consumer's own `@types/bun` or `@types/node` supplies them, and an `@types/node` dependency would pin one on every consumer. A package the install does not hold (an optional peer on no registry) is printed as `skip`, not failed. Like `imports.ts`, it reads `.d.ts` files only, not a `.d.mts` or `.d.cts` a build emits.
 
 Last, it emits the declarations of each package's `test/declarations/*.ts`
 against the install, under a consumer's strict settings with this
@@ -245,7 +246,7 @@ This is also the only check that exercises `files`, `exports` and the
 
 ### `stx-sdk` is a declared peer, and what the 404 really was
 
-`@nxgt/shared-hono` and `@nxgt/shared-graphql` import `stx-sdk/auth` and
+`@softistx/shared-hono` and `@softistx/shared-graphql` import `stx-sdk/auth` and
 `stx-sdk/ory`. For a while this repo named `stx-sdk` in no manifest at all,
 because a published version had broken every consumer's `bun install` with
 `GET https://registry.npmjs.org/stx-sdk - 404`, and the conclusion drawn was
@@ -286,24 +287,24 @@ all. Never as a required peer.
 ### Registry configuration lives in `bunfig.toml`, never in `.npmrc`
 
 Bun is the package manager here, so `bunfig.toml` is where the registry and the
-publish credential are declared:
+credential are declared:
 
 ```toml
 [install.scopes]
-"@nxgt" = { url = "https://registry.npmjs.org", token = "$NPM_TOKEN" }
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
 ```
 
-Installing `@nxgt/*` needs no credential at all — they are public — and with
-`$NPM_TOKEN` unset Bun simply omits it and installs fine. That was measured, not
-assumed.
+`@softistx/*` are private on GitHub Packages, which demands a token to install
+as well as to publish. Locally `export GITHUB_TOKEN=$(gh auth token)` (it needs
+`read:packages`); in CI the install uses the org secret `PACKAGES_TOKEN` (passed
+to `.github/actions/setup` as `token`, since a composite action cannot read
+secrets) and the release job publishes with its own `GITHUB_TOKEN`
+(`packages: write`). `@nxgt/ory-sdk`, which is not in this repository, still
+comes from npmjs and needs nothing.
 
-A `.npmrc` gets the same job wrong in a way that is hard to diagnose. There,
-`//registry.npmjs.org/:_authToken=${NPM_TOKEN}` with the variable unset expands
-to an **empty** token, which is sent as an `Authorization` header and answered
-with `401 Unauthorized` — and because a project `.npmrc` overrides the user one,
-being logged in through `npm login` stops working *inside the repo only*, while
-the same command one directory up succeeds. This repository had that file and it
-was deleted. Do not reintroduce it.
+A `.npmrc` gets the same job wrong: `${GITHUB_TOKEN}` unset expands to an
+**empty** token, sent as an `Authorization` header and answered with a 401, and
+a project `.npmrc` overrides the user one. Do not reintroduce it.
 
 ### The build must run before typecheck and tests
 
@@ -319,9 +320,9 @@ builds in dependency order, so building from nothing works.
 
 **A sibling that is only a peer is not an order.** `bun run --filter` reads
 `dependencies` and `devDependencies`, not `peerDependencies`: when
-`@nxgt/i18n-vue` declared `@nxgt/i18n` as a peer alone, the two built at once,
+`@softistx/i18n-vue` declared `@softistx/i18n` as a peer alone, the two built at once,
 `i18n`'s `rm -rf dist` landed first, and `i18n-vue`'s declarations failed on
-`Module '"@nxgt/i18n"' has no exported member 'Path'`. A sibling peer is also
+`Module '"@softistx/i18n"' has no exported member 'Path'`. A sibling peer is also
 a `devDependency` (`workspace:^`), which is what orders the build.
 
 If you see a wall of TS2307 on `@nxgt/*`, run `bun run build` before believing
@@ -358,7 +359,7 @@ never cancels a run under way.
 
 ### graphql 17 is a tested peer, not a hoped-for one
 
-`@nxgt/shared-graphql` peers `graphql` by `^16.9.0 || ^17.0.0`, and `bun.lock`
+`@softistx/shared-graphql` peers `graphql` by `^16.9.0 || ^17.0.0`, and `bun.lock`
 holds a 16. The second half was not free: on graphql 17 `getDirective` stops
 applying an input field's default, so every term of 2.x's `@check` without an
 explicit `id` refused the schema at build — which is why `readPermissions`
@@ -366,7 +367,7 @@ applies `@permission`'s defaults itself. `bun run test:graphql17`
 (`scripts/graphql-17.ts`, spec'd beside it) moves the package's `graphql`
 devDependency to 17, installs, asserts 17 is what resolves, runs the package's
 typecheck and suite, and puts `package.json` and `bun.lock` back whatever
-happened. CI runs it after the artifact check. `@nxgt/security` depends on
+happened. CI runs it after the artifact check. `@softistx/security` depends on
 graphql 17 directly and is not part of this run.
 
 ### CI's "Newest peers" job tests the other end of every peer range
@@ -382,7 +383,7 @@ tree. Today that is `stx-sdk` `>=1.1.0` (locked at 1.2.0, npm latest 3.0.0),
 `nuxt` `^4.0.0`, `vue`, `graphql` `^17.0.0` and `typescript` `^7.0.0`. The
 job runs green against all of them: 3.0.0 dropped `./ory`, `./kratos`,
 `./keto` and `./hydra`, and nothing here imports them. Under TypeScript 7
-`@nxgt/i18n-vue`'s template checks fall back to `tsc`, and shared-openapi's
+`@softistx/i18n-vue`'s template checks fall back to `tsc`, and shared-openapi's
 codegen suite runs its TS 7 branch, where the helpers refuse with the fix;
 see "`typescript` is a peer, 6 or 7, widened together".
 
@@ -396,9 +397,9 @@ installed by nobody, or when two packages' ranges disagree.
 
 **The one departure from nxgt-data's copy.** `UNINSTALLED` in the script
 (and its spec) names three peers the job never raises: `@hey-api/openapi-ts`
-and `openapi-typescript`, the optional peers `@nxgt/shared-openapi`'s templates
+and `openapi-typescript`, the optional peers `@softistx/shared-openapi`'s templates
 are run with, installed at their floor as its devDependencies only so its types
-compile (no spec runs them), and `@nxgt/i18n-vue`'s optional `vite`, which no
+compile (no spec runs them), and `@softistx/i18n-vue`'s optional `vite`, which no
 workspace installs. Any other peer nobody installs still fails the script.
 Without the list the script fails at once on `vite`. The job also keeps its own
 `timeout-minutes` of 8, as CI's.
@@ -406,11 +407,11 @@ Without the list the script fails at once on `vite`. The job also keeps its own
 ### A new `@nxgt/ory-sdk` is found by a schedule, not by memory
 
 Three packages peer `@nxgt/ory-sdk` by `>=0.1.0 <1` —
-`@nxgt/security` as an optional peer, `@nxgt/shared-hono` and
-`@nxgt/shared-graphql` as required ones — and their specs run only the version
+`@softistx/security` as an optional peer, `@softistx/shared-hono` and
+`@softistx/shared-graphql` as required ones — and their specs run only the version
 `bun.lock` holds: a new 0.x release is admitted
 by the range the day it is published and tested by nobody until the lock is
-bumped. The `<1` ceiling, set in `@nxgt/shared-graphql` 3.0 on the owner's
+bumped. The `<1` ceiling, set in `@softistx/shared-graphql` 3.0 on the owner's
 decision, keeps a breaking 1.0 out until a release here raises it. `bun run nxgt:outdated` (`scripts/check-nxgt-versions.ts`, spec'd
 beside it) lists every `@nxgt/*` devDependency of a package that is not a
 sibling and whose locked version is behind npm's `latest`: exit 0 when all are
@@ -421,7 +422,7 @@ devDependencies behind npm latest*, or updates the one open, and fails the run,
 and a later run with nothing behind closes it. The bump is a pull request like
 any other: the root `package.json`'s devDependency and `bun.lock` in one
 commit, and the three packages' suites run. The check finds it through
-`@nxgt/security`'s own devDependency on it, since it reads `packages/*` and not
+`@softistx/security`'s own devDependency on it, since it reads `packages/*` and not
 the root manifest. A lock bump changes nothing
 published, and `changeset status` passes without a changeset when only the
 root manifest moved. Not Dependabot: its Bun updater reads `bun.lock` up to
@@ -440,8 +441,9 @@ npm no longer accepts a classic token for publishing, whatever the account's
 bypass 2fa enabled is required to publish packages.
 ```
 
-Generate a **Granular Access Token** on npmjs and put it in `NPM_TOKEN` — in
-the environment locally, and in the `NPM_TOKEN` secret for CI.
+Publishing to GitHub Packages needs `packages: write`: the release job's own
+`GITHUB_TOKEN` carries it. (The npm two-factor notes below are history from
+the npmjs era.)
 
 **There is no read-only probe that classifies a token.** An earlier version of
 this file claimed `GET /-/npm/v1/tokens` answers `200` for a classic token and
@@ -542,35 +544,25 @@ The script writes those, creates the local git tag, and still prints `New tag:`
 so a leftover `@v1` runner is not silently broken. Do not drop the file write
 — without it the packages land on npmjs and GitHub releases never appear.
 
-### Why npmjs and not GitHub Packages
+### Why GitHub Packages and not npmjs
 
-Asked and settled; do not reopen it without a new fact. GitHub Packages
-requires the npm scope to equal the repository owner's login, and `@nxgt` is
-unreachable there — the `nxgt` GitHub org has existed since 2017 and is not
-ours. Publishing under `@softistx` was tried, and abandoned for the reason that
-actually decides it: **GitHub Packages demands a token to install, even for a
-public package.** That is a secret in every CI job and every Docker build in
-both monorepos, forever, on the same path where nxgt-docker's old
-`images/bun/script.sh` already leaked one through `--build-arg` — the leak that
-`images/bun/build.ts` was written to close, by passing it as a BuildKit secret.
-
-npmjs public costs nothing, needs no token to read, and let the `@nxgt` scope
-stay — which is why not one `import` in either monorepo changed.
-
-The repository lives in the `softistx` GitHub org; the npm scope is `@nxgt`.
-On npmjs those are unrelated, so the mismatch is not a mistake.
+Moved on 2026-11-05 (owner): the packages are private and live under the
+`@softistx` scope, which GitHub Packages ties to the repository owner's login.
+The cost is a token to install, in every CI job and every Docker build (a
+BuildKit secret, never a build arg). Before this move they were `@nxgt/*` on the
+public npmjs; those names get no new version.
 
 ### An asset is only shipped if it is outside `dist`
 
 `bun build` bundles code. Nothing else lands in `dist`, so a `.graphqls`, a
 YAML file or a font that only exists under `src/` is simply absent from the
 tarball — and inside this workspace nothing notices, because `@nxgt/*` resolves
-to `src/`. `@nxgt/shared-graphql` published its resolvers without the SDL they
+to `src/`. `@softistx/shared-graphql` published its resolvers without the SDL they
 resolve for two releases; the first consumer to install it from the registry
 died on `Unknown type: "Void"`.
 
 Assets live in their own top-level directory, named in `files`: `graphql/` for
-`@nxgt/shared-graphql`, `openapi/` for `@nxgt/shared-openapi`.
+`@softistx/shared-graphql`, `openapi/` for `@softistx/shared-openapi`.
 
 A path a consumer globs must resolve against the **package root**, not against
 a fixed depth from the calling file: the bundle is `dist/index.js`, the source
@@ -609,7 +601,7 @@ form (`AUTHENTICATED_DIRECTIVE_SDL`) lives in `SHARED_TYPE_DEFS` and not in
 
 `useAuth()` and `extractJwtPlugin()` read the caller from the GraphQL
 request's `extensions` — the body, which the client writes. Up to
-`@nxgt/shared-graphql` 2.x they did so unconditionally, and a client that
+`@softistx/shared-graphql` 2.x they did so unconditionally, and a client that
 reached a subgraph directly could name itself anyone. Since 3.0 they read it
 only for a request `trustedGateway` vouches for (`gatewaySecret`: a shared
 secret, constant-time, 16 characters at least), and throw at construction
@@ -618,7 +610,7 @@ without one. Do not add a default that trusts the body, nor a
 `extensions` to a Yoga server through `yoga.fetch` and to an `ApolloServer`
 through `executeOperation` (with a hand-built `HeaderMap`) to hold this.
 
-`@nxgt/shared-hono` had the same flaw in headers: `currentUser()` built the
+`@softistx/shared-hono` had the same flaw in headers: `currentUser()` built the
 caller from the `X-User-*` headers of any request, and `oryAuth()` did too
 whenever `NODE_ENV` was `test`. Since 4.0 `currentUser()` takes the same
 `trustedGateway` and throws without one; `oryAuth(ory, { trustedGateway })`
@@ -630,7 +622,7 @@ that `secured()` answers 401. The `X-User-*` reader itself
 (`principalFromUserHeaders` in `middlewares/gateway-trust.ts`) is not
 exported, so no caller can reach it without passing the trust first.
 
-**One definition, in `@nxgt/security/gateway`.** `gatewaySecret`,
+**One definition, in `@softistx/security/gateway`.** `gatewaySecret`,
 `GATEWAY_SECRET_HEADER`, `requireGatewayTrust`, `assertGatewaySecret` and the
 `GatewayTrust` types live there. Both packages re-export `gatewaySecret`,
 `GATEWAY_SECRET_HEADER` and the types — `security` sits below both in
@@ -645,12 +637,12 @@ Change the proof there, never in one package.
 ### Siblings are depended on by range — `workspace:^`, never `workspace:*`
 
 `workspace:*` publishes as the **exact** version. That is not a cosmetic
-difference: `@nxgt/shared-hono@1.0.2` went out demanding
-`@nxgt/shared-mongo@1.0.0`, while the consuming app's own `^1.0.0` resolved to
+difference: `@softistx/shared-hono@1.0.2` went out demanding
+`@softistx/shared-mongo@1.0.0`, while the consuming app's own `^1.0.0` resolved to
 `1.1.0`. Bun's isolated linker is right to install both — and both register the
 `Audit` and `Migration` Mongoose models, so the second one throws
 `OverwriteModelError`. It cost 52 failing specs in nxgt-federation, and
-the consumer monorepo had been carrying two copies of `@nxgt/shared-mongo` since its
+the consumer monorepo had been carrying two copies of `@softistx/shared-mongo` since its
 first install without anyone noticing.
 
 `workspace:^` publishes as `^1.0.0`, which dedupes. `verify-artifacts.ts` fails
@@ -659,8 +651,8 @@ the build on an exact sibling pin, so a new package cannot reintroduce it.
 **And the range is substituted from `bun.lock`, not from the sibling's
 `package.json`.** `changeset version` rewrites every manifest and leaves the
 lockfile untouched, so a publish that follows it directly ships yesterday's
-numbers: `@nxgt/shared-graphql@2.0.0` and `@nxgt/shared-hono@3.0.0` went to the
-registry asking for `@nxgt/security@^3.2.1` while their `dist` imported the
+numbers: `@softistx/shared-graphql@2.0.0` and `@softistx/shared-hono@3.0.0` went to the
+registry asking for `@softistx/security@^3.2.1` while their `dist` imported the
 4.0.0 API. Every range was a well-formed caret, the install succeeded and the
 types checked — and the consumer got both majors, the 3.2.1 copy still reaching
 `stx-sdk/ory`, so `OryUnavailable` crossed a class boundary and an Ory outage
@@ -688,7 +680,7 @@ turns the "Newest peers" job red before it reaches a consumer.
 calls `ts.factory`, `ts.SyntaxKind` or `ts.createProgram` needs 6.
 `openapi-typescript` 7.13 and `@hey-api/openapi-ts` 0.99 read that API at
 module scope, so under 7 merely importing either throws; up to 2.0.x
-`@nxgt/shared-openapi` did the same itself, with a module-scope
+`@softistx/shared-openapi` did the same itself, with a module-scope
 `ts.factory.createTypeReferenceNode(...)`. Since 2.1.0 it loads `typescript`
 and both tools only when a codegen helper runs (`src/compiler-api.ts`): the
 package imports under 6 and 7 alike, and a helper that cannot run under 7
@@ -716,7 +708,7 @@ job and tsc 7 in "Newest peers", which rewrites that range.
 
 **The repository itself builds on 6**: the root `devDependencies` and
 `overrides` stay `~6.0.3`, so the lockfile job runs 6, where `vue-tsc` checks
-`@nxgt/i18n-vue`'s templates and shared-openapi's codegen suite generates for
+`@softistx/i18n-vue`'s templates and shared-openapi's codegen suite generates for
 real. `vue-tsc` 3 needs the compiler API and dies under 7, so
 `packages/i18n-vue/test/vue-tsc.ts` runs `tsc` with the same arguments where
 `typescript` is 7 and says the `.vue` files went unchecked. The "Newest
@@ -782,9 +774,9 @@ CI enforces two things a green build does not:
   sibling side by side, so an undeclared import loads there and fails for a
   consumer. Only literal specifiers are read, and a bin's `#!` line is skipped
   first, since Bun's scanner refuses it. Its first run here found two, both in
-  `@nxgt/shared-mongo`'s declarations: `import("mongodb")`, inferred for
+  `@softistx/shared-mongo`'s declarations: `import("mongodb")`, inferred for
   `AUDIT_CHANGE_STREAM`, and `hono/utils/http-status`, for `requireById`'s
-  `errorProps` (now `StatusCode` from `@nxgt/shared-exceptions`). It reads the
+  `errorProps` (now `StatusCode` from `@softistx/shared-exceptions`). It reads the
   subpath list from each `exports` map, so a new entry point is covered as
   soon as it is declared.
   `changeset:publish` runs it too, so a broken artifact cannot be published.
@@ -800,9 +792,9 @@ and it is not a package of this repository.
 ### Bins and optional peers
 
 `@nxgt/openapi-codegen` was the first package here with a `bin` and with
-optional peers; it now lives in `softistx/nxgt-http`. Today `@nxgt/env`
-carries the one bin, and `@nxgt/security` (`@nxgt/ory-sdk`) and
-`@nxgt/i18n-vue` (`vite`, `nuxt`, `@nuxt/kit`) the optional peers. Both
+optional peers; it now lives in `softistx/nxgt-http`. Today `@softistx/env`
+carries the one bin, and `@softistx/security` (`@nxgt/ory-sdk`) and
+`@softistx/i18n-vue` (`vite`, `nuxt`, `@nuxt/kit`) the optional peers. Both
 checks run on the artifact, not the source:
 
 - **A bin runs as a file.** `build.ts` refuses a `bin` target that is missing
@@ -816,7 +808,7 @@ checks run on the artifact, not the source:
   happened to hoist it. Code that needs an optional peer must import it
   only on the path that uses it (codegen's `lint` imported
   `@redocly/openapi-core` dynamically), so the rest of the package loads
-  without it. `@nxgt/i18n-vue` does it by subpath instead: only `/vite` and
+  without it. `@softistx/i18n-vue` does it by subpath instead: only `/vite` and
   `/nuxt` import an optional peer, and its main entry never imports them.
 
 Publishing goes through **`bun publish`**, never `npm publish` — Bun is the
@@ -856,8 +848,8 @@ The following pairs exist on purpose:
 | `Principal` and `TokenPrincipal` | gateway-header shape vs JWT-claims shape — two different models of "the authenticated caller" |
 | the REST filter helpers and the GraphQL filter DSL | two filter philosophies that shared a filename and two function names |
 | `objectIdFromString` and `toObjectId` | the same conversion under two names; one aliases the other |
-| `honoLanguageSource` in `shared-hono/src/i18n/language.ts` and its copy in `shared-graphql/src/integrations/hono.ts` | `@nxgt/i18n` knows no server since 2.0: each Hono integration registers the request's language. `shared-graphql` does not depend on `shared-hono`, and an app may serve Yoga without it. Change both together |
-| The ICU argument walk in `i18n/src/parse.ts` (`parseMessage`) and in `i18n-vue/src/core/catalogues.ts` | `@nxgt/i18n-vue` depends on no `@nxgt` package, and its walk maps each kind to the TypeScript type `t()` takes, where `parseMessage` reports the ICU kind as written. Both parse with `@formatjs/icu-messageformat-parser`; a parser change is checked in both |
+| `honoLanguageSource` in `shared-hono/src/i18n/language.ts` and its copy in `shared-graphql/src/integrations/hono.ts` | `@softistx/i18n` knows no server since 2.0: each Hono integration registers the request's language. `shared-graphql` does not depend on `shared-hono`, and an app may serve Yoga without it. Change both together |
+| The ICU argument walk in `i18n/src/parse.ts` (`parseMessage`) and in `i18n-vue/src/core/catalogues.ts` | `@softistx/i18n-vue` depends on no `@nxgt` package, and its walk maps each kind to the TypeScript type `t()` takes, where `parseMessage` reports the ICU kind as written. Both parse with `@formatjs/icu-messageformat-parser`; a parser change is checked in both |
 
 Converging each pair onto one implementation is real work with real decisions
 in it. It is not a tidy-up, and it is not this repository's to do unasked.
@@ -866,7 +858,7 @@ in it. It is not a tidy-up, and it is not this repository's to do unasked.
 
 Inherited from both monorepos and unchanged:
 
-- **Mongoose is imported from `@nxgt/shared-mongo`**, never directly from
+- **Mongoose is imported from `@softistx/shared-mongo`**, never directly from
   `mongoose`, in every package above it in the layering. `shared` is the one
   exception: it declares `mongoose` directly and is the layer `shared-mongo`
   builds on.
@@ -892,7 +884,7 @@ Established here, and applying to all four repositories:
   contents, registry answers — and bash is the wrong language for data. The
   skill is `write-a-repo-script`.
 - **A published schema is a promise, and the runtime has to keep it.**
-  `@nxgt/shared-openapi` shipped a `sort` on the generic `SearchRequest`, plus
+  `@softistx/shared-openapi` shipped a `sort` on the generic `SearchRequest`, plus
   `SortField` / `SortOrder` / `SortDirection`, for a paginator that has never
   read `sort` — `cursorPaginate` orders by `_id`, because the cursor *is* the
   `_id`. Twenty-three endpoints in the consumer monorepo documented sorting and discarded it, and

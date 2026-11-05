@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { USER_HEADERS } from '@nxgt/shared/models';
+import { USER_HEADERS } from '@softistx/shared/models';
 import { Hono } from 'hono';
 import type { Middleware } from 'openapi-fetch';
 import { GATEWAY_SECRET_HEADER, gatewaySecret } from '../middlewares';

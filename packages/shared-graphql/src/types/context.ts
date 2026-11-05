@@ -1,4 +1,4 @@
-import type { TokenPrincipal } from '@nxgt/shared';
+import type { TokenPrincipal } from '@softistx/shared';
 
 /**
  * `TokenPrincipal`, not `Principal`. This package is nxgt-federation's alone —

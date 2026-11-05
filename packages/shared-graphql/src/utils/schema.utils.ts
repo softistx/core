@@ -19,7 +19,7 @@ function packageRoot() {
 	while (!existsSync(join(dir, 'package.json'))) {
 		const parent = dirname(dir);
 		if (parent === dir)
-			throw new Error('@nxgt/shared-graphql: no package root');
+			throw new Error('@softistx/shared-graphql: no package root');
 		dir = parent;
 	}
 	return dir;

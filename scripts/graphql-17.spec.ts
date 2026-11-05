@@ -4,7 +4,7 @@ import { GRAPHQL_17, withGraphql } from './graphql-17';
 describe('withGraphql', () => {
 	it('moves only the graphql devDependency', () => {
 		const manifest = {
-			name: '@nxgt/shared-graphql',
+			name: '@softistx/shared-graphql',
 			devDependencies: { graphql: '^16.4.2', '@types/bun': '^1.4.0' },
 			peerDependencies: { graphql: '^16.4.2 || ^17.0.0' },
 		};

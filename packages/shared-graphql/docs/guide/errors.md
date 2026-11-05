@@ -2,7 +2,7 @@
 
 The directives, `requireUser` and `can` throw a **denial**: a `GraphQLError`
 that carries its own code and HTTP status, so any server answers it right.
-Services throw `CustomException` (from `@nxgt/shared-exceptions`), and
+Services throw `CustomException` (from `@softistx/shared-exceptions`), and
 `@nxgt/ory-sdk` throws `OryUnavailable` when Ory cannot answer. Neither of
 those is a `GraphQLError`, so a server has to be told how to answer them —
 and how to translate a denial's message with your resources. These two
@@ -11,8 +11,8 @@ functions do it — one for Yoga, one for Apollo Server.
 ## Denials
 
 ```ts
-import { denial } from '@nxgt/shared-graphql';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { denial } from '@softistx/shared-graphql';
+import { ErrorCode } from '@softistx/shared-exceptions';
 
 throw denial(ErrorCode.NotFound, 'notes.errors.not-found');
 ```
@@ -25,7 +25,7 @@ throw denial(ErrorCode.NotFound, 'notes.errors.not-found');
 
 The second argument is an i18n key — `errors.unauthenticated`,
 `errors.insufficient-permissions` or `errors.not-found` when omitted. The
-message is that key translated with `@nxgt/i18n`'s own resources, in the
+message is that key translated with `@softistx/i18n`'s own resources, in the
 request's language when one is known; a key those resources do not hold stays
 as it is. `createMaskError(translate)` and `createFormatError(translate)`
 translate it again with yours, and keep its code and status.
@@ -39,7 +39,7 @@ a `GraphQLError` thrown on purpose, which Yoga's default mask lets through.
 ## Yoga
 
 ```ts
-import { createMaskError } from '@nxgt/shared-graphql';
+import { createMaskError } from '@softistx/shared-graphql';
 import { translate } from './i18n';
 
 createYoga({ maskedErrors: { maskError: createMaskError(translate) } });
@@ -48,7 +48,7 @@ createYoga({ maskedErrors: { maskError: createMaskError(translate) } });
 ## Apollo Server
 
 ```ts
-import { createFormatError } from '@nxgt/shared-graphql';
+import { createFormatError } from '@softistx/shared-graphql';
 
 new ApolloServer({ formatError: createFormatError(translate, isProduction) });
 ```
@@ -161,7 +161,7 @@ rather than a masked 500. `isOryUnavailable(error)` is the test, and
 use (`debugMessage` only when `debug` is true) — exported for a server that writes its own `maskError`:
 
 ```ts
-import { isOryUnavailable, serviceUnavailableError } from '@nxgt/shared-graphql';
+import { isOryUnavailable, serviceUnavailableError } from '@softistx/shared-graphql';
 import { GraphQLError } from 'graphql';
 import type { MaskError } from 'graphql-yoga';
 

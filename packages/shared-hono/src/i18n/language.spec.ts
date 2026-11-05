@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { getLanguage, translate } from '@nxgt/i18n';
+import { getLanguage, translate } from '@softistx/i18n';
 import { Hono } from 'hono';
 import { contextStorage } from 'hono/context-storage';
 import { languageDetector } from 'hono/language';
 import { honoLanguageSource } from './language';
 
 /**
- * What `@nxgt/i18n` did by itself until 2.0, done here: importing this
+ * What `@softistx/i18n` did by itself until 2.0, done here: importing this
  * package registers the Hono request's language with `getLanguage()`.
  */
 describe('the Hono language source', () => {

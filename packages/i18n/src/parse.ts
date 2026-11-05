@@ -46,7 +46,7 @@ export class MessageSyntaxError extends SyntaxError {
 		cause: unknown,
 	) {
 		const where = position ? ` at ${position.line}:${position.column}` : '';
-		super(`@nxgt/i18n: ${code}${where} in ${JSON.stringify(source)}`, {
+		super(`@softistx/i18n: ${code}${where} in ${JSON.stringify(source)}`, {
 			cause,
 		});
 		this.offset = position?.offset;

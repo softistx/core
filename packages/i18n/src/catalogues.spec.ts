@@ -15,7 +15,7 @@ import { registerLanguageSource } from './sources';
  * `translate` and `getLanguage()` with no change to this package. The state
  * is the process's, so each test runs on a copy of it and puts it back.
  */
-const STATE = Symbol.for('@nxgt/i18n/catalogues@3');
+const STATE = Symbol.for('@softistx/i18n/catalogues@3');
 const shared = () => (globalThis as any)[STATE];
 
 let saved: any;

@@ -18,7 +18,7 @@ describe('typesPackageOf', () => {
 });
 
 describe('typelessImports', () => {
-	const shared = { name: '@nxgt/shared' };
+	const shared = { name: '@softistx/shared' };
 	const nodemailer = installed({ main: 'lib/nodemailer.js' }, [
 		'lib/nodemailer.js',
 	]);
@@ -111,7 +111,7 @@ describe('typelessImports', () => {
 							"import type { EventEmitter } from 'events';",
 							"import type { Server } from 'bun';",
 							"import type { Reply } from './reply';",
-							"export type { X } from '@nxgt/shared/types';",
+							"export type { X } from '@softistx/shared/types';",
 						].join('\n'),
 					],
 					['dist/a.js', 'import "nodemailer";'],

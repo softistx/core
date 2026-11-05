@@ -1,4 +1,4 @@
-import { logger } from '@nxgt/shared-logging';
+import { logger } from '@softistx/shared-logging';
 import { redis } from 'bun';
 
 const USERS = 'users';

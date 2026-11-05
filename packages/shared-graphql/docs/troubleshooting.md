@@ -1,4 +1,4 @@
-# Troubleshooting `@nxgt/shared-graphql`
+# Troubleshooting `@softistx/shared-graphql`
 
 Each entry is headed by the message you see; the parts in `<angle brackets>`
 vary. Messages thrown when the server starts or the schema is built are
@@ -45,13 +45,13 @@ Declare it yourself:
 bun add @envelop/generic-auth
 ```
 
-### ``Module '"@nxgt/shared-graphql"' has no exported member 'sandboxExpolorer'. Did you mean 'sandboxExplorer'?``
+### ``Module '"@softistx/shared-graphql"' has no exported member 'sandboxExpolorer'. Did you mean 'sandboxExplorer'?``
 
 The typo was corrected in 3.0, with no alias. Import `sandboxExplorer`.
 
 ## When the schema is built
 
-### ``@check on <Type.field>: @check was removed in @nxgt/shared-graphql 3.0 — write one @permission(name: "<permit>", type: "<namespace>") per term, and move an OR into the Keto model``
+### ``@check on <Type.field>: @check was removed in @softistx/shared-graphql 3.0 — write one @permission(name: "<permit>", type: "<namespace>") per term, and move an OR into the Keto model``
 
 The schema declares 2.x's `@check` itself and a field still uses it. This
 package no longer answers it, so the field would boot unguarded; it is refused
@@ -147,14 +147,14 @@ declaration, imported through `@link`, or your own — and a field writes
 of your own, load `SHARED_TYPE_DEFS` or `AUTHENTICATED_DIRECTIVE_SDL` in place
 of your declaration.
 
-### `@nxgt/shared-graphql: no package root`
+### `@softistx/shared-graphql: no package root`
 
 Thrown when the package is imported, if no `package.json` sits anywhere
 above its files — a bundle copied into an image without one. The more common
 case throws nothing: a bundler inlined the package into your app's bundle, the
 walk finds your app's `package.json`, and `SHARED_SCHEMA_PATH` points at
 `<app>/graphql/**`, which loads no SDL. Either way, mark
-`@nxgt/shared-graphql` external in the bundler so it stays on disk as
+`@softistx/shared-graphql` external in the bundler so it stays on disk as
 installed.
 
 ### `Directive "@permission" argument "name" of type "String!" is required, but it was not provided.`
@@ -218,7 +218,7 @@ argument (left out means debug).
 
 A `@permission(message: "notes.errors.not-found")`, or your own
 `denial(code, key)`, reached the client untranslated. A denial translates its
-key with `@nxgt/i18n`'s own resources, which do not hold your app's keys.
+key with `@softistx/i18n`'s own resources, which do not hold your app's keys.
 Register the mask with your translator:
 
 ```ts

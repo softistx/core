@@ -1,7 +1,7 @@
-# @nxgt/i18n
+# @softistx/i18n
 
 Message catalogues and ICU formatting (`intl-messageformat`) for every service,
-plus the `LocaleKey` type that `@nxgt/shared-exceptions` uses to type the
+plus the `LocaleKey` type that `@softistx/shared-exceptions` uses to type the
 message of a thrown error.
 
 An error message is a **key**, not a sentence: `CustomException` carries
@@ -11,11 +11,11 @@ language. That is why `LocaleKey` lives this low in the layering.
 ## Install
 
 ```bash
-bun add @nxgt/i18n
+bun add @softistx/i18n
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either.
 
 ## Usage
@@ -28,7 +28,7 @@ import {
 	getFallbackLanguage,
 	SUPPORTED_LANGUAGES,
 	LANGUAGE_KEY,
-} from '@nxgt/i18n';
+} from '@softistx/i18n';
 
 translate('errors.not-found');
 
@@ -56,7 +56,7 @@ changed by a registration. Shared keys include `errors.not-found`,
 A language is data an app registers, not a list this package fixes:
 
 ```ts
-import { registerCatalogue, setFallbackLanguage } from '@nxgt/i18n';
+import { registerCatalogue, setFallbackLanguage } from '@softistx/i18n';
 
 registerCatalogue('de', await loadCatalogue('de')); // from a file, a database…
 registerCatalogue('fr', { errors: { 'not-found': 'Introuvable' } });
@@ -85,8 +85,8 @@ setFallbackLanguage('fr');
 The state lives on `globalThis`, as the language sources do: two 3.x copies of
 this package in one app share it, and the keys a newer copy ships reach both.
 A 2.x copy shares the language sources but not the catalogues: it refuses a
-language it does not ship and answers in English. Every `@nxgt/*` package an
-app uses has to resolve `@nxgt/i18n` 3 before its registrations reach it.
+language it does not ship and answers in English. Every `@softistx/*` package an
+app uses has to resolve `@softistx/i18n` 3 before its registrations reach it.
 
 A language registered with only the app's keys has none of the package's
 `errors`, `validation` and `zod` messages, and `translate` answers those in the
@@ -98,7 +98,7 @@ fallback language. Register them in that language too to have them translated.
 for an app that builds its catalogues itself:
 
 ```ts
-import { mergeCatalogues, resources } from '@nxgt/i18n';
+import { mergeCatalogues, resources } from '@softistx/i18n';
 
 export const en = mergeCatalogues(resources.en, appEn, overridesFromTheDatabase.en);
 ```
@@ -117,7 +117,7 @@ override adds are not in that type.
 and answers the arguments it uses, with their kinds:
 
 ```ts
-import { MessageSyntaxError, parseMessage } from '@nxgt/i18n';
+import { MessageSyntaxError, parseMessage } from '@softistx/i18n';
 
 parseMessage('{n, plural, one {# file by {who}} other {# files}}');
 // [{ name: 'n', kind: 'plural' }, { name: 'who', kind: 'argument' }]
@@ -166,21 +166,21 @@ This package knows no server; the server says where its request keeps the
 language:
 
 ```ts
-import { registerLanguageSource } from '@nxgt/i18n';
+import { registerLanguageSource } from '@softistx/i18n';
 
 const remove = registerLanguageSource(() => currentRequest()?.language);
 ```
 
 | server | its source |
 | --- | --- |
-| Hono | `@nxgt/shared-hono` registers `honoLanguageSource` when imported: the `language` variable `languageDetector()` sets, read through `contextStorage()` |
-| GraphQL Yoga on Hono | `@nxgt/shared-graphql`'s `createYogaHono()` registers the same |
+| Hono | `@softistx/shared-hono` registers `honoLanguageSource` when imported: the `language` variable `languageDetector()` sets, read through `contextStorage()` |
+| GraphQL Yoga on Hono | `@softistx/shared-graphql`'s `createYogaHono()` registers the same |
 | alxia | `@alxia/i18n`'s `createI18n()` registers the request's language |
 
 A source that answers nothing, a language no catalogue has, or throws is
 skipped. Registering one twice keeps one. The registry is on `globalThis`, so
 two copies of this package in one app — one a dependency of
-`@nxgt/shared-hono`, one the app's own — share it.
+`@softistx/shared-hono`, one the app's own — share it.
 
 A server knows the language from its request, and a browser keeps it in
 `localStorage`. Asking both serves either without a caller changing anything.
@@ -206,15 +206,15 @@ and it is live: a registration shows in it.
 
 Until 2.0, `getLanguage()` read the Hono request context itself, through
 `hono/context-storage`: every consumer depended on Hono, and a server on
-anything else got the fallback. The Hono part lives in `@nxgt/shared-hono`
+anything else got the fallback. The Hono part lives in `@softistx/shared-hono`
 now, with the `ContextVariableMap` augmentation that types `c.get('language')`.
-An app that imports `@nxgt/shared-hono` sees no difference; one that used
-`@nxgt/i18n` beside Hono without it calls `useHonoLanguage()` from
-`@nxgt/shared-hono` once, or registers its own source.
+An app that imports `@softistx/shared-hono` sees no difference; one that used
+`@softistx/i18n` beside Hono without it calls `useHonoLanguage()` from
+`@softistx/shared-hono` once, or registers its own source.
 
 ## In a browser bundle
 
-Nothing to change: `import { translate } from '@nxgt/i18n'` is the same import
+Nothing to change: `import { translate } from '@softistx/i18n'` is the same import
 whether the code runs in Node, Bun, or a bundler that resolves the `browser`
 export condition (Vite, Nuxt's client build). Since 2.0 nothing in the package
 is Node-only, and the `browser` entry is the same code; a client app registers

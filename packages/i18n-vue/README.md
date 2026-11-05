@@ -1,6 +1,6 @@
-# @nxgt/i18n-vue
+# @softistx/i18n-vue
 
-i18n for a Vue or Nuxt app, on [`@nxgt/i18n`](https://www.npmjs.com/package/@nxgt/i18n)'s
+i18n for a Vue or Nuxt app, on [`@softistx/i18n`](https://github.com/orgs/softistx/packages/npm/package/i18n)'s
 conventions: nested catalogues of
 [ICU](https://unicode-org.github.io/icu/userguide/format_parse/messages/)
 messages, one per locale, and `t(key, args)`. What it adds:
@@ -20,7 +20,7 @@ messages, one per locale, and `t(key, args)`. What it adds:
 
 ```ts
 import { createApp } from 'vue';
-import { createI18n, detectLocale } from '@nxgt/i18n-vue';
+import { createI18n, detectLocale } from '@softistx/i18n-vue';
 import en from './locales/en.json';
 import fr from './locales/fr.json';
 
@@ -40,35 +40,35 @@ createApp(App).use(i18n).mount('#app');
 ## Install
 
 ```sh
-bun add @nxgt/i18n-vue vue
+bun add @softistx/i18n-vue vue
 ```
 
 Peers:
 
 - `vue` (`^3.5`), required.
-- `typescript` (6 or 7), required — `^6.0.3 || ^7.0.0`, as every `@nxgt/*`
+- `typescript` (6 or 7), required — `^6.0.3 || ^7.0.0`, as every `@softistx/*`
   package. Bundler resolution (`"moduleResolution": "bundler"`) is what is
   supported and tested. Checking `t()` in `.vue` templates takes `vue-tsc`,
   which needs TypeScript 6: under 7 `tsc` checks your `.ts` files only.
-- `vite` (`>=5`), optional — for `@nxgt/i18n-vue/vite`.
-- `nuxt` and `@nuxt/kit` (`^4`), optional — for `@nxgt/i18n-vue/nuxt`. The
+- `vite` (`>=5`), optional — for `@softistx/i18n-vue/vite`.
+- `nuxt` and `@nuxt/kit` (`^4`), optional — for `@softistx/i18n-vue/nuxt`. The
   main entry never imports them.
 
 ## Subpaths
 
 | Import | What it is | Runs in |
 | --- | --- | --- |
-| `@nxgt/i18n-vue` | `createI18n`, `useI18n`, and everything of `/core` | browser, server |
-| `@nxgt/i18n-vue/core` | Catalogue checks, `createTranslator`, `pickLocale`, `parseAcceptLanguage`, `detectLocale`, the types — no `vue` import | anywhere |
-| `@nxgt/i18n-vue/node` | `loadCatalogues`, the shared loader — `dir` (files, folder layout included) or `messages` (a module) — for a build that is neither Vite nor Nuxt | Node, at build |
-| `@nxgt/i18n-vue/vite` | `i18nTypes()`, the Vite plugin that checks the catalogues and writes the types; re-exports `/node` and the generator it is made of | Node, at build |
-| `@nxgt/i18n-vue/nuxt` | The Nuxt module | Node, at build |
-| `@nxgt/i18n-vue/nuxt/runtime` | `setupNuxtI18n`, what the module's plugin runs, and `setupLazyNuxtI18n`, its variant with locales loaded on demand | browser, server |
+| `@softistx/i18n-vue` | `createI18n`, `useI18n`, and everything of `/core` | browser, server |
+| `@softistx/i18n-vue/core` | Catalogue checks, `createTranslator`, `pickLocale`, `parseAcceptLanguage`, `detectLocale`, the types — no `vue` import | anywhere |
+| `@softistx/i18n-vue/node` | `loadCatalogues`, the shared loader — `dir` (files, folder layout included) or `messages` (a module) — for a build that is neither Vite nor Nuxt | Node, at build |
+| `@softistx/i18n-vue/vite` | `i18nTypes()`, the Vite plugin that checks the catalogues and writes the types; re-exports `/node` and the generator it is made of | Node, at build |
+| `@softistx/i18n-vue/nuxt` | The Nuxt module | Node, at build |
+| `@softistx/i18n-vue/nuxt/runtime` | `setupNuxtI18n`, what the module's plugin runs, and `setupLazyNuxtI18n`, its variant with locales loaded on demand | browser, server |
 
 ## Catalogues
 
 One JSON file per locale, nested, kebab-case keys — the convention
-`@nxgt/i18n` uses. camelCase is still accepted, for a catalogue written
+`@softistx/i18n` uses. camelCase is still accepted, for a catalogue written
 before this; the two are equivalent, on either side: a key `sign-in` is also
 found by `t('auth.signIn')`, and the generated types complete and check both
 spellings. The fallback locale (the first, by default) is the reference:
@@ -130,7 +130,7 @@ before rendering. See
 
 ```vue
 <script setup lang="ts">
-import { type Locale, useI18n } from '@nxgt/i18n-vue';
+import { type Locale, useI18n } from '@softistx/i18n-vue';
 import { computed } from 'vue';
 
 const { t, locale, locales, setLocale } = useI18n();
@@ -167,7 +167,7 @@ See [Vue](docs/guide/vue.md).
 ## Choosing the locale
 
 ```ts
-import { detectLocale, parseAcceptLanguage, pickLocale } from '@nxgt/i18n-vue';
+import { detectLocale, parseAcceptLanguage, pickLocale } from '@softistx/i18n-vue';
 
 pickLocale(['de', 'fr-CA'], ['en', 'fr'], 'en'); // 'fr'
 parseAcceptLanguage('fr-CA,fr;q=0.9,en;q=0.8'); // ['fr-CA', 'fr', 'en']
@@ -184,7 +184,7 @@ picks `fr`, and `pt` picks `pt-BR`), then the fallback. See
 ```ts
 // vite.config.ts
 import vue from '@vitejs/plugin-vue';
-import { i18nTypes } from '@nxgt/i18n-vue/vite';
+import { i18nTypes } from '@softistx/i18n-vue/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -223,8 +223,8 @@ included):
 
 ```ts
 // main.ts
-import { createI18n } from '@nxgt/i18n-vue';
-import { catalogues, fallbackLocale, loaders } from 'virtual:@nxgt/i18n-vue/catalogues';
+import { createI18n } from '@softistx/i18n-vue';
+import { catalogues, fallbackLocale, loaders } from 'virtual:@softistx/i18n-vue/catalogues';
 
 createApp(App).use(createI18n({ catalogues, loaders, fallbackLocale }));
 ```
@@ -244,7 +244,7 @@ per feature, say — needs nothing but the files: `locales/en/mails.json` is
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-	modules: ['@nxgt/i18n-vue/nuxt'],
+	modules: ['@softistx/i18n-vue/nuxt'],
 	nxgtI18n: { locales: ['en', 'fr'] },
 });
 ```
@@ -294,18 +294,18 @@ nxgtI18n: { locales: ['en', 'fr', 'de'], lazy: true },
 
 ## Outside Vue
 
-`createTranslator` is `@nxgt/i18n`'s translator, strict, and imports no
+`createTranslator` is `@softistx/i18n`'s translator, strict, and imports no
 `vue`:
 
 ```ts
-import { createTranslator } from '@nxgt/i18n-vue/core';
+import { createTranslator } from '@softistx/i18n-vue/core';
 
 const t = createTranslator({ en, fr }, () => user.locale);
 t('home.greeting', { name: 'Ada' });
 t('home.greeting', { name: 'Ada' }, 'fr'); // a language per call
 ```
 
-It throws where `@nxgt/i18n`'s answers the key. It does not check the
+It throws where `@softistx/i18n`'s answers the key. It does not check the
 catalogues — `checkCatalogues` does, and `createI18n` calls it. Without
 generated types, `createTranslator<CatalogueKey<typeof en>>(…)` types its keys
 from the catalogue itself. See [Outside Vue](docs/guide/translator.md).

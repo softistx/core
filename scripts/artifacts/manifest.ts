@@ -15,8 +15,8 @@ import { type Tarball, tarballProblems } from './tarball';
  *     broke every consumer's install with a 404 on `stx-sdk`. An *optional*
  *     peer is safe whatever its range; a required one is not.
  *   - an **exact pin on a sibling package**. `workspace:*` publishes as the
- *     exact version, so `@nxgt/shared-hono@1.0.2` demanded
- *     `@nxgt/shared-mongo@1.0.0` while the consumer's own `^1.0.0` resolved to
+ *     exact version, so `@softistx/shared-hono@1.0.2` demanded
+ *     `@softistx/shared-mongo@1.0.0` while the consumer's own `^1.0.0` resolved to
  *     1.1.0 — two copies in one tree, each registering the `Audit` Mongoose
  *     model, and `OverwriteModelError` on the second. `workspace:^` publishes
  *     as a caret range, which dedupes.
@@ -25,8 +25,8 @@ import { type Tarball, tarballProblems } from './tarball';
  *     check and why it is exact, not `satisfies`.
  *     This is what a stale `bun.lock` publishes: `workspace:^` is substituted from `bun.lock`, not from the sibling's
  *     `package.json`, so a `changeset version` that is not followed by a
- *     `bun install` publishes yesterday's numbers: `@nxgt/shared-graphql@2.0.0`
- *     went out asking for `@nxgt/security@^3.2.1` while its own `dist` imported
+ *     `bun install` publishes yesterday's numbers: `@softistx/shared-graphql@2.0.0`
+ *     went out asking for `@softistx/security@^3.2.1` while its own `dist` imported
  *     the 4.0.0 API. The install succeeds, the types check, and the consumer
  *     quietly gets both majors. Nothing else here catches that, because every
  *     range involved is a well-formed caret.
@@ -38,11 +38,11 @@ import { type Tarball, tarballProblems } from './tarball';
  *     the consumer's own version, and a `bun.lock` entry no manifest declared.
  *     A package self-references through its `name` and `exports`; it never
  *     needs to depend on itself.
- *   - a **scoped package without `publishConfig.access: "public"`**.
+ *   - a **package whose `publishConfig` is not exactly
+ *     `{ registry: "https://npm.pkg.github.com", access: "restricted" }`**.
  *     `scripts/publish.ts` runs `bun publish`, which never reads the
- *     changeset config's `access`, and npm publishes a scoped package as
- *     restricted by default: refused on a free organisation, private on a
- *     paid one.
+ *     changeset config's `access` nor `bunfig.toml`'s registry for the
+ *     target: the packages are private on GitHub Packages.
  *   - a **license other than MIT, or no `LICENSE` in the tarball**. npm only
  *     ships the `LICENSE` in the package's own directory, never the root's.
  *   - a **`files` entry the tarball does not hold**. npm skips an entry that
@@ -85,18 +85,19 @@ export async function manifestProblems(
 	return problems;
 }
 
-/** A scoped package that `bun publish` would publish as restricted. */
+/** A package whose `publishConfig` does not send it, restricted, to GitHub Packages. */
 export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const name = manifest['name'] as string;
-	const access = (
-		manifest['publishConfig'] as Record<string, unknown> | undefined
-	)?.['access'];
-	return name.startsWith('@') && access !== 'public'
-		? [
-				`${name}: publishConfig.access is not "public"; bun publish would ` +
-					'publish this scoped package as restricted',
-			]
-		: [];
+	const config = manifest['publishConfig'] as
+		| Record<string, unknown>
+		| undefined;
+	return config?.['registry'] === 'https://npm.pkg.github.com' &&
+		config['access'] === 'restricted'
+		? []
+		: [
+				`${name}: publishConfig must be { registry: "https://npm.pkg.github.com", access: "restricted" }; ` +
+					'these packages are private',
+			];
 }
 
 /**

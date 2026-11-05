@@ -1,42 +1,42 @@
-# @nxgt/security
+# @softistx/security
 
 A YAML/JSON rules engine for REST and GraphQL. The core (`policy`) is
 framework-agnostic; Hono and GraphQL glue live on their own subpaths so a
 REST-only consumer never pulls `graphql`. This package supersedes
-`@nxgt/shared/policy`, which has been removed.
+`@softistx/shared/policy`, which has been removed.
 
 ## Install
 
 ```bash
-bun add @nxgt/security
+bun add @softistx/security
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either.
 
 ## Subpaths
 
 | Subpath | What is in it |
 | --- | --- |
-| `@nxgt/security` | re-exports `./policy` — `import { evaluateRest } from '@nxgt/security'` is the same as `…/policy` |
-| `@nxgt/security/policy` | parse, compile, `evaluateRest` / `evaluateGraphql` |
-| `@nxgt/security/policy/graphql` | `applyGraphqlPolicy` — wrap a schema's resolvers |
-| `@nxgt/security/integrations/hono` | `policyGuard` |
-| `@nxgt/security/integrations/ory` | `claimsFromOryPrincipal` — the one mapper |
-| `@nxgt/security/integrations/hono/keto` | `ketoPermissions()` for REST |
-| `@nxgt/security/integrations/graphql/keto` | `ketoPermissions()` for GraphQL |
-| `@nxgt/security/gateway` | `gatewaySecret` — which gateway may name the caller |
+| `@softistx/security` | re-exports `./policy` — `import { evaluateRest } from '@softistx/security'` is the same as `…/policy` |
+| `@softistx/security/policy` | parse, compile, `evaluateRest` / `evaluateGraphql` |
+| `@softistx/security/policy/graphql` | `applyGraphqlPolicy` — wrap a schema's resolvers |
+| `@softistx/security/integrations/hono` | `policyGuard` |
+| `@softistx/security/integrations/ory` | `claimsFromOryPrincipal` — the one mapper |
+| `@softistx/security/integrations/hono/keto` | `ketoPermissions()` for REST |
+| `@softistx/security/integrations/graphql/keto` | `ketoPermissions()` for GraphQL |
+| `@softistx/security/gateway` | `gatewaySecret` — which gateway may name the caller |
 
 The JSON Schema ships in `schema/rules.schema.json` (named in `files`). Point a
-`$schema` pragma at `node_modules/@nxgt/security/schema/rules.schema.json` from
+`$schema` pragma at `node_modules/@softistx/security/schema/rules.schema.json` from
 a consumer's `rules.yaml`. Run `bun run schema:gen` after changing
 `rules.schema.ts` to regenerate it.
 
-## Policy engine (`@nxgt/security/policy`)
+## Policy engine (`@softistx/security/policy`)
 
 ```ts
-import { loadRulesFromEnv, evaluateRest } from '@nxgt/security/policy';
+import { loadRulesFromEnv, evaluateRest } from '@softistx/security/policy';
 
 const policy = await loadRulesFromEnv({
 	envVar: 'RULES_FILE',
@@ -66,7 +66,7 @@ but does not compile, for callers such as `policyGuard` / `applyGraphqlPolicy`
 that compile internally.
 
 Most Hono services never call the evaluator themselves:
-`policyGuard` from `@nxgt/security/integrations/hono` wraps it.
+`policyGuard` from `@softistx/security/integrations/hono` wraps it.
 
 ### Rules document
 
@@ -106,7 +106,7 @@ naming methods — see below.
 `global.providers`, and the per-rule `cors` / `rateLimit` overrides validate
 and round-trip, but no evaluator in this package reads them. Real CORS and
 rate-limiting still live in each app's middleware (e.g.
-`@nxgt/shared-hono`'s `rateLimiter()`). Treat them as reserved, not live
+`@softistx/shared-hono`'s `rateLimiter()`). Treat them as reserved, not live
 configuration.
 
 **`expression.value` is an arbitrary JS string**, so JSON Schema cannot offer
@@ -202,7 +202,7 @@ Turn it on only when the file is exhaustive. `unnamedOperations` is how you
 know:
 
 ```ts
-import { loadRawRulesFromFile, parseRules, unnamedOperations } from '@nxgt/security/policy';
+import { loadRawRulesFromFile, parseRules, unnamedOperations } from '@softistx/security/policy';
 
 const policy = parseRules(await loadRawRulesFromFile('rules.yaml'));
 expect(unnamedOperations(policy, app.routes, { mountedOn: '/api' })).toEqual([]);
@@ -239,14 +239,14 @@ The floor on that side is `@authenticated` on the fields themselves.
 `global.unmatched: deny` and a `graphql:` block, rather than closing half of
 it in silence.
 
-## GraphQL wrapper (`@nxgt/security/policy/graphql`)
+## GraphQL wrapper (`@softistx/security/policy/graphql`)
 
-Not re-exported from `@nxgt/security/policy` — importing it pulls in `graphql`
+Not re-exported from `@softistx/security/policy` — importing it pulls in `graphql`
 and `@graphql-tools/utils`.
 
 ```ts
-import { loadRawRulesFromEnv } from '@nxgt/security/policy';
-import { applyGraphqlPolicy } from '@nxgt/security/policy/graphql';
+import { loadRawRulesFromEnv } from '@softistx/security/policy';
+import { applyGraphqlPolicy } from '@softistx/security/policy/graphql';
 
 const rawRules = await loadRawRulesFromEnv({ envVar: 'RULES_FILE', fallbackPath: 'rules.yaml' });
 
@@ -282,17 +282,17 @@ straight to its resolver. It now throws `UNAUTHENTICATED` for a caller the
 floor turned away, and carries a Keto rung's `NOT_FOUND` / `FORBIDDEN` code and
 i18n key onto the `GraphQLError`.
 
-## Trusted gateway (`@nxgt/security/gateway`)
+## Trusted gateway (`@softistx/security/gateway`)
 
 Which gateway may name the caller in data the client could otherwise write —
-the `X-User-*` headers `@nxgt/shared-hono`'s `currentUser()` reads, the
-`extensions` `@nxgt/shared-graphql`'s `useAuth()` reads. Both packages take a
+the `X-User-*` headers `@softistx/shared-hono`'s `currentUser()` reads, the
+`extensions` `@softistx/shared-graphql`'s `useAuth()` reads. Both packages take a
 `trustedGateway` and re-export `gatewaySecret`, `GATEWAY_SECRET_HEADER` and
 the types, so one secret means the same thing to a REST and a GraphQL
 service.
 
 ```ts
-import { gatewaySecret } from '@nxgt/security/gateway';
+import { gatewaySecret } from '@softistx/security/gateway';
 
 const trustedGateway = gatewaySecret({ secret: process.env.GATEWAY_SECRET! });
 await trustedGateway(request.headers); // true only with the secret in x-gateway-secret
@@ -318,13 +318,13 @@ It imports nothing, so a service that uses only this pays for nothing else.
 
 ## Integrations
 
-### `claimsFromOryPrincipal` (`@nxgt/security/integrations/ory`)
+### `claimsFromOryPrincipal` (`@softistx/security/integrations/ory`)
 
 The one mapper from a resolved Ory caller to the `PolicyClaims` a rule sees.
 
-There were two, and they had drifted. `oryAuth()` in `@nxgt/shared-hono` wrote
+There were two, and they had drifted. `oryAuth()` in `@softistx/shared-hono` wrote
 `exp` as an **ISO string** into a field declared `number`; `useOryAuth()` in
-`@nxgt/shared-graphql` wrote it as seconds but dropped `email_verified`, `aal`
+`@softistx/shared-graphql` wrote it as seconds but dropped `email_verified`, `aal`
 and `aud`. The same caller reached the same rule as two different objects
 depending on the transport, so `expression: "claims.aal === 'aal2'"` guarded a
 REST route and silently guarded nothing on a GraphQL field. Both middlewares
@@ -344,11 +344,11 @@ This module imports `stx-sdk` and is its own entrypoint: a service that
 resolves callers some other way never loads it and never installs the optional
 peer.
 
-### `policyGuard` (`@nxgt/security/integrations/hono`)
+### `policyGuard` (`@softistx/security/integrations/hono`)
 
 ```ts
-import { loadRawRulesFromEnv } from '@nxgt/security/policy';
-import { policyGuard } from '@nxgt/security/integrations/hono';
+import { loadRawRulesFromEnv } from '@softistx/security/policy';
+import { policyGuard } from '@softistx/security/integrations/hono';
 
 const rawRules = await loadRawRulesFromEnv({ envVar: 'RULES_FILE', fallbackPath: 'rules.yaml' });
 app.use('/api/*', bearerAuth(), policyGuard(rawRules));
@@ -379,18 +379,18 @@ On DENY it throws a 403 `CustomException` — or a 404 when the refusal came fro
 a `keto` rung declaring `onDeny: NOT_FOUND`. On ALLOW / NOT_APPLICABLE it calls
 `next()`.
 
-This subpath depends on `@nxgt/shared`, `@nxgt/shared-exceptions`,
-`@nxgt/shared-logging`, and `hono`. Consumers that never import it never pull
+This subpath depends on `@softistx/shared`, `@softistx/shared-exceptions`,
+`@softistx/shared-logging`, and `hono`. Consumers that never import it never pull
 those in.
 
-### `ketoPermissions` for REST (`@nxgt/security/integrations/hono/keto`)
+### `ketoPermissions` for REST (`@softistx/security/integrations/hono/keto`)
 
 What a rules file's `keto` terms need in order to be answerable. Own
 entrypoint, only REST module in this package that imports `stx-sdk`:
 
 ```ts
-import { policyGuard } from '@nxgt/security/integrations/hono';
-import { ketoPermissions } from '@nxgt/security/integrations/hono/keto';
+import { policyGuard } from '@softistx/security/integrations/hono';
+import { ketoPermissions } from '@softistx/security/integrations/hono/keto';
 
 app.use('*', oryAuth(ory), oryChecks(ory));
 app.use('/api/*', requireAuthenticated(), policyGuard(rawRules, { permissions: ketoPermissions() }));
@@ -417,11 +417,11 @@ is mounted on a narrower prefix than the guard, or not at all. A `keto` rule
 on such an app fails with
 `` policyGuard: a rule carries a `keto` check, but oryChecks(ory) is not mounted on this app — mount it before the guard. ``
 
-### `ketoPermissions` for GraphQL (`@nxgt/security/integrations/graphql/keto`)
+### `ketoPermissions` for GraphQL (`@softistx/security/integrations/graphql/keto`)
 
 ```ts
-import { applyGraphqlPolicy } from '@nxgt/security/policy/graphql';
-import { ketoPermissions } from '@nxgt/security/integrations/graphql/keto';
+import { applyGraphqlPolicy } from '@softistx/security/policy/graphql';
+import { ketoPermissions } from '@softistx/security/integrations/graphql/keto';
 
 const policed = applyGraphqlPolicy(schema, rawRules, {
 	getClaims: (ctx) => (ctx as IContext).claims,
@@ -430,7 +430,7 @@ const policed = applyGraphqlPolicy(schema, rawRules, {
 ```
 
 Reads `ory.subject` and the `ketoChecks` DataLoader off the GraphQL context —
-what `useOryAuth(ory)` and `useKetoChecks(ory)` from `@nxgt/shared-graphql`
+what `useOryAuth(ory)` and `useKetoChecks(ory)` from `@softistx/shared-graphql`
 publish, so `useKetoChecks` must be registered before the policed schema is
 served. Same consequence as REST: a `@permission` on the field and a `keto` rung
 asking the same question cost one round trip.

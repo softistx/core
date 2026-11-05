@@ -38,7 +38,7 @@ type Guarded = {
 	wrapped: { resolve: Resolver; subscribe?: Resolver | undefined };
 };
 
-const GUARDS = '@nxgt/shared-graphql:guards';
+const GUARDS = '@softistx/shared-graphql:guards';
 
 /**
  * The field's guards while its resolvers are still the wrappers they built.

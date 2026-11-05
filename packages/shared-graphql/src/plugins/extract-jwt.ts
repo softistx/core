@@ -1,5 +1,5 @@
 import type { ApolloServerPlugin } from '@apollo/server';
-import type { TokenPrincipal } from '@nxgt/shared';
+import type { TokenPrincipal } from '@softistx/shared';
 import {
 	type GatewayTrustOptions,
 	principalOf,

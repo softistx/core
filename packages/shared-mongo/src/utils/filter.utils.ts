@@ -1,4 +1,7 @@
-import type { DateRangeFilter, StringArrayFilter } from '@nxgt/shared/models';
+import type {
+	DateRangeFilter,
+	StringArrayFilter,
+} from '@softistx/shared/models';
 import type { QueryFilter } from 'mongoose';
 
 /**

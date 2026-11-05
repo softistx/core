@@ -1,5 +1,5 @@
 import type { OryUnavailable } from '@nxgt/ory-sdk';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { ErrorCode } from '@softistx/shared-exceptions';
 import { GraphQLError } from 'graphql';
 
 /**

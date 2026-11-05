@@ -1,4 +1,4 @@
-import { logger } from '@nxgt/shared-logging';
+import { logger } from '@softistx/shared-logging';
 
 export function delay(millis: number) {
 	return new Promise((resolve) => setTimeout(resolve, millis));

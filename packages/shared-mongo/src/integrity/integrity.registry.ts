@@ -1,5 +1,5 @@
-import type { LocaleKey } from '@nxgt/i18n';
-import { CustomException } from '@nxgt/shared-exceptions';
+import type { LocaleKey } from '@softistx/i18n';
+import { CustomException } from '@softistx/shared-exceptions';
 import type {
 	BlockerOption,
 	CascadeOption,

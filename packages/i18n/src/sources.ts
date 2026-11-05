@@ -10,10 +10,10 @@ export type LanguageSource = () => string | null | undefined;
 
 /**
  * One registry for the process, on `globalThis`: an app can hold two copies
- * of this package — one a dependency of `@nxgt/shared-hono`, one its own —
+ * of this package — one a dependency of `@softistx/shared-hono`, one its own —
  * and a source registered through either must answer both.
  */
-const REGISTRY = Symbol.for('@nxgt/i18n/language-sources');
+const REGISTRY = Symbol.for('@softistx/i18n/language-sources');
 
 function registry(): LanguageSource[] {
 	const global = globalThis as { [REGISTRY]?: LanguageSource[] };
@@ -25,7 +25,7 @@ function registry(): LanguageSource[] {
  * Adds a source `getLanguage()` asks, after those registered before it.
  * Registering one twice keeps one. Answers the function that removes it.
  *
- * This package knows no server: `@nxgt/shared-hono` registers the Hono
+ * This package knows no server: `@softistx/shared-hono` registers the Hono
  * request context's `language`, `@alxia/i18n` the alxia request's.
  */
 export function registerLanguageSource(source: LanguageSource): () => void {

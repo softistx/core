@@ -19,7 +19,7 @@ export interface ApplyGraphqlPolicyOptions {
 	/**
 	 * Supplies the caller and the Keto evaluator for fields whose rule carries
 	 * `keto`. Use `ketoPermissions()` from
-	 * `@nxgt/security/integrations/graphql/keto`, on a server whose context
+	 * `@softistx/security/integrations/graphql/keto`, on a server whose context
 	 * carries what `useOryAuth(ory)` and `useKetoChecks(ory)` publish. Rules
 	 * with no `keto` term need nothing, and it is called only when the
 	 * field's rule reaches a `keto` rung — once per resolution.

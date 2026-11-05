@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Runs `@nxgt/shared-graphql`'s typecheck and suite on graphql 17.
+ * Runs `@softistx/shared-graphql`'s typecheck and suite on graphql 17.
  *
  * The package peers `graphql` by `^16.9.0 || ^17.0.0`, and `bun.lock` holds a
  * 16 — so without this, the second half of the range is admitted and tested
@@ -29,7 +29,7 @@ type Manifest = { devDependencies?: Record<string, string> };
 export function withGraphql<M extends Manifest>(manifest: M, range: string): M {
 	if (!manifest.devDependencies?.['graphql']) {
 		throw new Error(
-			'@nxgt/shared-graphql has no graphql devDependency to move — the peer is no longer tested in the workspace',
+			'@softistx/shared-graphql has no graphql devDependency to move — the peer is no longer tested in the workspace',
 		);
 	}
 	return {
@@ -58,7 +58,7 @@ async function main() {
 				`expected graphql 17 in the package, resolved ${version}`,
 			);
 		}
-		console.log(`@nxgt/shared-graphql on graphql ${version}`);
+		console.log(`@softistx/shared-graphql on graphql ${version}`);
 		await $`bun run typecheck`.cwd(PACKAGE);
 		await $`bun test src`.cwd(PACKAGE);
 	} finally {

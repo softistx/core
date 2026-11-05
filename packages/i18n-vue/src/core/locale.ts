@@ -84,7 +84,7 @@ export function parseAcceptLanguage(
 
 /** Where {@link detectLocale} reads the browser's preference. */
 export interface DetectLocaleOptions {
-	/** The `localStorage` key of a stored preference. Default `'language'`, as `@nxgt/i18n`'s `LANGUAGE_KEY`. `false` reads none. */
+	/** The `localStorage` key of a stored preference. Default `'language'`, as `@softistx/i18n`'s `LANGUAGE_KEY`. `false` reads none. */
 	readonly storageKey?: string | false;
 }
 

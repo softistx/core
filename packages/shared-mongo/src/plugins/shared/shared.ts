@@ -1,5 +1,5 @@
-import { type LocaleKey, translate } from '@nxgt/i18n';
-import { CustomException, ErrorCode } from '@nxgt/shared-exceptions';
+import { type LocaleKey, translate } from '@softistx/i18n';
+import { CustomException, ErrorCode } from '@softistx/shared-exceptions';
 import { has } from 'lodash';
 import type { Schema } from 'mongoose';
 import mongoose from 'mongoose';

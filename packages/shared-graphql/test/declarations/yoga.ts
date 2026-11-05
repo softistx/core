@@ -1,8 +1,8 @@
 // The Yoga plugins and the Hono mount an app exports, behind exported values
 // whose types are inferred: a declaration build must be able to name each one
-// through `@nxgt/shared-graphql` and its dependencies alone (TS2883 otherwise).
+// through `@softistx/shared-graphql` and its dependencies alone (TS2883 otherwise).
 import type { Ory } from '@nxgt/ory-sdk';
-import { gatewaySecret } from '@nxgt/security/gateway';
+import { gatewaySecret } from '@softistx/security/gateway';
 import {
 	createKetoChecks,
 	createYogaHono,
@@ -12,7 +12,7 @@ import {
 	useAuthenticated,
 	useKetoChecks,
 	useOryAuth,
-} from '@nxgt/shared-graphql';
+} from '@softistx/shared-graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
 declare const ory: Ory;

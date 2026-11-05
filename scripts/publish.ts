@@ -21,8 +21,8 @@
  * announcing one without creating it fails the release after every package is
  * already on the registry, which is the worst place to fail.
  *
- * Credentials come from `bunfig.toml`, which reads `$NPM_TOKEN` from the
- * environment. Nothing is written to `~/.npmrc`.
+ * Credentials come from `bunfig.toml`, which reads `$GITHUB_TOKEN` from the
+ * environment (GitHub Packages). Nothing is written to `~/.npmrc`.
  */
 
 import { appendFile } from 'node:fs/promises';
@@ -46,7 +46,7 @@ export async function appendChangesetsOutput(
 }
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
-const REGISTRY = 'https://registry.npmjs.org';
+const REGISTRY = 'https://npm.pkg.github.com';
 
 type Pkg = { name: string; version: string; dir: string; deps: Set<string> };
 
@@ -60,7 +60,7 @@ async function readPackages(): Promise<Pkg[]> {
 		const deps = new Set<string>();
 		for (const field of ['dependencies', 'peerDependencies']) {
 			for (const dep of Object.keys(m[field] ?? {})) {
-				if (dep.startsWith('@nxgt/')) deps.add(dep);
+				if (dep.startsWith('@softistx/')) deps.add(dep);
 			}
 		}
 		pkgs.push({
@@ -98,10 +98,20 @@ function inDependencyOrder(pkgs: Pkg[]): Pkg[] {
 
 /** Already on the registry at this exact version? Then there is nothing to do. */
 async function isPublished(name: string, version: string): Promise<boolean> {
-	const res = await fetch(
-		`${REGISTRY}/${name.replace('/', '%2F')}/${version}`,
-	).catch(() => null);
-	return res?.ok === true;
+	const res = await fetch(`${REGISTRY}/${name.replace('/', '%2F')}`, {
+		headers: { authorization: `Bearer ${process.env['GITHUB_TOKEN'] ?? ''}` },
+	}).catch(() => null);
+	// 404 is "never published"; a token problem is an error, never "publish".
+	if (res?.status === 404) return false;
+	if (res === null || !res.ok) {
+		throw new Error(
+			`${name}: GitHub Packages answered ${res?.status ?? 'nothing'}`,
+		);
+	}
+	const { versions } = (await res.json()) as {
+		versions?: Record<string, unknown>;
+	};
+	return versions !== undefined && version in versions;
 }
 
 async function main(): Promise<void> {
@@ -163,8 +173,8 @@ async function main(): Promise<void> {
 	if (failed > 0) {
 		console.error(
 			'\nA publish failed. If it says two-factor authentication is required, the\n' +
-				'token in $NPM_TOKEN is not a granular access token — npm no longer\n' +
-				'accepts classic tokens for publishing. See AGENTS.md.',
+				'$GITHUB_TOKEN must carry `packages: write` (the job token in CI).\n' +
+				'See AGENTS.md.',
 		);
 		process.exit(1);
 	}

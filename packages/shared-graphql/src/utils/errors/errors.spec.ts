@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { OryUnavailable } from '@nxgt/ory-sdk';
-import { CustomException, ErrorCode } from '@nxgt/shared-exceptions';
-import { mongoose } from '@nxgt/shared-mongo';
+import { CustomException, ErrorCode } from '@softistx/shared-exceptions';
+import { mongoose } from '@softistx/shared-mongo';
 import { GraphQLError, Source } from 'graphql';
 import { denial } from './denial';
 import { createFormatError } from './format-error';

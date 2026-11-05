@@ -68,7 +68,7 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   fails on it). TypeScript 7 ships no compiler API, so a shipped file that
   touches `ts.*` at module scope, or types it as `typeof
   import('typescript')`, is a finding: load it when the code that needs it
-  runs, as `@nxgt/shared-openapi`'s `compiler-api.ts` does. The root
+  runs, as `@softistx/shared-openapi`'s `compiler-api.ts` does. The root
   `devDependencies` and `overrides` stay `~6.0.3` until `vue-tsc` runs on 7.
 - **An asset ships only from its own directory named in `files`.** A
   `.graphqls`, YAML or font read at runtime from `src/` is absent from the
@@ -81,15 +81,15 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
 - **Every package is MIT, public, and ships its own `LICENSE`.** No
   `private: true`, ever. A new package copies the root `LICENSE` and names it
   in `files`.
-- **Mongoose comes from `@nxgt/shared-mongo`** in every package above it.
+- **Mongoose comes from `@softistx/shared-mongo`** in every package above it.
   Inside `shared-mongo` itself, mongoose's types come from `'mongoose'`
   directly, so the star re-export stays at the entry point; `shared` declares
   `mongoose` directly and is the one other exception.
 - **No `.npmrc`, ever.** Registry configuration lives in `bunfig.toml`.
 - **A caller is never read from what the client writes alone.** Since
-  `@nxgt/shared-graphql` 3.0, `useAuth()` and `extractJwtPlugin()` read the
+  `@softistx/shared-graphql` 3.0, `useAuth()` and `extractJwtPlugin()` read the
   request's `extensions` only when a `trustedGateway` vouches for it; since
-  `@nxgt/shared-hono` 4.0, `currentUser()` takes the same `trustedGateway`,
+  `@softistx/shared-hono` 4.0, `currentUser()` takes the same `trustedGateway`,
   as does `principalFromMockHeaders`. Those four throw without one — the
   plugins and `currentUser()` at construction, `principalFromMockHeaders`
   on the call. `oryAuth(ory)` needs none and is the normal call: without a
@@ -99,7 +99,7 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   the `X-User-*` headers, a `trustedGateway` that always answers `true`, a
   secret compared other than in constant time, or an export of
   `principalFromUserHeaders` is a finding.
-- **One definition of the proof, in `@nxgt/security/gateway`.**
+- **One definition of the proof, in `@softistx/security/gateway`.**
   `gatewaySecret`, `GATEWAY_SECRET_HEADER`, `requireGatewayTrust`,
   `assertGatewaySecret` and the `GatewayTrust` types live there; both
   packages re-export `gatewaySecret`, `GATEWAY_SECRET_HEADER` and the types.

@@ -11,12 +11,15 @@ describe('changesets/action@v2 output', () => {
 	);
 
 	test('emits one NDJSON git-tag event per line', () => {
-		const line = changesetsGitTagEvent('@nxgt/shared', '@nxgt/shared@1.2.3');
+		const line = changesetsGitTagEvent(
+			'@softistx/shared',
+			'@softistx/shared@1.2.3',
+		);
 		expect(line.endsWith('\n')).toBe(true);
 		expect(JSON.parse(line)).toEqual({
 			type: 'git-tag',
-			tag: '@nxgt/shared@1.2.3',
-			packageName: '@nxgt/shared',
+			tag: '@softistx/shared@1.2.3',
+			packageName: '@softistx/shared',
 		});
 	});
 
@@ -24,8 +27,16 @@ describe('changesets/action@v2 output', () => {
 		const dir = await mkdtemp(join(tmpdir(), 'changesets-output-'));
 		dirs.push(dir);
 		const path = join(dir, 'output.ndjson');
-		await appendChangesetsOutput(path, '@nxgt/i18n', '@nxgt/i18n@1.0.3');
-		await appendChangesetsOutput(path, '@nxgt/shared', '@nxgt/shared@1.0.4');
+		await appendChangesetsOutput(
+			path,
+			'@softistx/i18n',
+			'@softistx/i18n@1.0.3',
+		);
+		await appendChangesetsOutput(
+			path,
+			'@softistx/shared',
+			'@softistx/shared@1.0.4',
+		);
 		const raw = await readFile(path, 'utf8');
 		const events = raw
 			.trim()
@@ -34,13 +45,13 @@ describe('changesets/action@v2 output', () => {
 		expect(events).toEqual([
 			{
 				type: 'git-tag',
-				tag: '@nxgt/i18n@1.0.3',
-				packageName: '@nxgt/i18n',
+				tag: '@softistx/i18n@1.0.3',
+				packageName: '@softistx/i18n',
 			},
 			{
 				type: 'git-tag',
-				tag: '@nxgt/shared@1.0.4',
-				packageName: '@nxgt/shared',
+				tag: '@softistx/shared@1.0.4',
+				packageName: '@softistx/shared',
 			},
 		]);
 	});

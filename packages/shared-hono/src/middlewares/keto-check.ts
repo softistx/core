@@ -8,7 +8,7 @@ import {
 	type Subject,
 	tuple,
 } from '@nxgt/ory-sdk';
-import { CustomException } from '@nxgt/shared-exceptions';
+import { CustomException } from '@softistx/shared-exceptions';
 import DataLoader from 'dataloader';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';

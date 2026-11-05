@@ -8,7 +8,7 @@ import { keyVariants } from './keys';
 
 /**
  * A catalogue as written: nested objects whose leaves are ICU messages, the
- * conventions of `@nxgt/i18n`. A key is kebab-case or camelCase, either one:
+ * conventions of `@softistx/i18n`. A key is kebab-case or camelCase, either one:
  *
  * ```json
  * { "verify-email": { "subject": "Confirm your e-mail address" } }
@@ -44,7 +44,7 @@ const ARGUMENT_NAME = /^[a-z][a-zA-Z0-9]*$/;
 /**
  * One segment of a message key: camelCase (`signIn`), kebab-case
  * (`sign-in`), or a single lowercase word (both at once). The convention is
- * kebab-case, the one `@nxgt/i18n` uses; camelCase is still accepted, for
+ * kebab-case, the one `@softistx/i18n` uses; camelCase is still accepted, for
  * catalogues written before this was decided. Key path segments only — an
  * ICU argument name is `ARGUMENT_NAME`.
  */

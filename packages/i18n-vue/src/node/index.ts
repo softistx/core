@@ -1,5 +1,5 @@
 /**
- * `@nxgt/i18n-vue/node` — the loader alone, for a build that is neither Vite
+ * `@softistx/i18n-vue/node` — the loader alone, for a build that is neither Vite
  * nor Nuxt: reads a project's resources object from `dir` (today's
  * `<locale>.json`, and `<locale>/**\/*.json` with the path as a key prefix)
  * or from `messages`, merges the packages' catalogues under it, and checks
@@ -7,7 +7,7 @@
  * imports.
  *
  * ```ts
- * import { loadCatalogues } from '@nxgt/i18n-vue/node';
+ * import { loadCatalogues } from '@softistx/i18n-vue/node';
  *
  * const loaded = await loadCatalogues(process.cwd(), { locales: ['en', 'fr'] });
  * ```

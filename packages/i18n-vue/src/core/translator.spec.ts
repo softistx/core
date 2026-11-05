@@ -22,7 +22,7 @@ describe('createTranslator', () => {
 		expect(t('items', { count: 2 })).toBe('2 articles');
 	});
 
-	test('takes a fixed language, and a language per call, as @nxgt/i18n does', () => {
+	test('takes a fixed language, and a language per call, as @softistx/i18n does', () => {
 		const t = createTranslator(catalogues, 'fr');
 		expect(t('items', { count: 1 })).toBe('1 article');
 		expect(t('items', { count: 1 }, 'en')).toBe('1 item');

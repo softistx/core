@@ -2,22 +2,28 @@ import { describe, expect, test } from 'bun:test';
 import { accessProblems, manifestShapeProblems } from './manifest';
 
 describe('manifestShapeProblems', () => {
-	const mongo = { name: '@nxgt/shared-mongo', version: '1.1.0' };
+	const mongo = { name: '@softistx/shared-mongo', version: '1.1.0' };
 	const hono = (dependencies: Record<string, string>) => ({
-		name: '@nxgt/shared-hono',
+		name: '@softistx/shared-hono',
 		version: '1.0.2',
 		dependencies,
 	});
 
 	test('accepts a caret range on a sibling that includes it', () => {
 		expect(
-			manifestShapeProblems([mongo, hono({ '@nxgt/shared-mongo': '^1.0.0' })]),
+			manifestShapeProblems([
+				mongo,
+				hono({ '@softistx/shared-mongo': '^1.0.0' }),
+			]),
 		).toEqual([]);
 	});
 
 	test('refuses an exact pin on a sibling: two copies, OverwriteModelError', () => {
 		expect(
-			manifestShapeProblems([mongo, hono({ '@nxgt/shared-mongo': '1.1.0' })]),
+			manifestShapeProblems([
+				mongo,
+				hono({ '@softistx/shared-mongo': '1.1.0' }),
+			]),
 		).toEqual([expect.stringContaining('pins a sibling exactly')]);
 	});
 
@@ -25,7 +31,7 @@ describe('manifestShapeProblems', () => {
 		expect(
 			manifestShapeProblems([
 				{
-					name: '@nxgt/shared-mongo',
+					name: '@softistx/shared-mongo',
 					dependencies: { a: 'workspace:^' },
 					devDependencies: { b: 'workspace:*' },
 				},
@@ -36,7 +42,7 @@ describe('manifestShapeProblems', () => {
 	test('refuses a package that lists itself', () => {
 		expect(
 			manifestShapeProblems([
-				{ ...mongo, dependencies: { '@nxgt/shared-mongo': '.' } },
+				{ ...mongo, dependencies: { '@softistx/shared-mongo': '.' } },
 			]),
 		).toEqual([expect.stringContaining('lists itself')]);
 	});
@@ -45,45 +51,52 @@ describe('manifestShapeProblems', () => {
 		expect(
 			manifestShapeProblems([
 				{
-					name: '@nxgt/shared-mongo',
+					name: '@softistx/shared-mongo',
 					dependencies: { a: 'link:../a' },
 					optionalDependencies: { b: 'file:../b' },
 					devDependencies: { c: 'link:../c' },
 				},
 			]),
 		).toEqual([
-			'@nxgt/shared-mongo: dependencies.a = link:../a',
-			'@nxgt/shared-mongo: optionalDependencies.b = file:../b',
+			'@softistx/shared-mongo: dependencies.a = link:../a',
+			'@softistx/shared-mongo: optionalDependencies.b = file:../b',
 		]);
 	});
 });
 
 describe('accessProblems', () => {
-	test('accepts a scoped package published as public', () => {
+	const ok = {
+		registry: 'https://npm.pkg.github.com',
+		access: 'restricted',
+	};
+
+	test('accepts the GitHub Packages, restricted pair', () => {
 		expect(
-			accessProblems({
-				name: '@nxgt/httpyz',
-				publishConfig: { access: 'public' },
-			}),
+			accessProblems({ name: '@softistx/shared', publishConfig: ok }),
 		).toEqual([]);
 	});
 
-	test('passes an unscoped package, which npm publishes as public', () => {
-		expect(accessProblems({ name: 'nxgt-tool' })).toEqual([]);
-	});
-
-	test('refuses a scoped package published as restricted', () => {
+	test('refuses a package published as public', () => {
 		expect(
 			accessProblems({
-				name: '@nxgt/httpyz',
-				publishConfig: { access: 'restricted' },
+				name: '@softistx/shared',
+				publishConfig: { ...ok, access: 'public' },
 			}),
 		).toHaveLength(1);
 	});
 
-	test('refuses a scoped package with no publishConfig', () => {
-		expect(accessProblems({ name: '@nxgt/httpyz' })).toEqual([
-			'@nxgt/httpyz: publishConfig.access is not "public"; bun publish would publish this scoped package as restricted',
+	test('refuses the npmjs registry', () => {
+		expect(
+			accessProblems({
+				name: '@softistx/shared',
+				publishConfig: { ...ok, registry: 'https://registry.npmjs.org' },
+			}),
+		).toHaveLength(1);
+	});
+
+	test('refuses a package with no publishConfig', () => {
+		expect(accessProblems({ name: '@softistx/shared' })).toEqual([
+			'@softistx/shared: publishConfig must be { registry: "https://npm.pkg.github.com", access: "restricted" }; these packages are private',
 		]);
 	});
 });

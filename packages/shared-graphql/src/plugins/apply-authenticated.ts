@@ -1,5 +1,5 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { ErrorCode } from '@softistx/shared-exceptions';
 import {
 	type GraphQLFieldConfig,
 	type GraphQLSchema,
@@ -22,7 +22,7 @@ import type { OryContext } from './ory-auth';
 
 type FieldConfig = GraphQLFieldConfig<unknown, unknown>;
 
-const MARK = '@nxgt/shared-graphql:authenticated';
+const MARK = '@softistx/shared-graphql:authenticated';
 
 /**
  * Wraps every object field that an `@authenticated` applies to — on the field,

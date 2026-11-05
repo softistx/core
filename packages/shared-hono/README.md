@@ -1,4 +1,4 @@
-# @nxgt/shared-hono
+# @softistx/shared-hono
 
 The Hono application layer: error handler, auth and rate-limit middleware, the
 typed `openapi-fetch` client, and an MCP server integration.
@@ -10,13 +10,13 @@ name nobody.
 ## Install
 
 ```bash
-bun add @nxgt/shared-hono
+bun add @softistx/shared-hono
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either. **`stx-sdk` is a required peer** (`>=1.1.0`): an install that
-cannot resolve it fails. It is public on npmjs.
+cannot resolve it fails. It is on npmjs.
 
 There is no `createApp`. This package is middleware, an error handler, and two
 subpaths — not an application factory.
@@ -25,16 +25,16 @@ subpaths — not an application factory.
 
 | Subpath | What is in it |
 | --- | --- |
-| `@nxgt/shared-hono` | middleware, error handler, env |
-| `@nxgt/shared-hono/openapi-fetch` | the typed REST client (`export *` of `openapi-fetch` plus the default factory) |
-| `@nxgt/shared-hono/mcp` | Model Context Protocol server wiring (`createMcpServerApp`) |
+| `@softistx/shared-hono` | middleware, error handler, env |
+| `@softistx/shared-hono/openapi-fetch` | the typed REST client (`export *` of `openapi-fetch` plus the default factory) |
+| `@softistx/shared-hono/mcp` | Model Context Protocol server wiring (`createMcpServerApp`) |
 
 The error handler answers with `CustomException.code` as the HTTP status — that
-is the contract that keeps `code` numeric in `@nxgt/shared-exceptions`.
+is the contract that keeps `code` numeric in `@softistx/shared-exceptions`.
 
 ## Language
 
-Importing this package registers `honoLanguageSource` with `@nxgt/i18n`: its
+Importing this package registers `honoLanguageSource` with `@softistx/i18n`: its
 `getLanguage()`, `translate` and the error handler below speak the request's
 language — the `language` variable `hono/language`'s `languageDetector()`
 sets, read through `contextStorage()`.
@@ -47,15 +47,15 @@ app.use(contextStorage());
 app.use(languageDetector({ supportedLanguages: ['en', 'fr'], fallbackLanguage: 'en' }));
 ```
 
-`@nxgt/i18n` did this itself until 2.0. `useHonoLanguage()` registers it
+`@softistx/i18n` did this itself until 2.0. `useHonoLanguage()` registers it
 explicitly, and answers the function that removes it; `c.get('language')` is
-typed as `@nxgt/i18n`'s `Language` by this package's `ContextVariableMap`.
+typed as `@softistx/i18n`'s `Language` by this package's `ContextVariableMap`.
 
 ## Error handler
 
 ```ts
-import { createErrorHandler } from '@nxgt/shared-hono';
-import { translate } from '@nxgt/i18n';
+import { createErrorHandler } from '@softistx/shared-hono';
+import { translate } from '@softistx/i18n';
 
 app.onError(createErrorHandler(translate));
 ```
@@ -86,7 +86,7 @@ Two worlds, both first-class.
 client writes its own headers; without the gateway's proof they name nobody.
 
 ```ts
-import { currentUser, gatewaySecret, secured } from '@nxgt/shared-hono';
+import { currentUser, gatewaySecret, secured } from '@softistx/shared-hono';
 
 app.use('/api/*', currentUser({
   trustedGateway: gatewaySecret({ secret: process.env.GATEWAY_SECRET! }),
@@ -99,8 +99,8 @@ or the one you pass as `gatewaySecret({ secret, header })`) on every request
 it forwards. `gatewaySecret` compares it in constant time and refuses, at
 startup, a secret shorter than 16 characters; `trustedGateway` may also be any
 `(headers) => boolean | Promise<boolean>`. There is no default: `currentUser()`
-without one throws. It is the same `gatewaySecret` as `@nxgt/shared-graphql`'s
-`useAuth()`, from `@nxgt/security/gateway`. `requireGatewayTrust(options,
+without one throws. It is the same `gatewaySecret` as `@softistx/shared-graphql`'s
+`useAuth()`, from `@softistx/security/gateway`. `requireGatewayTrust(options,
 caller)` is the same refusal, for a middleware of your own that reads the
 headers.
 
@@ -145,7 +145,7 @@ Ory-native API — `authenticated: true`, and nothing else, because an Ory
 principal carries no authorities.
 
 `ketoCheck` takes the same `[[ ]]` grammar as `keto` rungs in
-`@nxgt/security`, and the same evaluator from `@nxgt/ory-sdk`: **outer list
+`@softistx/security`, and the same evaluator from `@nxgt/ory-sdk`: **outer list
 OR, inner list AND**, short-circuit in both directions. `id` is a path —
 `param.<name>`, `query.<name>` or `json.<path>` — and a value that turns out to
 be a list requires the permit on every element.
@@ -194,7 +194,7 @@ limiters on the same Redis silently share counters unless given distinct
 ## `openapi-fetch`
 
 ```ts
-import createClient from '@nxgt/shared-hono/openapi-fetch';
+import createClient from '@softistx/shared-hono/openapi-fetch';
 ```
 
 The star re-export of `openapi-fetch` lives in this entry point, not below it —
@@ -203,7 +203,7 @@ entry.
 
 ## MCP
 
-`@nxgt/shared-hono/mcp` re-exports `@modelcontextprotocol/{hono,server}` (again,
+`@softistx/shared-hono/mcp` re-exports `@modelcontextprotocol/{hono,server}` (again,
 from the entry point) and `createMcpServerApp(server)`. The helper introspects
 the caller's bearer token through `stx-sdk/auth` before handing the request to
 the MCP transport. The introspect base URL is currently hardcoded to

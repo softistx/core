@@ -1,6 +1,6 @@
-import type { LocaleKey } from '@nxgt/i18n';
-import { CustomException } from '@nxgt/shared-exceptions';
-import { logger } from '@nxgt/shared-logging';
+import type { LocaleKey } from '@softistx/i18n';
+import { CustomException } from '@softistx/shared-exceptions';
+import { logger } from '@softistx/shared-logging';
 import { GraphQLScalarType } from 'graphql';
 
 export function createScalarFrom<T, R>(

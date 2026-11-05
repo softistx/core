@@ -1,4 +1,4 @@
-import { LANGUAGE_KEY, registerLanguageSource } from '@nxgt/i18n';
+import { LANGUAGE_KEY, registerLanguageSource } from '@softistx/i18n';
 import type { YogaInitialContext, YogaServerInstance } from 'graphql-yoga';
 import { Hono } from 'hono';
 import { contextStorage, tryGetContext } from 'hono/context-storage';
@@ -28,12 +28,12 @@ export function sandboxExplorer(options: RenderSandboxOptions) {
 }
 
 /**
- * The Hono request's language, for `@nxgt/i18n`'s `getLanguage()`: the
+ * The Hono request's language, for `@softistx/i18n`'s `getLanguage()`: the
  * `languageDetector()` below sets it, and the errors this package formats are
  * translated in it.
  *
- * `@nxgt/shared-hono`'s `honoLanguageSource`, kept twice on purpose: this
- * package does not depend on `@nxgt/shared-hono`, and an app may serve Yoga
+ * `@softistx/shared-hono`'s `honoLanguageSource`, kept twice on purpose: this
+ * package does not depend on `@softistx/shared-hono`, and an app may serve Yoga
  * without it. Registered once, whichever registers first; the registry keeps
  * one of each.
  */

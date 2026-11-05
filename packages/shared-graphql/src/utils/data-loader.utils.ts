@@ -1,4 +1,4 @@
-import { cast } from '@nxgt/shared/helpers';
+import { cast } from '@softistx/shared/helpers';
 import {
 	type HydratedDocument,
 	type IConnection,
@@ -8,7 +8,7 @@ import {
 	paginateList,
 	type QueryFilter,
 	type SimplePaginationOptions,
-} from '@nxgt/shared-mongo';
+} from '@softistx/shared-mongo';
 import DataLoader from 'dataloader';
 import { isArray } from 'lodash';
 

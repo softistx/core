@@ -1,4 +1,4 @@
-# @nxgt/shared-storage
+# @softistx/shared-storage
 
 Object storage over MinIO/S3: `StorageService`, `MinioService`, the GridFS
 bridge, and `createLazyStorage`.
@@ -6,11 +6,11 @@ bridge, and `createLazyStorage`.
 ## Install
 
 ```bash
-bun add @nxgt/shared-storage
+bun add @softistx/shared-storage
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either.
 
 ## Usage
@@ -21,7 +21,7 @@ import {
 	StorageService,
 	MinioService,
 	GridFSService,
-} from '@nxgt/shared-storage';
+} from '@softistx/shared-storage';
 
 const getStorage = createLazyStorage(process.env.S3_BUCKET);
 await getStorage().write('avatars/1.png', body);
@@ -94,7 +94,7 @@ with its `options`. Merge the package's exported `resources` (`en` and `fr`)
 into your translator, or the key is shown as is.
 
 ```ts
-import { resources } from '@nxgt/shared-storage';
+import { resources } from '@softistx/shared-storage';
 
 // e.g. with i18next: addResourceBundle(lng, ns, ...) for each entry, or
 // spread `resources.en` / `resources.fr` into your own resources.

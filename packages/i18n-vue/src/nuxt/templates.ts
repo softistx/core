@@ -52,7 +52,7 @@ export function moduleTemplates(
 		getContents: () =>
 			typesSource(loaded.reference, fallbackLocale, {
 				locales: loaded.locales,
-				generator: '@nxgt/i18n-vue/nuxt',
+				generator: '@softistx/i18n-vue/nuxt',
 			}),
 	};
 	if (options.lazy !== true) {

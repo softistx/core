@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { GatewaySecretOptions } from '@nxgt/security/gateway';
-import { USER_HEADERS } from '@nxgt/shared/models';
+import type { GatewaySecretOptions } from '@softistx/security/gateway';
+import { USER_HEADERS } from '@softistx/shared/models';
 import { Hono } from 'hono';
 import { contextStorage } from 'hono/context-storage';
 import { currentUser } from './current-user';

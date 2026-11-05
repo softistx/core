@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/shared-storage",
+	"name": "@softistx/shared-storage",
 	"version": "1.2.3",
 	"license": "MIT",
 	"type": "module",
@@ -26,8 +26,8 @@
 		"directory": "packages/shared-storage"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -40,11 +40,11 @@
 		]
 	},
 	"dependencies": {
-		"@nxgt/i18n": "workspace:^",
-		"@nxgt/shared": "workspace:^",
-		"@nxgt/shared-exceptions": "workspace:^",
-		"@nxgt/shared-logging": "workspace:^",
-		"@nxgt/shared-mongo": "workspace:^",
+		"@softistx/i18n": "workspace:^",
+		"@softistx/shared": "workspace:^",
+		"@softistx/shared-exceptions": "workspace:^",
+		"@softistx/shared-logging": "workspace:^",
+		"@softistx/shared-mongo": "workspace:^",
 		"bson": "^7.3.2",
 		"lodash": "^4.18.1",
 		"minio": "^8.0.7",

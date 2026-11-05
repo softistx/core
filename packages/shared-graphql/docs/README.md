@@ -1,4 +1,4 @@
-# `@nxgt/shared-graphql` docs
+# `@softistx/shared-graphql` docs
 
 The package's [README](../README.md) is the short version, with one example
 per section. These pages are the long one.

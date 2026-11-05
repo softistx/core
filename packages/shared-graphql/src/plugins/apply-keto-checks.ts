@@ -1,6 +1,6 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
 import { evaluateRequirement, type PermissionTerm } from '@nxgt/ory-sdk';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { ErrorCode } from '@softistx/shared-exceptions';
 import type { GraphQLFieldConfig, GraphQLSchema } from 'graphql';
 import {
 	type FieldPermission,
@@ -17,7 +17,7 @@ import type { OryContext } from './ory-auth';
 
 type FieldConfig = GraphQLFieldConfig<unknown, unknown>;
 
-const MARK = '@nxgt/shared-graphql:keto-checks';
+const MARK = '@softistx/shared-graphql:keto-checks';
 
 /**
  * Wraps every field carrying `@permission` so the permission is answered
@@ -29,7 +29,7 @@ const MARK = '@nxgt/shared-graphql:keto-checks';
  * which no resolver ever runs through, and a `@check` — removed in 3.0 — each
  * throw a `TypeError` naming `Type.field`, so the server does not boot.
  *
- * Modelled on `applyGraphqlPolicy` in `@nxgt/security`. Exported on its own
+ * Modelled on `applyGraphqlPolicy` in `@softistx/security`. Exported on its own
  * because a schema transform is far easier to test than a plugin. A field it
  * already guarded is left as it is, and a schema with no field left to guard
  * is returned as it is — so it never wraps a field twice, and the plugin's

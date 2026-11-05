@@ -24,8 +24,8 @@ packages do not live in either monorepo any more.
 - Code is needed by **two consumers** — and from now on the second may be the
   other monorepo, which installs the same tarballs.
 - You are splitting an existing package because its dependency footprint has
-  become someone else's problem (that is why `@nxgt/security` exists: the policy
-  engine is framework-agnostic, and only `@nxgt/security/integrations/hono`
+  become someone else's problem (that is why `@softistx/security` exists: the policy
+  engine is framework-agnostic, and only `@softistx/security/integrations/hono`
   pulls Hono in).
 
 **Not** when one app uses it. One consumer means it belongs in that app. A
@@ -138,7 +138,7 @@ every package and should stay that way:
     "typecheck": "tsc --noEmit"
   },
   "nxgt": { "entrypoints": ["src/index.ts"] },
-  "dependencies": { "@nxgt/shared-logging": "workspace:^" },
+  "dependencies": { "@softistx/shared-logging": "workspace:^" },
   "devDependencies": { "@types/bun": "^1.4.0" },
   "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" }
 }
@@ -204,7 +204,7 @@ and be named in `files`:
 "files": ["dist", "graphql", "docs", "README.md", "package.json", "LICENSE"]
 ```
 
-`@nxgt/shared-graphql` published its resolvers without the SDL they resolve for
+`@softistx/shared-graphql` published its resolvers without the SDL they resolve for
 two releases, because nothing in this workspace notices: `@nxgt/*` resolves to
 `src/` here.
 

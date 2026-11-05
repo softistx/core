@@ -20,7 +20,7 @@ Anything else leaves the context without a caller.
 
 ```ts
 import { createOry } from '@nxgt/ory-sdk';
-import { useAuthenticated, useOryAuth } from '@nxgt/shared-graphql';
+import { useAuthenticated, useOryAuth } from '@softistx/shared-graphql';
 
 const ory = createOry({ /* … */ });
 
@@ -45,7 +45,7 @@ request's `extensions`: `user` and `token` for `useAuth()` (Yoga),
 `trustedGateway` holds for the request:
 
 ```ts
-import { extractJwtPlugin, gatewaySecret, useAuth } from '@nxgt/shared-graphql';
+import { extractJwtPlugin, gatewaySecret, useAuth } from '@softistx/shared-graphql';
 
 const trustedGateway = gatewaySecret({ secret: process.env.GATEWAY_SECRET! });
 
@@ -143,7 +143,7 @@ type Staff implements Node @authenticated(type: ["session"]) { id: ID!, name: St
 ### Other caller types
 
 ```ts
-import { CALLER_TYPES, useAuthenticated } from '@nxgt/shared-graphql';
+import { CALLER_TYPES, useAuthenticated } from '@softistx/shared-graphql';
 
 useAuthenticated({ types: [...CALLER_TYPES, 'service'] });
 ```

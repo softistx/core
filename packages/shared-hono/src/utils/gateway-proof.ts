@@ -2,7 +2,7 @@ import {
 	assertGatewaySecret,
 	GATEWAY_SECRET_HEADER,
 	type GatewaySecretOptions,
-} from '@nxgt/security/gateway';
+} from '@softistx/security/gateway';
 
 /**
  * The header and secret an outbound request carries to prove it comes from

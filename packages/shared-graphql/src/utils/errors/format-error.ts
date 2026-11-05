@@ -7,9 +7,9 @@ import {
 	type LocaleKey,
 	type TranslationContext,
 	translate as translateBase,
-} from '@nxgt/i18n';
-import { CustomException, ErrorCode } from '@nxgt/shared-exceptions';
-import { MONGO_UTILS, mongoose } from '@nxgt/shared-mongo';
+} from '@softistx/i18n';
+import { CustomException, ErrorCode } from '@softistx/shared-exceptions';
+import { MONGO_UTILS, mongoose } from '@softistx/shared-mongo';
 import type { GraphQLFormattedError } from 'graphql';
 import { kebabCase } from 'lodash';
 import type { GraphQLBaseContext } from '../../types';

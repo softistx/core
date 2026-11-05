@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@nxgt/shared-hono` does now, what is planned, and what it will not do.
+What `@softistx/shared-hono` does now, what is planned, and what it will not do.
 
 ## Now
 
@@ -36,7 +36,7 @@ Nothing planned that changes what a consumer gets. See Later.
 ### 4.3
 
 - **Accepts TypeScript 7 as well as 6**: the `typescript` peer is now
-  `^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+  `^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
   installs with either. The built JavaScript and declarations are checked
   under both; nothing changes under TypeScript 6.
 
@@ -52,7 +52,7 @@ Nothing planned that changes what a consumer gets. See Later.
 
 - **The caller comes from a verified source only**: `currentUser()` reads the
   `X-User-*` headers only for a request `trustedGateway` vouches for —
-  `gatewaySecret({ secret })`, the same function `@nxgt/shared-graphql` 3.0
+  `gatewaySecret({ secret })`, the same function `@softistx/shared-graphql` 3.0
   uses — and refuses to start without one.
 - **`oryAuth` reads a route spec's mock headers only with a
   `trustedGateway`**, and only under `NODE_ENV=test`.

@@ -1,5 +1,5 @@
 /**
- * `@nxgt/i18n-vue/core` — the framework-free half: catalogues checked, a
+ * `@softistx/i18n-vue/core` — the framework-free half: catalogues checked, a
  * strict translator, locale selection, and the types the generated file
  * fills. No import of `vue`, so a server or a build script uses it alone.
  */

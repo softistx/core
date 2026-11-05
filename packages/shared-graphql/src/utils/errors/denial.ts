@@ -1,5 +1,5 @@
-import { type LocaleKey, translate } from '@nxgt/i18n';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { type LocaleKey, translate } from '@softistx/i18n';
+import { ErrorCode } from '@softistx/shared-exceptions';
 import { GraphQLError } from 'graphql';
 
 /** The refusals a guard answers, each with its HTTP status. */
@@ -26,7 +26,7 @@ const DEFAULT_MESSAGE: Record<DenialCode, string> = {
  * second copy of this package is still recognised, and never serialised: the
  * client reads `message`, not the key.
  */
-const MESSAGE_KEY = Symbol.for('@nxgt/shared-graphql/denial-message');
+const MESSAGE_KEY = Symbol.for('@softistx/shared-graphql/denial-message');
 
 /**
  * A refusal, as the `GraphQLError` a client reads: `extensions.code` and
@@ -36,7 +36,7 @@ const MESSAGE_KEY = Symbol.for('@nxgt/shared-graphql/denial-message');
  * `can` throw.
  *
  * `message` is an i18n key (the shared `errors.*` one by default). It is
- * translated here with `@nxgt/i18n`'s resources, in the request's language
+ * translated here with `@softistx/i18n`'s resources, in the request's language
  * when one is known; `createMaskError(translate)` and
  * `createFormatError(translate)` translate it again with yours.
  */
