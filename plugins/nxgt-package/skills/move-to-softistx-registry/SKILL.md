@@ -18,7 +18,7 @@ the new ones are published.
 
 ## 1. CI picks its runner from an org variable
 
-Every job of every workflow (`ci.yml`, `release.yml`, `close-issues`, ...):
+Every job of every workflow (`ci.yml`, `release.yml`, any other workflow):
 
 ```yaml
 runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
