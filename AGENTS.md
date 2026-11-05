@@ -49,7 +49,7 @@ shared-hono         shared-mongo, security, shared, shared-exceptions, i18n, sha
 shared-graphql      shared-mongo, security, shared, shared-exceptions, i18n, shared-logging
 ```
 
-Each row is a package's direct `@nxgt/*` dependencies, and names only rows
+Each row is a package's direct `@softistx/*` dependencies, and names only rows
 above it. The manifests are the source of truth:
 `grep -n '"@nxgt/' packages/*/package.json`.
 
@@ -154,12 +154,12 @@ Every hit must be an entry point.
 
 Neither defect above was visible to `bun run build`, `bun typecheck` or `biome`.
 Only importing the built output catches them, and the workspace never imports
-it — `@nxgt/*` resolves to `src/` here.
+it — `@softistx/*` resolves to `src/` here.
 
 So before releasing, the packages are installed the way a consumer installs
 them and every declared subpath is imported. That is `bun run verify:artifacts`
 (`scripts/verify-artifacts.ts`): it packs each package, builds a scratch
-manifest depending on the tarballs — with `overrides` pointing every `@nxgt/*`
+manifest depending on the tarballs — with `overrides` pointing every `@softistx/*`
 at its own tarball so transitive ones resolve locally too — installs, and
 `await import()`s every subpath in `exports`.
 
@@ -191,7 +191,7 @@ drift is gone, since nxgt-data took it. `siblings.ts` and `siblings.spec.ts` are
 copied from nxgt-janus, the script byte for byte but for its header comment
 and the spec but for the one package it expects to find (`@nxgt/ory-sdk`);
 nxgt-data has a copy too, which also reads `examples/*`. nxgt-http has none:
-every `@nxgt/*` package there depends only on its siblings.
+every `@softistx/*` package there depends only on its siblings.
 
 Then it reads each `.d.ts` import's types (`types.ts`, with `resolve-types.ts`): every package a built declaration file names must resolve types for a consumer, either its own or an `@types` package (`@scope/x` → `@types/scope__x`) in `dependencies`, `peerDependencies` or `optionalDependencies`, found in the install by Node's lookup (`<package>: dist/<file> imports "<specifier>", which ships no types, and @types/<name> is not declared`). Its own types are read for the import's subpath, close to how tsc under `bundler`, Bun's resolution, reads them, not by tsc itself: with `exports`, only that subpath's entry counts (the exact key, then the longest `*` pattern, the longer key at a tie), and in it only the conditions tsc matches there (`import`, `types`, `types@…` and `default`, in order, stopping at a `null`), never `node`, which only `node16` adds, nor `require` or `browser`. A target passes as a declaration file or TypeScript source that is there, or with a declaration file beside it (`.d.mts` beside `.mjs`). yargs 18 types `./browser` alone, so `yargs` itself fails. Without `exports`, `types`, `typings`, `main` or an `index.d.ts`, an extensionless path read as `<path>.d.ts` or `<path>/index.d.ts`; a `typesVersions` there counts as typed unresolved, since its ranges match the consumer's TypeScript. An `@types` left in `devDependencies` passes everything else, since the workspace installs it, and gives a consumer TS7016, or a silent `any` under `skipLibCheck`: nxgt-core's `@softistx/shared` shipped that with `nodemailer` (softistx/nxgt-core#194). The runtime's own (`bun`, `bun:*`, Node's built-ins, `/// <reference types="node" />`) is exempt: every package here targets Bun and lists `@types/bun` as a devDependency only, as in all five repositories, so the consumer's own `@types/bun` or `@types/node` supplies them, and an `@types/node` dependency would pin one on every consumer. A package the install does not hold (an optional peer on no registry) is printed as `skip`, not failed. Like `imports.ts`, it reads `.d.ts` files only, not a `.d.mts` or `.d.cts` a build emits.
 
@@ -325,7 +325,7 @@ builds in dependency order, so building from nothing works.
 `Module '"@softistx/i18n"' has no exported member 'Path'`. A sibling peer is also
 a `devDependency` (`workspace:^`), which is what orders the build.
 
-If you see a wall of TS2307 on `@nxgt/*`, run `bun run build` before believing
+If you see a wall of TS2307 on `@softistx/*`, run `bun run build` before believing
 any of it.
 
 ### CI runs on GitHub-hosted runners, unlike the private repos
@@ -556,7 +556,7 @@ public npmjs; those names get no new version.
 
 `bun build` bundles code. Nothing else lands in `dist`, so a `.graphqls`, a
 YAML file or a font that only exists under `src/` is simply absent from the
-tarball — and inside this workspace nothing notices, because `@nxgt/*` resolves
+tarball — and inside this workspace nothing notices, because `@softistx/*` resolves
 to `src/`. `@softistx/shared-graphql` published its resolvers without the SDL they
 resolve for two releases; the first consumer to install it from the registry
 died on `Unknown type: "Void"`.

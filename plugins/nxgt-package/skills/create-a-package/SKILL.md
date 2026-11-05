@@ -1,7 +1,7 @@
 ---
 name: create-a-package
 description: >-
-  Add a new `@nxgt/*` package to nxgt-core — scaffolding, the layering and
+  Add a new `@softistx/*` package to nxgt-core — scaffolding, the layering and
   entry-point conventions, and the checks that catch what a new package
   usually gets wrong. Use when a piece of code should be shared between
   repositories; shared packages live only in nxgt-core, so from any other
@@ -12,7 +12,7 @@ description: >-
 
 ## Purpose
 
-Add a twelfth `@nxgt/*` package: the scaffolding, the four conventions that
+Add a twelfth `@softistx/*` package: the scaffolding, the four conventions that
 are not obvious from looking at an existing one, and the checks that catch the
 mistakes this repository has already paid for.
 
@@ -51,7 +51,7 @@ shared-hono         shared-mongo, security, shared, shared-exceptions, i18n, sha
 shared-graphql      shared-mongo, security, shared, shared-exceptions, i18n, shared-logging
 ```
 
-Each row is a package's direct `@nxgt/*` dependencies, and names only rows
+Each row is a package's direct `@softistx/*` dependencies, and names only rows
 above it. The manifests are the source of truth:
 `grep -n '"@nxgt/' packages/*/package.json`.
 
@@ -205,7 +205,7 @@ and be named in `files`:
 ```
 
 `@softistx/shared-graphql` published its resolvers without the SDL they resolve for
-two releases, because nothing in this workspace notices: `@nxgt/*` resolves to
+two releases, because nothing in this workspace notices: `@softistx/*` resolves to
 `src/` here.
 
 If consumers need a path to that directory, export one that resolves against the
