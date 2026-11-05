@@ -1,5 +1,17 @@
 # @nxgt/dns
 
+## 0.2.0
+
+### Minor Changes
+
+- [#356](https://github.com/softistx/nxgt-core/pull/356) [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The package moved from `@nxgt/dns` (npm) to `@softistx/dns` on GitHub Packages, private. Nothing in the API changed: replace `@nxgt/dns` with `@softistx/dns` in your imports and `package.json`, and add the `@softistx` scope to `bunfig.toml` with a token that has `read:packages`:
+  
+  ```toml
+  [install.scopes]
+  "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+  ```
+   `@nxgt/dns` gets no new version.
+
 ## 0.1.0
 
 ### Minor Changes

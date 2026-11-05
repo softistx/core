@@ -1,5 +1,17 @@
 # @nxgt/shared-logging
 
+## 2.1.0
+
+### Minor Changes
+
+- [#356](https://github.com/softistx/nxgt-core/pull/356) [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The package moved from `@nxgt/shared-logging` (npm) to `@softistx/shared-logging` on GitHub Packages, private. Nothing in the API changed: replace `@nxgt/shared-logging` with `@softistx/shared-logging` in your imports and `package.json`, and add the `@softistx` scope to `bunfig.toml` with a token that has `read:packages`:
+  
+  ```toml
+  [install.scopes]
+  "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+  ```
+   `@nxgt/shared-logging` gets no new version.
+
 ## 2.0.1
 
 ### Patch Changes
