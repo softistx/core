@@ -1,5 +1,27 @@
 # @nxgt/shared-graphql
 
+## 3.4.0
+
+### Minor Changes
+
+- [#356](https://github.com/softistx/nxgt-core/pull/356) [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The package moved from `@nxgt/shared-graphql` (npm) to `@softistx/shared-graphql` on GitHub Packages, private. Nothing in the API changed: replace `@nxgt/shared-graphql` with `@softistx/shared-graphql` in your imports and `package.json`, and add the `@softistx` scope to `bunfig.toml` with a token that has `read:packages`:
+  
+  ```toml
+  [install.scopes]
+  "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+  ```
+   `@nxgt/shared-graphql` gets no new version.
+
+### Patch Changes
+
+- Updated dependencies [[`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7), [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7), [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7), [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7), [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7), [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7)]:
+  - @softistx/i18n@3.2.0
+  - @softistx/security@4.4.0
+  - @softistx/shared-exceptions@1.2.0
+  - @softistx/shared-logging@2.1.0
+  - @softistx/shared-mongo@1.3.0
+  - @softistx/shared@1.2.0
+
 ## 3.3.3
 
 ### Patch Changes

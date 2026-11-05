@@ -1,5 +1,23 @@
 # @nxgt/shared
 
+## 1.2.0
+
+### Minor Changes
+
+- [#356](https://github.com/softistx/nxgt-core/pull/356) [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The package moved from `@nxgt/shared` (npm) to `@softistx/shared` on GitHub Packages, private. Nothing in the API changed: replace `@nxgt/shared` with `@softistx/shared` in your imports and `package.json`, and add the `@softistx` scope to `bunfig.toml` with a token that has `read:packages`:
+  
+  ```toml
+  [install.scopes]
+  "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+  ```
+   `@nxgt/shared` gets no new version.
+
+### Patch Changes
+
+- Updated dependencies [[`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7), [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7)]:
+  - @softistx/shared-events@1.2.0
+  - @softistx/shared-logging@2.1.0
+
 ## 1.1.2
 
 ### Patch Changes
