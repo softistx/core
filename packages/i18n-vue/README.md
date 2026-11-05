@@ -43,6 +43,8 @@ createApp(App).use(i18n).mount('#app');
 bun add @softistx/i18n-vue vue
 ```
 
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`.
+
 Peers:
 
 - `vue` (`^3.5`), required.

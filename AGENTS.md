@@ -51,7 +51,7 @@ shared-graphql      shared-mongo, security, shared, shared-exceptions, i18n, sha
 
 Each row is a package's direct `@softistx/*` dependencies, and names only rows
 above it. The manifests are the source of truth:
-`grep -n '"@nxgt/' packages/*/package.json`.
+`grep -n '"@softistx/' packages/*/package.json`.
 
 `env` has no dependency at all, internal or external, on purpose: it is the one
 package a repository runs with `bunx` before it has installed anything, and it
@@ -180,9 +180,10 @@ port to the others. One check is not yet in all the others: `install.ts`'s `work
 below: the test-code check, the unbuilt-package guard and `missingFiles`, whose
 spec holds that a `files` entry `dis` is not covered by `dist/`. `browser.ts`
 is this copy's alone. `imports.ts`, `declarations.ts` and their specs are
-byte copies of nxgt-data's (softistx/nxgt-data#192), as in nxgt-janus, nxgt-http, nxgt-telemetry and nxgt-di, as is
-`accessProblems` in `manifest.ts`, whose only difference is this file's
-bracket access on a manifest (`manifest['name']`), which this repository's
+byte copies of nxgt-data's (softistx/nxgt-data#192), as in nxgt-janus, nxgt-http, nxgt-telemetry and nxgt-di, while
+`accessProblems` in `manifest.ts` follows nxgt-janus's GitHub Packages version
+(the `{registry, access: "restricted"}` pair), with this file's bracket access
+on a manifest (`manifest['name']`), which this repository's
 `noPropertyAccessFromIndexSignature` requires. A file Bun's
 scanner cannot read is reported (`scanFailure`), not a crash; nxgt-http's earlier
 drift is gone, since nxgt-data took it. `siblings.ts` and `siblings.spec.ts` are byte copies of nxgt-data's (softistx/nxgt-data#193, #194): `siblings.ts` reads each source `package.json` for the spec, and is exact rather than `Bun.semver.satisfies`, because a lock stale within one minor packs `^0.19.0` beside 0.19.1, which satisfies it and lets a consumer keep 0.19.0, and `satisfies` answers `true` for `garbage!!`, `latest` and `''`. `manifest.ts` also refuses a `workspace:` left in a packed field.
@@ -542,7 +543,7 @@ parses `New tag:` from stdout; it reads NDJSON events from the file in
 `$CHANGESETS_OUTPUT` (`{"type":"git-tag","tag":"<name>@<v>","packageName":"<name>"}`).
 The script writes those, creates the local git tag, and still prints `New tag:`
 so a leftover `@v1` runner is not silently broken. Do not drop the file write
-— without it the packages land on npmjs and GitHub releases never appear.
+— without it the packages land on the registry and GitHub releases never appear.
 
 ### Why GitHub Packages and not npmjs
 
@@ -737,7 +738,7 @@ closes the issues the published versions fix (nxgt-issues). It is a job of its
 own so that `issues: write` reaches that job alone (`contents: read` +
 `pull-requests: read` (the script runs `gh pr view` and `gh pr list`; a job-level
 block leaves unlisted scopes at none) + `issues: write`; the workflow level keeps `contents: write` and `pull-requests:
-write`), not the job that holds `NPM_TOKEN`. `needs: release`; the release job
+write`), not the job that holds the publish token (the job's own `GITHUB_TOKEN`, with `packages: write`). `needs: release`; the release job
 passes `published` and `published-packages` as job outputs; `if: ${{ !cancelled()
 && needs.release.outputs.published == 'true' }}` runs it even when the release job
 failed after publishing; the step is `continue-on-error`, because the packages are
@@ -748,8 +749,8 @@ idempotent).
 ## Releasing, and what it means for a consumer
 
 Changesets, independent versions. `bun changeset` describes a change; merging to
-`develop` opens a "Version packages" PR; merging that PR publishes to the public
-npm registry.
+`develop` opens a "Version packages" PR; merging that PR publishes to GitHub Packages
+(private).
 
 CI enforces two things a green build does not:
 
@@ -763,9 +764,9 @@ CI enforces two things a green build does not:
   consumer resolves, or a **required** peer that is on no registry — and a
   package that is not MIT or ships no `LICENSE`, or a tarball that ships
   test code or holds nothing under one of its `files` entries, or a scoped
-  package without `publishConfig.access: "public"` (`bun publish` never reads
-  the changeset config's `access`, and npm publishes a scoped package as
-  restricted by default). Once the tarballs are installed it also reads every
+  package whose `publishConfig` is not `{ registry: "https://npm.pkg.github.com",
+  access: "restricted" }` (`bun publish` never reads the changeset config's
+  `access`). Once the tarballs are installed it also reads every
   built import, the `.js` through Bun's own scanner and the `.d.ts` through
   `declarations.ts` (a declaration file's imports are type-only, which Bun's
   scanner drops), and fails one naming a package the manifest does not
@@ -891,7 +892,7 @@ Established here, and applying to all four repositories:
   no build, lint or test could see it: the parameter type-checked, validated,
   and went nowhere. When you add a field to a shared schema, follow it to the
   code that consumes it in the same change, or do not add it.
-- **A package's `README.md` is its page on npmjs.** It is published, and it is
+- **A package's `README.md` is its page on GitHub Packages.** It is published, and it is
   read by someone who has never seen this repository and does not know the
   private applications that consume it. Organize by section, each with a
   concise copy-paste example; never name a private app, a private monorepo,

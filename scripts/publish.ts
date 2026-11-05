@@ -96,22 +96,37 @@ function inDependencyOrder(pkgs: Pkg[]): Pkg[] {
 	return order;
 }
 
-/** Already on the registry at this exact version? Then there is nothing to do. */
-async function isPublished(name: string, version: string): Promise<boolean> {
-	const res = await fetch(`${REGISTRY}/${name.replace('/', '%2F')}`, {
-		headers: { authorization: `Bearer ${process.env['GITHUB_TOKEN'] ?? ''}` },
-	}).catch(() => null);
-	// 404 is "never published"; a token problem is an error, never "publish".
-	if (res?.status === 404) return false;
-	if (res === null || !res.ok) {
+/**
+ * Already on the registry at this exact version? Then there is nothing to do.
+ * GitHub Packages has no per-version document, so this reads the package's
+ * document and looks the version up. Only a 404 means "never published"; a
+ * 401 or 403 is a token problem and throws rather than letting `bun publish`
+ * try a version that may exist.
+ */
+export async function isPublished(
+	name: string,
+	version: string,
+	fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+	const token = process.env['GITHUB_TOKEN'];
+	if (!token) {
 		throw new Error(
-			`${name}: GitHub Packages answered ${res?.status ?? 'nothing'}`,
+			'GITHUB_TOKEN is unset: it authenticates the GitHub Packages reads and publishes',
 		);
 	}
-	const { versions } = (await res.json()) as {
+	const res = await fetcher(`${REGISTRY}/${name.replace('/', '%2F')}`, {
+		headers: { authorization: `Bearer ${token}` },
+	});
+	if (res.status === 404) return false;
+	if (!res.ok) {
+		throw new Error(
+			`${name}: GitHub Packages answered ${res.status} (a 401 or 403 means the token lacks packages access)`,
+		);
+	}
+	const doc = (await res.json().catch(() => null)) as {
 		versions?: Record<string, unknown>;
-	};
-	return versions !== undefined && version in versions;
+	} | null;
+	return doc?.versions?.[version] !== undefined;
 }
 
 async function main(): Promise<void> {

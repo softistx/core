@@ -11,12 +11,16 @@ package does not.
 | --- | --- |
 | `@softistx/dns` | `cloudflare`, `DnsProviderError`, and the types |
 
-No dependency: it uses the platform `fetch` (Node 20.3+, Bun, Deno). The
-`typescript` peer is only for the shipped types.
+## Install
 
 ```sh
 bun add @softistx/dns
 ```
+
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`.
+
+No dependency: it uses the platform `fetch` (Node 20.3+, Bun, Deno). The
+`typescript` peer is only for the shipped types.
 
 ## Find a zone
 

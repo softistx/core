@@ -53,7 +53,7 @@ shared-graphql      shared-mongo, security, shared, shared-exceptions, i18n, sha
 
 Each row is a package's direct `@softistx/*` dependencies, and names only rows
 above it. The manifests are the source of truth:
-`grep -n '"@nxgt/' packages/*/package.json`.
+`grep -n '"@softistx/' packages/*/package.json`.
 
 **A cycle is fatal, not untidy.** Two packages that depend on each other have no
 version bump with a fixed point, and changesets cannot order the release.
@@ -131,7 +131,7 @@ every package and should stay that way:
     "url": "git+https://github.com/softistx/nxgt-core.git",
     "directory": "packages/<name>"
   },
-  "publishConfig": { "registry": "https://registry.npmjs.org", "access": "public" },
+  "publishConfig": { "registry": "https://npm.pkg.github.com", "access": "restricted" },
   "scripts": {
     "build": "bun run ../../build.ts",
     "test": "bun test src",

@@ -236,19 +236,13 @@ All of them are in `AGENTS.md` with the detail; the short forms:
   A range changed in one package alone fails CI's "Newest peers" job; see
   AGENTS.md's "`typescript` is a peer, 6 or 7, widened together".
 - **Registry config lives in `bunfig.toml`, never a `.npmrc`.** A committed
-  `.npmrc` expands `${NPM_TOKEN}` to an empty string wherever the variable is
-  unset, sends it as an `Authorization` header, and gets a 401 — defeating
-  `npm login` inside the repo only. `bunfig` omits the credential instead, and
-  public installs keep working.
-- **Publishing needs a *granular* access token, scoped to `@nxgt`,** and no
-  read-only endpoint will tell you which kind you hold — a granular token
-  answers `/-/whoami` with the username just like a classic one. The only test
-  for "can this token publish" is a publish; `scripts/publish.ts` skips what is
-  already released, so re-running it is free. `403 … two-factor authentication`
-  means the token is classic; `404 … does not exist in this registry` means it
-  is granular but covers no packages — on a first release you must select the
-  **scope**, since no package exists to select. And check `~/.npmrc` and
-  `$NPM_TOKEN` agree, by hash, before blaming permissions.
+  `.npmrc` expands `${GITHUB_TOKEN}` to an empty string wherever the variable is
+  unset, sends it as an `Authorization` header, and gets a 401. The `@softistx`
+  scope entry in `bunfig.toml` reads `$GITHUB_TOKEN` instead.
+- **Publishing needs `packages: write`.** In CI that is the release job's own
+  `GITHUB_TOKEN`; the install uses `PACKAGES_TOKEN` (`read:packages`).
+  `scripts/publish.ts` skips what is already released and fails on a 401 or 403
+  rather than treating it as "not published", so re-running it is free.
 - **Deliberate duplication** — `paginate`/`paginateOffset`,
   `Principal`/`TokenPrincipal`, the two filter DSLs,
   `objectIdFromString`/`toObjectId`. Do not converge them as a side effect of
@@ -266,7 +260,7 @@ This extends to the release itself. `changeset version` stays — it only writes
 versions and changelogs — but `changeset publish` shells out to npm, so
 `scripts/publish.ts` replaces it: dependency order, skip anything already on the
 registry, `bun publish` for the rest. `npm` is not used at all; the credential
-comes from `$NPM_TOKEN` through `bunfig.toml`.
+comes from `$GITHUB_TOKEN` through `bunfig.toml`.
 
 ## Trying a change without releasing
 
@@ -276,8 +270,8 @@ the moment it isn't, and that moment is usually someone else's CI.
 
 ## What the consumer side looks like
 
-Both monorepos consume `@nxgt/*` from the public npm registry with **no token
-and no `.npmrc`**. So a consumer PR is only ever a version bump plus whatever
-code the new version requires. If you find yourself adding registry
-configuration to a consumer, something is wrong — read the "Why npmjs and not
-GitHub Packages" section of `AGENTS.md` before going further.
+Both monorepos consume `@softistx/*` from GitHub Packages (private): the
+`@softistx` scope in `bunfig.toml` and a token with `read:packages` in every
+install. A consumer PR is a version bump plus whatever code the new version
+requires. Read the "Why GitHub Packages and not npmjs" section of `AGENTS.md`
+before going further.

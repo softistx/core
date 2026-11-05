@@ -3,7 +3,7 @@
  * `'a.b'`. A copy of `@softistx/i18n`'s own `Path`, inlined rather than imported:
  * it is the only thing this package ever took from `@softistx/i18n`, and a
  * required peer over one pure-type utility forced every consumer — including
- * `@nxgt/mail-i18n` — to install `@softistx/i18n` and its `hono` dependency for
+ * `@softistx/mail-i18n` — to install `@softistx/i18n` and its `hono` dependency for
  * nothing their code ever runs.
  */
 type PathImpl<T, K extends keyof T> = K extends string

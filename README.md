@@ -47,7 +47,7 @@ shared-graphql      shared-mongo, security, shared, shared-exceptions, i18n, sha
 
 Each row is a package's direct `@softistx/*` dependencies, and names only rows
 above it. The manifests are the source of truth:
-`grep -n '"@nxgt/' packages/*/package.json`.
+`grep -n '"@softistx/' packages/*/package.json`.
 
 `shared-graphql` sits with the application layer.
 `@nxgt/openapi-codegen` and `@nxgt/datasource-rest` moved to

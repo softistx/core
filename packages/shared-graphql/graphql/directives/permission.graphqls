@@ -1,7 +1,7 @@
 # The flat form of @check, and the name to write in a new schema.
 #
 # One @permission is one Keto question — "may the caller `name` this `type`" —
-# the same vocabulary as @nxgt/janus-graphql's @permission. Repeated, they are
+# the same vocabulary as @softistx/janus-graphql's @permission. Repeated, they are
 # AND, evaluated in declaration order with @check, each with its own onDeny.
 # An OR belongs in the Keto model (a permit that unions two relations), not in
 # the schema; @check keeps the list-of-lists form for the schemas that still
