@@ -17,7 +17,13 @@ package does not.
 bun add @softistx/dns
 ```
 
-Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`.
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 
 No dependency: it uses the platform `fetch` (Node 20.3+, Bun, Deno). The
 `typescript` peer is only for the shipped types.

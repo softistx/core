@@ -14,7 +14,14 @@ is gone, and denials are `GraphQLError`s.
 bun add @softistx/shared-graphql
 ```
 
-Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. Peers:
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+Peers:
 
 | Peer | Range | Why |
 | --- | --- | --- |

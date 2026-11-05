@@ -4,7 +4,7 @@ The shared `@softistx/*` packages, in one place, published to **GitHub Packages*
 (private, `@softistx` scope; formerly `@nxgt/*` on npmjs).
 
 These packages used to live twice — once in the consumer monorepo's `packages/` and
-once in `nxgt-federation/packages/` — as forks under the same names. A fix made
+once in another application monorepo's `packages/` — as forks under the same names. A fix made
 on one side was re-made by hand on the other, or never made at all. This
 repository is the single copy.
 

@@ -11,7 +11,14 @@ REST-only consumer never pulls `graphql`. This package supersedes
 bun add @softistx/security
 ```
 
-Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. TypeScript is a peer:
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+TypeScript is a peer:
 `^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either.
 

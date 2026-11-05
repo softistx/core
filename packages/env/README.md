@@ -5,15 +5,28 @@ A `.env` is **generated**, not copied. This package turns a `.env.example` or
 defines, refuses to invent the ones something else issues, and never overwrites a
 value that is already there.
 
+## Install
+
+```sh
+bun add -d @softistx/env
+```
+
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
+installs with either.
+
 ```sh
 bunx @softistx/env init            # .env.example → .env, 0600
 bunx @softistx/env check           # missing, empty, unknown keys — exits 1
 bunx @softistx/env rotate SESSION_SECRET
 ```
-
-Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
-installs with either.
 
 ## Why it refuses as often as it generates
 

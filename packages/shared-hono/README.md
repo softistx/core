@@ -13,10 +13,17 @@ name nobody.
 bun add @softistx/shared-hono
 ```
 
-Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml` (`"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }`) with a token that has `read:packages`. TypeScript is a peer:
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+TypeScript is a peer:
 `^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either. **`stx-sdk` is a required peer** (`>=1.1.0`): an install that
-cannot resolve it fails. It is on npmjs.
+cannot resolve it fails. Only `stx-sdk` is on npmjs; this package is on GitHub Packages.
 
 There is no `createApp`. This package is middleware, an error handler, and two
 subpaths — not an application factory.
