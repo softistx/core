@@ -165,7 +165,7 @@ the change is:
 
 | Change | Also update |
 | --- | --- |
-| any new or changed public API | the package's **`README.md`** — it is the package's page on npmjs, read by people who will never see this repository |
+| any new or changed public API | the package's **`README.md`** — it is the package's page on GitHub Packages, read by people who will never see this repository |
 | a trap that cost you more than an hour | **`AGENTS.md`**, in the same PR, in the section that owns it |
 | something that changes how a *consumer* works | the consuming repo's `AGENTS.md`, in the consumer PR |
 | a rule a future package must follow | the relevant **skill**, not just `AGENTS.md` — a skill is what gets loaded before the work, `AGENTS.md` is what gets read after the surprise |

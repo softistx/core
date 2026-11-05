@@ -26,7 +26,7 @@ repository is the single copy.
 | `@softistx/shared-graphql` | Yoga / federation, shared SDL, `@permission`, `@authenticated(type:)` |
 | `@softistx/security` | Policy engine — REST and GraphQL evaluators |
 
-Each package's `README.md` is its page on npmjs: what it is, which subpaths it
+Each package's `README.md` is its page on GitHub Packages: what it is, which subpaths it
 exports, how to use it, and what will bite a consumer. Read that page, not
 this table, before importing.
 

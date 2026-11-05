@@ -238,7 +238,7 @@ present and broken is.
 
 ## README
 
-The README is published — it is the package's page on npmjs, read by people who
+The README is published — it is the package's page on GitHub Packages, read by people who
 will never see this repository. Ten of the twelve shipped `bun init` boilerplate
 and five of those carried the *wrong package name* in the `#` heading.
 
