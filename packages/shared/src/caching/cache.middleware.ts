@@ -1,4 +1,4 @@
-import { logger } from '@nxgt/shared-logging';
+import { logger } from '@softistx/shared-logging';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import {
@@ -32,7 +32,7 @@ export const cache = ({
 				// `QUERY` is safe and idempotent by definition, so it needs no
 				// path check the way `POST` does — a `POST` is only cacheable
 				// here because `…/search` is known to be a read in disguise.
-				// See `acceptQuery()` in `@nxgt/shared-hono`.
+				// See `acceptQuery()` in `@softistx/shared-hono`.
 				if (
 					ctx.req.method === 'GET' ||
 					ctx.req.method === 'QUERY' ||

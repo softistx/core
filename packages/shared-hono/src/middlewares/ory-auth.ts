@@ -4,10 +4,10 @@ import {
 	type OryPrincipal,
 	OryUnavailable,
 } from '@nxgt/ory-sdk';
-import { claimsFromOryPrincipal } from '@nxgt/security/integrations/ory';
-import { type Principal, USER_HEADERS } from '@nxgt/shared/models';
-import { CustomException } from '@nxgt/shared-exceptions';
-import { logger } from '@nxgt/shared-logging';
+import { claimsFromOryPrincipal } from '@softistx/security/integrations/ory';
+import { type Principal, USER_HEADERS } from '@softistx/shared/models';
+import { CustomException } from '@softistx/shared-exceptions';
+import { logger } from '@softistx/shared-logging';
 import type { ErrorHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { env } from '../env';

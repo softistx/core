@@ -14,7 +14,7 @@ import type { I18n, I18nOptions } from './types';
 
 export type { I18n, I18nOptions } from './types';
 
-const I18N: InjectionKey<I18n> = Symbol('@nxgt/i18n-vue');
+const I18N: InjectionKey<I18n> = Symbol('@softistx/i18n-vue');
 
 /**
  * The i18n of a Vue app: its catalogues **checked** — the same keys in every
@@ -23,7 +23,7 @@ const I18N: InjectionKey<I18n> = Symbol('@nxgt/i18n-vue');
  *
  * ```ts
  * import { createApp } from 'vue';
- * import { createI18n, detectLocale } from '@nxgt/i18n-vue';
+ * import { createI18n, detectLocale } from '@softistx/i18n-vue';
  * import en from './locales/en.json';
  * import fr from './locales/fr.json';
  *

@@ -1,10 +1,10 @@
 /**
- * `@nxgt/i18n-vue/nuxt` — the Nuxt module.
+ * `@softistx/i18n-vue/nuxt` — the Nuxt module.
  *
  * ```ts
  * // nuxt.config.ts
  * export default defineNuxtConfig({
- *   modules: ['@nxgt/i18n-vue/nuxt'],
+ *   modules: ['@softistx/i18n-vue/nuxt'],
  *   nxgtI18n: { locales: ['en', 'fr'] },
  * });
  * ```
@@ -47,7 +47,7 @@ export { PLUGIN_TEMPLATE, TYPES_TEMPLATE } from './templates';
  */
 const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
 	meta: {
-		name: '@nxgt/i18n-vue',
+		name: '@softistx/i18n-vue',
 		configKey: 'nxgtI18n',
 		compatibility: { nuxt: '>=4.0.0' },
 	},
@@ -58,7 +58,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
 
 		// One copy of the package in the app, so `useI18n` injects what the
 		// plugin provided.
-		nuxt.options.build.transpile.push('@nxgt/i18n-vue');
+		nuxt.options.build.transpile.push('@softistx/i18n-vue');
 		// The catalogues are read when the module runs: a change restarts it —
 		// every file read (a folder's included, not only `<locale>.json`), and
 		// the folder itself so a new one restarts it too — which writes every
@@ -76,7 +76,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
 		}
 		addPluginTemplate(templates.plugin);
 		addTypeTemplate(templates.types);
-		addImports({ name: 'useI18n', from: '@nxgt/i18n-vue' });
+		addImports({ name: 'useI18n', from: '@softistx/i18n-vue' });
 	},
 });
 

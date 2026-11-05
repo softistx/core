@@ -80,8 +80,8 @@ export async function evaluateKetoRungs(
 			throw new Error(
 				`Policy: ${where} declares a \`keto\` check, but no permission ` +
 					'evaluator was supplied. Pass one — `ketoPermissions()` from ' +
-					'`@nxgt/security/integrations/hono/keto` or ' +
-					'`@nxgt/security/integrations/graphql/keto` — mounted after the ' +
+					'`@softistx/security/integrations/hono/keto` or ' +
+					'`@softistx/security/integrations/graphql/keto` — mounted after the ' +
 					'middleware or plugin that publishes the per-request Keto loader.',
 			);
 		}

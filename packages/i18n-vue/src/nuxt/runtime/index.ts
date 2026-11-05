@@ -1,5 +1,5 @@
 /**
- * `@nxgt/i18n-vue/nuxt/runtime` — what the Nuxt module's plugin runs, on
+ * `@softistx/i18n-vue/nuxt/runtime` — what the Nuxt module's plugin runs, on
  * the server and in the browser. It takes Nuxt's composables as arguments
  * rather than importing them, so it holds no Nuxt import and is tested
  * without Nuxt.

@@ -1,4 +1,4 @@
-import { resources as shared } from '@nxgt/i18n';
+import { resources as shared } from '@softistx/i18n';
 import en from './en.json';
 import filesEn from './files.en.json';
 import filesFr from './files.fr.json';

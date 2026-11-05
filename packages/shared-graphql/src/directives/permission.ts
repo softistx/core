@@ -7,7 +7,7 @@ import { assertRequirementShape } from './validate';
 
 /**
  * `@permission(name:, type:, id:, onDeny:, message:)` — one Keto question per
- * directive, the vocabulary `@nxgt/janus-graphql` uses. Declared in
+ * directive, the vocabulary `@softistx/janus-graphql` uses. Declared in
  * `graphql/directives/permission.graphqls` and `PERMISSION_DIRECTIVE_SDL`.
  */
 export const PERMISSION_DIRECTIVE_NAME = 'permission';

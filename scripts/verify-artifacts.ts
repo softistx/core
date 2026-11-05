@@ -8,9 +8,9 @@
  * Inside this workspace `@nxgt/*` resolves to `src/`, so nothing ever loads
  * `dist/`, and three separate defects shipped past a green build:
  *
- *   - `@nxgt/shared-mongo` threw `mongoose2 is not defined` at import
- *   - `@nxgt/shared-hono/mcp` threw `hono is not defined` at import
- *   - `@nxgt/shared-openapi` threw on `ts.factory` under the wrong TypeScript
+ *   - `@softistx/shared-mongo` threw `mongoose2 is not defined` at import
+ *   - `@softistx/shared-hono/mcp` threw `hono is not defined` at import
+ *   - `@softistx/shared-openapi` threw on `ts.factory` under the wrong TypeScript
  *
  * All three were invisible to `bun run build`, `bun typecheck` and `biome`.
  * Only importing the built artifact catches that class of failure. A bin is

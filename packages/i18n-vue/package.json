@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/i18n-vue",
+	"name": "@softistx/i18n-vue",
 	"version": "0.4.0",
-	"description": "i18n for a Vue or Nuxt app on @nxgt/i18n's conventions: ICU catalogues checked for missing keys and argument kinds, t() typed and completed in templates, reactive locale switching, and a Nuxt module that resolves the locale on the server.",
+	"description": "i18n for a Vue or Nuxt app on @softistx/i18n's conventions: ICU catalogues checked for missing keys and argument kinds, t() typed and completed in templates, reactive locale switching, and a Nuxt module that resolves the locale on the server.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -60,8 +60,8 @@
 		"directory": "packages/i18n-vue"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",

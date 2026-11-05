@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { USER_HEADERS } from '@nxgt/shared/models';
+import { USER_HEADERS } from '@softistx/shared/models';
 import { Hono } from 'hono';
 import { currentUser } from './current-user';
 import { createErrorHandler } from './error-handler';

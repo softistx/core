@@ -81,7 +81,7 @@ export async function migrate(
  *
  * @example
  * ```ts
- * import { withMigrationRunner } from '@nxgt/shared-mongo';
+ * import { withMigrationRunner } from '@softistx/shared-mongo';
  *
  * await withMigrationRunner({ migrationsDir: './src/migrations' }, async (runner) => {
  *   const list = await runner.list();

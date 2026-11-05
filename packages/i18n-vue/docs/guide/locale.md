@@ -1,6 +1,6 @@
 # Choosing the locale
 
-Three functions, from `@nxgt/i18n-vue` or `@nxgt/i18n-vue/core`. None of
+Three functions, from `@softistx/i18n-vue` or `@softistx/i18n-vue/core`. None of
 them reads a request; you pass what you have.
 
 ## `pickLocale(wanted, supported, fallback)`
@@ -8,7 +8,7 @@ them reads a request; you pass what you have.
 The first wanted locale you support, or `fallback`:
 
 ```ts
-import { pickLocale } from '@nxgt/i18n-vue';
+import { pickLocale } from '@softistx/i18n-vue';
 
 pickLocale(['de', 'fr', 'en'], ['en', 'fr'], 'en'); // 'fr'
 pickLocale('fr-CA', ['en', 'fr'], 'en'); // 'fr'   — the language alone
@@ -40,7 +40,7 @@ const locale: 'en' | 'fr' = pickLocale(wanted, ['en', 'fr'], 'en');
 The locales of an `Accept-Language` header, most wanted first:
 
 ```ts
-import { parseAcceptLanguage } from '@nxgt/i18n-vue';
+import { parseAcceptLanguage } from '@softistx/i18n-vue';
 
 parseAcceptLanguage('fr-CA,fr;q=0.9,en;q=0.8'); // ['fr-CA', 'fr', 'en']
 parseAcceptLanguage('en;q=0.5, de, fr;q=0.5'); // ['de', 'en', 'fr']
@@ -61,7 +61,7 @@ For a browser app with no server: the stored preference, then the browser's
 languages, then `fallback`.
 
 ```ts
-import { detectLocale } from '@nxgt/i18n-vue';
+import { detectLocale } from '@softistx/i18n-vue';
 
 detectLocale(['en', 'fr'], 'en');
 // pickLocale([localStorage.language, ...navigator.languages], ['en', 'fr'], 'en')
@@ -70,7 +70,7 @@ detectLocale(['en', 'fr'], 'en', { storageKey: 'lang' }); // another key
 detectLocale(['en', 'fr'], 'en', { storageKey: false }); // no stored preference
 ```
 
-The default key, `'language'`, is `@nxgt/i18n`'s `LANGUAGE_KEY`. Storage that
+The default key, `'language'`, is `@softistx/i18n`'s `LANGUAGE_KEY`. Storage that
 throws when read (a sandboxed frame, a privacy mode) counts as no preference.
 Outside a browser — no `navigator`, no `localStorage` — it answers `fallback`.
 

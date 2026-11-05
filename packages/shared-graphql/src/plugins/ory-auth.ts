@@ -4,9 +4,9 @@ import {
 	type OryPrincipal,
 	type OryUnavailable,
 } from '@nxgt/ory-sdk';
-import { claimsFromOryPrincipal } from '@nxgt/security/integrations/ory';
-import type { PolicyClaims } from '@nxgt/security/policy';
-import type { TokenPrincipal } from '@nxgt/shared';
+import { claimsFromOryPrincipal } from '@softistx/security/integrations/ory';
+import type { PolicyClaims } from '@softistx/security/policy';
+import type { TokenPrincipal } from '@softistx/shared';
 import type { GraphQLError } from 'graphql';
 import type { Plugin } from 'graphql-yoga';
 import type { GraphQLBaseContext } from '../types';

@@ -1,5 +1,5 @@
-import { type Principal, USER_HEADERS } from '@nxgt/shared/models';
-import { logger } from '@nxgt/shared-logging';
+import { type Principal, USER_HEADERS } from '@softistx/shared/models';
+import { logger } from '@softistx/shared-logging';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { MiddlewareHandler } from 'hono/types';

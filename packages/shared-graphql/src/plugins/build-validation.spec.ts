@@ -89,7 +89,7 @@ describe('applyKetoChecks refuses a removed @check', () => {
 		`);
 		expect(attempt).toThrow(TypeError);
 		expect(attempt).toThrow(
-			/^@check on Query\.note: @check was removed in @nxgt\/shared-graphql 3\.0 — write one @permission/,
+			/^@check on Query\.note: @check was removed in @softistx\/shared-graphql 3\.0 — write one @permission/,
 		);
 	});
 

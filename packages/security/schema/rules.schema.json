@@ -2364,5 +2364,5 @@
 		}
 	},
 	"additionalProperties": false,
-	"description": "Authorization policy document consumed by @nxgt/security/policy — defines REST and/or GraphQL access rules and global configuration."
+	"description": "Authorization policy document consumed by @softistx/security/policy — defines REST and/or GraphQL access rules and global configuration."
 }

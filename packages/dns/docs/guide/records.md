@@ -5,7 +5,7 @@
 Read what exists, then create what is missing and fix what differs.
 
 ```ts
-import { cloudflare, type DnsRecordInput } from '@nxgt/dns';
+import { cloudflare, type DnsRecordInput } from '@softistx/dns';
 
 const dns = cloudflare({ token });
 const zone = await dns.findZone('example.com');

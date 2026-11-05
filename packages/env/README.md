@@ -1,19 +1,32 @@
-# @nxgt/env
+# @softistx/env
 
 A `.env` is **generated**, not copied. This package turns a `.env.example` or
 `.env.template` into a real `.env`: it generates the values only that deployment
 defines, refuses to invent the ones something else issues, and never overwrites a
 value that is already there.
 
+## Install
+
 ```sh
-bunx @nxgt/env init            # .env.example → .env, 0600
-bunx @nxgt/env check           # missing, empty, unknown keys — exits 1
-bunx @nxgt/env rotate SESSION_SECRET
+bun add -d @softistx/env
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either.
+
+```sh
+bunx @softistx/env init            # .env.example → .env, 0600
+bunx @softistx/env check           # missing, empty, unknown keys — exits 1
+bunx @softistx/env rotate SESSION_SECRET
+```
 
 ## Why it refuses as often as it generates
 
@@ -89,7 +102,7 @@ rename nobody finished).
 ## Programmatic use
 
 ```ts
-import { checkEnv, parseTemplate, parseValues, renderEnv } from '@nxgt/env';
+import { checkEnv, parseTemplate, parseValues, renderEnv } from '@softistx/env';
 
 const template = parseTemplate(await Bun.file('.env.example').text());
 const existing = parseValues(await Bun.file('.env').text());

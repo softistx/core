@@ -7,7 +7,7 @@
   Seven plausible mistakes, seven refused.
 -->
 <script setup lang="ts">
-import { type MessageKey, useI18n } from '@nxgt/i18n-vue';
+import { type MessageKey, useI18n } from '@softistx/i18n-vue';
 
 const { locale, setLocale } = useI18n();
 // A key that may be any message: checked when t runs.

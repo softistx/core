@@ -20,13 +20,13 @@ void _termsMatch;
 /**
  * Bind a rules file's Keto terms to the app's Ory wiring.
  *
- * This is the **only** module in `@nxgt/security` that imports `stx-sdk`, and
+ * This is the **only** module in `@softistx/security` that imports `stx-sdk`, and
  * it is its own entrypoint for that reason: a service whose rules file has no
  * `keto` term never imports it, so `stx-sdk` — an optional peer — never has to
  * be installed. The gateway, oauth-api and storex-api authenticate with
  * oauth-api JWTs and will never ask Keto anything; they should not carry it.
  *
- * It reads two things `@nxgt/shared-hono` already puts on the context:
+ * It reads two things `@softistx/shared-hono` already puts on the context:
  *
  * - `ory.subject`, the caller — from `oryAuth()`.
  * - `ketoChecks`, the per-request `DataLoader` — from `oryChecks(ory)`, which

@@ -79,10 +79,10 @@ export function createFormatter(prefix: string): Formatter {
 }
 
 /**
- * The translator of `@nxgt/i18n`, strict: `createTranslator(catalogues,
+ * The translator of `@softistx/i18n`, strict: `createTranslator(catalogues,
  * getLanguage)` answers `t(key, args?, language?)`.
  *
- * Where `@nxgt/i18n` answers the key, this **throws**: a key the language's
+ * Where `@softistx/i18n` answers the key, this **throws**: a key the language's
  * catalogue does not have, a language with no catalogue, and a message that
  * does not format. Framework-free: it neither checks the catalogues nor reads
  * a reactive locale — `createI18n` does both.

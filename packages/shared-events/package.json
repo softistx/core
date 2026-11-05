@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/shared-events",
+	"name": "@softistx/shared-events",
 	"version": "1.1.0",
 	"license": "MIT",
 	"type": "module",
@@ -45,8 +45,8 @@
 		"directory": "packages/shared-events"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",

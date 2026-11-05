@@ -1,4 +1,4 @@
-# @nxgt/shared-events
+# @softistx/shared-events
 
 The event payload types and BullMQ queue plumbing shared by the two monorepos —
 one vocabulary for the messages they exchange, so a producer in one repository
@@ -7,22 +7,29 @@ and a consumer in the other cannot drift.
 ## Install
 
 ```bash
-bun add @nxgt/shared-events
+bun add @softistx/shared-events
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either.
 
 ## Subpaths
 
 | Subpath | What is in it |
 | --- | --- |
-| `@nxgt/shared-events` | queue helpers and the re-exported domains |
-| `@nxgt/shared-events/core` | `EventPayload`, `EventActor`, `createQueue`, `createWorker`, `createQueueEvents` |
-| `@nxgt/shared-events/sales` | `SALES_EVENT_NAMES`, `QUEUE_SALES_EVENTS`, `createSalesEventsQueue` |
-| `@nxgt/shared-events/finance` | `FINANCE_EVENT_NAMES`, `QUEUE_FINANCE_EVENTS`, `createFinanceEventsQueue` |
-| `@nxgt/shared-events/entities` | `ENTITIES_EVENT_NAMES`, patient and customer queues |
+| `@softistx/shared-events` | queue helpers and the re-exported domains |
+| `@softistx/shared-events/core` | `EventPayload`, `EventActor`, `createQueue`, `createWorker`, `createQueueEvents` |
+| `@softistx/shared-events/sales` | `SALES_EVENT_NAMES`, `QUEUE_SALES_EVENTS`, `createSalesEventsQueue` |
+| `@softistx/shared-events/finance` | `FINANCE_EVENT_NAMES`, `QUEUE_FINANCE_EVENTS`, `createFinanceEventsQueue` |
+| `@softistx/shared-events/entities` | `ENTITIES_EVENT_NAMES`, patient and customer queues |
 
 The root re-exports every domain. Import from a subpath when you want one
 domain and not the others.
@@ -38,11 +45,11 @@ domain and not the others.
 Every payload is `EventPayload<T>`: `{ data: T, user?: EventActor | null }`.
 `EventActor` is `{ name?, sub?, username? }` — deliberately not `Principal`.
 A job queue has no business knowing the shape of an authenticated caller, and
-importing it made this package and `@nxgt/shared` depend on each other.
+importing it made this package and `@softistx/shared` depend on each other.
 
 ```ts
-import { SALES_EVENT_NAMES, createSalesEventsQueue } from '@nxgt/shared-events/sales';
-import { createWorker, createQueue, createQueueEvents } from '@nxgt/shared-events/core';
+import { SALES_EVENT_NAMES, createSalesEventsQueue } from '@softistx/shared-events/sales';
+import { createWorker, createQueue, createQueueEvents } from '@softistx/shared-events/core';
 
 const queue = createSalesEventsQueue(redisUrl);
 await queue.add(SALES_EVENT_NAMES.ORDER_CONFIRMED, { data: { order, items }, user });

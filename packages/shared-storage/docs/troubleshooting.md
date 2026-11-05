@@ -1,4 +1,4 @@
-# Troubleshooting `@nxgt/shared-storage`
+# Troubleshooting `@softistx/shared-storage`
 
 Each entry is headed by the message you see, then says when it happens, why,
 and the fix. A `StorageService` failure is a `CustomException`: its `message`
@@ -25,7 +25,7 @@ If the key itself is shown to users, merge the package's translations, or the
 key is rendered as is:
 
 ```ts
-import { resources } from '@nxgt/shared-storage';
+import { resources } from '@softistx/shared-storage';
 // spread resources.en / resources.fr into your translator
 ```
 
@@ -90,7 +90,7 @@ To test for presence without a 404, call `exists`.
 ### A 404 for a key with a space, a `%` or an accent (before 1.2.1)
 
 **When.** `storage.fetch('with a space.txt')` answers a non-ok 404 `Response`
-although `exists` returns true. Only on `@nxgt/shared-storage` older than
+although `exists` returns true. Only on `@softistx/shared-storage` older than
 1.2.1.
 **Why.** Bun's `s3://` fetch missed such keys, encoded or not.
 **Fix.** upgrade to 1.2.1 or later; `fetch` now uses a presigned URL and any
@@ -143,8 +143,8 @@ connected.
 **Fix.**
 
 ```ts
-import { connect } from '@nxgt/shared-mongo';
-import { GridFSService } from '@nxgt/shared-storage';
+import { connect } from '@softistx/shared-mongo';
+import { GridFSService } from '@softistx/shared-storage';
 
 await connect(process.env.MONGO_URI!);
 const files = new GridFSService();
@@ -155,7 +155,7 @@ GridFS also answers 404 with the keys `files.errors.file-not-found` and
 and 400 with `errors.could-not-use-first-and-last-together` (`first` and
 `last` passed together to `paginate`). This package's `resources` translate
 all three in English and French since 1.2.2 (the pagination one through the
-shared `@nxgt/i18n` resources it includes); before, the two `files.errors.*`
+shared `@softistx/i18n` resources it includes); before, the two `files.errors.*`
 keys showed as is unless your translator defined them.
 
 ## A slow start, or a rejection at boot
@@ -166,7 +166,7 @@ failure.
 **Fix.** build it lazily, from a module-level constant:
 
 ```ts
-import { createLazyStorage } from '@nxgt/shared-storage';
+import { createLazyStorage } from '@softistx/shared-storage';
 
 const getStorage = createLazyStorage(process.env.S3_BUCKET!);
 ```

@@ -1,5 +1,5 @@
-import { delay } from '@nxgt/shared/helpers';
-import { createLogger } from '@nxgt/shared-logging';
+import { delay } from '@softistx/shared/helpers';
+import { createLogger } from '@softistx/shared-logging';
 import { Mutex } from 'async-mutex';
 import { diff } from 'just-diff';
 import { omit } from 'lodash';

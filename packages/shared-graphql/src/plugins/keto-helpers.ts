@@ -1,6 +1,6 @@
 import type { Permission } from '@nxgt/ory-sdk';
-import type { TokenPrincipal } from '@nxgt/shared';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import type { TokenPrincipal } from '@softistx/shared';
+import { ErrorCode } from '@softistx/shared-exceptions';
 import type { GraphQLBaseContext } from '../types';
 import { denial } from '../utils/errors/denial';
 import type { KetoChecksContext } from './keto-checker';

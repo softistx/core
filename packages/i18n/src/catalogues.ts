@@ -22,11 +22,11 @@ type State = {
 /**
  * One state for the process, on `globalThis`, as the language sources are:
  * an app can hold two copies of this package — one a dependency of
- * `@nxgt/shared-hono`, one its own — and a catalogue registered through
+ * `@softistx/shared-hono`, one its own — and a catalogue registered through
  * either must translate through both. A 2.x copy has no such state and sees
  * none of it.
  */
-const STATE = Symbol.for('@nxgt/i18n/catalogues@3');
+const STATE = Symbol.for('@softistx/i18n/catalogues@3');
 
 /** No prototype: a language is a key, and `constructor` is a fine name. */
 const byLanguage = (): ByLanguage => Object.create(null);
@@ -109,7 +109,7 @@ export function registerCatalogue(
 		language === '__proto__'
 	) {
 		throw new TypeError(
-			`@nxgt/i18n: registerCatalogue needs a language name, got ${JSON.stringify(language)}`,
+			`@softistx/i18n: registerCatalogue needs a language name, got ${JSON.stringify(language)}`,
 		);
 	}
 	const shared = state();
@@ -132,7 +132,7 @@ export function getFallbackLanguage(): Language {
 export function setFallbackLanguage(language: Language): void {
 	if (!state().languages.includes(language)) {
 		throw new RangeError(
-			`@nxgt/i18n: no catalogue is registered for "${language}"; call registerCatalogue("${language}", …) first`,
+			`@softistx/i18n: no catalogue is registered for "${language}"; call registerCatalogue("${language}", …) first`,
 		);
 	}
 	state().fallback = language;

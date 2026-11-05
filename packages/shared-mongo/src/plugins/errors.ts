@@ -1,4 +1,4 @@
-import { CustomException } from '@nxgt/shared-exceptions';
+import { CustomException } from '@softistx/shared-exceptions';
 import type { Schema } from 'mongoose';
 import { castError } from '../utils/error.utils';
 

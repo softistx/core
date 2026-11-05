@@ -1,4 +1,4 @@
-# Troubleshooting `@nxgt/shared-hono`
+# Troubleshooting `@softistx/shared-hono`
 
 Each entry is headed by the message you see, then says when it happens, why,
 and the fix. Every message here is a `TypeError`. Those under *When the app
@@ -21,7 +21,7 @@ the `app.use('/api/*', currentUser())` of a 3.x app.
 **Fix.** Pass one:
 
 ```ts
-import { currentUser, gatewaySecret } from '@nxgt/shared-hono';
+import { currentUser, gatewaySecret } from '@softistx/shared-hono';
 
 const trustedGateway = gatewaySecret({ secret: process.env.GATEWAY_SECRET! });
 app.use('/api/*', currentUser({ trustedGateway }));
@@ -143,7 +143,7 @@ for the local run, for instance `NODE_ENV=development bun run dev`, or in the
 
 ### `Invalid environment variables`
 
-Thrown when `@nxgt/shared-hono` is first imported, after logging the failing
+Thrown when `@softistx/shared-hono` is first imported, after logging the failing
 issue, when `NODE_ENV` is set to something other than `development`, `test` or
 `production` — `staging`, say. The package validates `NODE_ENV` strictly. Set it
 to one of the three and keep the environment's name in another variable:

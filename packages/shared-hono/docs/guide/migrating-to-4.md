@@ -1,6 +1,6 @@
 # Migrating to 4.0
 
-`@nxgt/shared-hono` 4.0 is a major release for one security fix: **the
+`@softistx/shared-hono` 4.0 is a major release for one security fix: **the
 `X-User-*` headers name the caller only for a request your gateway vouches
 for.** Each section below is one break: what changed, why, and the code
 before and after.
@@ -12,9 +12,9 @@ before and after.
 | 3 | [`principalFromMockHeaders` needs a trusted gateway, and is async](#3-principalfrommockheaders-needs-a-trusted-gateway-and-is-async) | call it |
 | 4 | [`openfetchServiceUser` sends the secret you give it](#4-openfetchserviceuser-sends-the-secret-you-give-it) | forward the caller to a service that uses `currentUser()` |
 
-The proof is the one `@nxgt/shared-graphql` 3.0 uses — `gatewaySecret({
+The proof is the one `@softistx/shared-graphql` 3.0 uses — `gatewaySecret({
 secret })`, an `x-gateway-secret` header compared in constant time — and it
-is the same function: both packages re-export it from `@nxgt/security/gateway`.
+is the same function: both packages re-export it from `@softistx/security/gateway`.
 One secret serves a gateway that fronts REST and GraphQL services alike.
 
 ## 1. `currentUser()` needs a trusted gateway
@@ -36,7 +36,7 @@ gateway; any other request is anonymous, and `secured()` answers it 401.
 **Before**
 
 ```ts
-import { currentUser, secured } from '@nxgt/shared-hono';
+import { currentUser, secured } from '@softistx/shared-hono';
 
 app.use('/api/*', currentUser());
 ```
@@ -44,7 +44,7 @@ app.use('/api/*', currentUser());
 **After**
 
 ```ts
-import { currentUser, gatewaySecret, secured } from '@nxgt/shared-hono';
+import { currentUser, gatewaySecret, secured } from '@softistx/shared-hono';
 
 app.use(
 	'/api/*',
@@ -60,14 +60,14 @@ gateway is, it is one header added beside the `X-User-*` ones it already
 sets:
 
 ```ts
-import { GATEWAY_SECRET_HEADER } from '@nxgt/shared-hono'; // 'x-gateway-secret'
+import { GATEWAY_SECRET_HEADER } from '@softistx/shared-hono'; // 'x-gateway-secret'
 
 upstream.headers.set(GATEWAY_SECRET_HEADER, process.env.GATEWAY_SECRET!);
 ```
 
 - A request without the header, or with a wrong one, keeps the context
   without a caller: no `principal`, no `X-User-*` variables. It is **ignored,
-  not refused** — as in `@nxgt/shared-graphql` 3.0 — so a public route keeps
+  not refused** — as in `@softistx/shared-graphql` 3.0 — so a public route keeps
   answering it and a `secured()` route answers 401. The service logs
   `X-User-* headers ignored: the request does not come from the trusted
   gateway` when it drops one.

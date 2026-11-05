@@ -30,7 +30,7 @@ interface OryGraphqlContext {
  * imports `stx-sdk`, so a server whose rules ask Keto nothing never resolves
  * it.
  *
- * It reads two things `@nxgt/shared-graphql` already puts on the context:
+ * It reads two things `@softistx/shared-graphql` already puts on the context:
  *
  * - `ory.subject`, the caller — from `useOryAuth(ory)`.
  * - `ketoChecks`, the per-request `DataLoader` — from `useKetoChecks(ory)`,

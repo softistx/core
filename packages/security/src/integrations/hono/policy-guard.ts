@@ -1,6 +1,6 @@
-import { USER_HEADERS } from '@nxgt/shared/models';
-import { CustomException } from '@nxgt/shared-exceptions';
-import { logger } from '@nxgt/shared-logging';
+import { USER_HEADERS } from '@softistx/shared/models';
+import { CustomException } from '@softistx/shared-exceptions';
+import { logger } from '@softistx/shared-logging';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { MiddlewareHandler } from 'hono/types';
@@ -31,7 +31,7 @@ export type PermissionsProvider = (ctx: Context) => PolicyPermissions;
 export interface PolicyGuardOptions {
 	/**
 	 * Supplies the caller and the Keto evaluator for rules that carry `keto`.
-	 * Use `ketoPermissions()` from `@nxgt/security/integrations/hono/keto`,
+	 * Use `ketoPermissions()` from `@softistx/security/integrations/hono/keto`,
 	 * mounted after `oryChecks(ory)`. Rules with no `keto` term need nothing,
 	 * and the provider is called only for a request whose matched rule
 	 * reaches a `keto` rung — once, however many rungs it has.
@@ -71,7 +71,7 @@ export interface PolicyGuardOptions {
  * @example
  * ```ts
  * import rawRules from './rules.yaml';
- * import { policyGuard } from '@nxgt/security/integrations/hono';
+ * import { policyGuard } from '@softistx/security/integrations/hono';
  *
  * app.use('/api/*', bearerAuth(), policyGuard(rawRules));
  * ```

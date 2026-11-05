@@ -1,10 +1,10 @@
 # nxgt-core
 
-The shared `@nxgt/*` packages, in one place, published to the **public npm
-registry**.
+The shared `@softistx/*` packages, in one place, published to **GitHub Packages**
+(private, `@softistx` scope; formerly `@nxgt/*` on npmjs).
 
 These packages used to live twice — once in the consumer monorepo's `packages/` and
-once in `nxgt-federation/packages/` — as forks under the same names. A fix made
+once in another application monorepo's `packages/` — as forks under the same names. A fix made
 on one side was re-made by hand on the other, or never made at all. This
 repository is the single copy.
 
@@ -12,21 +12,21 @@ repository is the single copy.
 
 | Package | What it is |
 | --- | --- |
-| `@nxgt/shared-logging` | Winston logger, Hono request logging |
-| `@nxgt/shared-openapi` | Shared OpenAPI 3.2 components and codegen |
-| `@nxgt/dns` | A `DnsProvider` interface and a Cloudflare implementation: find a zone, list, create and update records, no delete |
-| `@nxgt/i18n` | Message catalogues, ICU formatting, `LocaleKey` |
-| `@nxgt/i18n-vue` | Checked ICU catalogues, `t` typed in Vue templates, a reactive locale, a Vite plugin and a Nuxt module |
-| `@nxgt/shared` | Domain types, the two principal shapes, helpers |
-| `@nxgt/shared-exceptions` | `CustomException` and `ErrorCode` |
-| `@nxgt/shared-mongo` | Mongoose, CRUD, migrations, audit, pagination |
-| `@nxgt/shared-storage` | MinIO / S3 and GridFS |
-| `@nxgt/shared-events` | Event payloads and BullMQ queue plumbing |
-| `@nxgt/shared-hono` | Hono app factory, auth, `openapi-fetch`, MCP |
-| `@nxgt/shared-graphql` | Yoga / federation, shared SDL, `@permission`, `@authenticated(type:)` |
-| `@nxgt/security` | Policy engine — REST and GraphQL evaluators |
+| `@softistx/shared-logging` | Winston logger, Hono request logging |
+| `@softistx/shared-openapi` | Shared OpenAPI 3.2 components and codegen |
+| `@softistx/dns` | A `DnsProvider` interface and a Cloudflare implementation: find a zone, list, create and update records, no delete |
+| `@softistx/i18n` | Message catalogues, ICU formatting, `LocaleKey` |
+| `@softistx/i18n-vue` | Checked ICU catalogues, `t` typed in Vue templates, a reactive locale, a Vite plugin and a Nuxt module |
+| `@softistx/shared` | Domain types, the two principal shapes, helpers |
+| `@softistx/shared-exceptions` | `CustomException` and `ErrorCode` |
+| `@softistx/shared-mongo` | Mongoose, CRUD, migrations, audit, pagination |
+| `@softistx/shared-storage` | MinIO / S3 and GridFS |
+| `@softistx/shared-events` | Event payloads and BullMQ queue plumbing |
+| `@softistx/shared-hono` | Hono app factory, auth, `openapi-fetch`, MCP |
+| `@softistx/shared-graphql` | Yoga / federation, shared SDL, `@permission`, `@authenticated(type:)` |
+| `@softistx/security` | Policy engine — REST and GraphQL evaluators |
 
-Each package's `README.md` is its page on npmjs: what it is, which subpaths it
+Each package's `README.md` is its page on GitHub Packages: what it is, which subpaths it
 exports, how to use it, and what will bite a consumer. Read that page, not
 this table, before importing.
 
@@ -45,9 +45,9 @@ shared-hono         shared-mongo, security, shared, shared-exceptions, i18n, sha
 shared-graphql      shared-mongo, security, shared, shared-exceptions, i18n, shared-logging
 ```
 
-Each row is a package's direct `@nxgt/*` dependencies, and names only rows
+Each row is a package's direct `@softistx/*` dependencies, and names only rows
 above it. The manifests are the source of truth:
-`grep -n '"@nxgt/' packages/*/package.json`.
+`grep -n '"@softistx/' packages/*/package.json`.
 
 `shared-graphql` sits with the application layer.
 `@nxgt/openapi-codegen` and `@nxgt/datasource-rest` moved to
@@ -61,12 +61,10 @@ A consumer needs nothing at all — no `.npmrc`, no token, no registry
 configuration:
 
 ```bash
-bun add @nxgt/shared-mongo
+bun add @softistx/shared-mongo
 ```
 
-That is deliberate. GitHub Packages demands a token even for public packages,
-which would mean a secret threaded through every CI job and every Docker build
-in both monorepos. Publishing here needs a token; reading never does.
+Reading needs a token with `read:packages` (`bunfig.toml` reads `$GITHUB_TOKEN`); publishing uses the release job's token.
 
 `stx-sdk`, `@nxgt/material` and `@nxgt/map` live in their own repositories and
 are also public on npmjs. They are not packages of this repo. `@nxgt/material`
@@ -94,7 +92,7 @@ bun changeset        # describe the change, pick the bump
 ```
 
 Merging to `develop` opens a "Version Packages" pull request; merging *that*
-publishes to npmjs.
+publishes to GitHub Packages.
 
 ## License
 

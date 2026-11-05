@@ -164,7 +164,7 @@ function lazyContext(options: {
 
 describe('setupLazyNuxtI18n', () => {
 	test('has a payload key of its own', () => {
-		expect(CATALOGUE_STATE_KEY).toBe('@nxgt/i18n-vue:catalogue');
+		expect(CATALOGUE_STATE_KEY).toBe('@softistx/i18n-vue:catalogue');
 	});
 
 	test('on the server, prefers the cookie, awaits the loader, renders in it and writes the catalogue state', async () => {

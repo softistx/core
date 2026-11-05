@@ -66,7 +66,7 @@ process.exit(failed);
  * The `browser` condition never reaches Node; false if a browser subpath does.
  *
  * A subpath's `exports` map can declare a `browser` entry meant for a
- * bundler's client build (Vite, Nuxt) — today only `@nxgt/i18n`. Importing
+ * bundler's client build (Vite, Nuxt) — today only `@softistx/i18n`. Importing
  * it proved it loads under Bun's own resolution, which is `import`, never
  * `browser`. That leaves the one entry a consumer's bundler actually picks
  * unverified, and the failure mode is exactly the shape this package was

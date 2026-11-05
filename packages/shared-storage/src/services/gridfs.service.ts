@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
-import type { CursorPaginationParams } from '@nxgt/shared/helpers';
-import { CustomException } from '@nxgt/shared-exceptions';
-import { type mongo, mongoose } from '@nxgt/shared-mongo';
+import type { CursorPaginationParams } from '@softistx/shared/helpers';
+import { CustomException } from '@softistx/shared-exceptions';
+import { type mongo, mongoose } from '@softistx/shared-mongo';
 import { ObjectId } from 'bson';
 import { pick } from 'lodash';
 

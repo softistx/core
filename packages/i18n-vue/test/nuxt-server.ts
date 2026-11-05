@@ -1,6 +1,6 @@
 /**
  * Builds a Nuxt fixture with `nuxt build`, as a consumer does — it installs
- * `@nxgt/i18n-vue/nuxt` from `dist/`, so `bun run build` first — and starts
+ * `@softistx/i18n-vue/nuxt` from `dist/`, so `bun run build` first — and starts
  * the server it outputs on a free port. Shared by the specs of the module.
  */
 

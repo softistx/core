@@ -1,9 +1,9 @@
 /**
  * The dotted-path keys of a nested object: `Path<{ a: { b: string } }>` is
- * `'a.b'`. A copy of `@nxgt/i18n`'s own `Path`, inlined rather than imported:
- * it is the only thing this package ever took from `@nxgt/i18n`, and a
+ * `'a.b'`. A copy of `@softistx/i18n`'s own `Path`, inlined rather than imported:
+ * it is the only thing this package ever took from `@softistx/i18n`, and a
  * required peer over one pure-type utility forced every consumer — including
- * `@nxgt/mail-i18n` — to install `@nxgt/i18n` and its `hono` dependency for
+ * `@softistx/mail-i18n` — to install `@softistx/i18n` and its `hono` dependency for
  * nothing their code ever runs.
  */
 type PathImpl<T, K extends keyof T> = K extends string
@@ -17,7 +17,7 @@ type Path<T> = PathImpl<T, keyof T>;
 /** The values a message's arguments take: `{ name: 'Ada', count: 3 }`. */
 export type MessageArgs = Readonly<Record<string, string | number | Date>>;
 
-/** A locale, or a function that answers it at each call — as in `@nxgt/i18n`. */
+/** A locale, or a function that answers it at each call — as in `@softistx/i18n`. */
 export type LanguageProvider = string | (() => string);
 
 /**
@@ -27,7 +27,7 @@ export type LanguageProvider = string | (() => string);
  * key and flags an unknown one. With no key registered, `t` takes any string.
  *
  * ```ts
- * declare module '@nxgt/i18n-vue' {
+ * declare module '@softistx/i18n-vue' {
  *   interface I18nMessages {
  *     'home.greeting': { name: string | number };
  *   }
@@ -58,7 +58,7 @@ export type Locale = [keyof I18nLocales] extends [never]
 
 /**
  * The dotted keys of a catalogue written in TypeScript or imported from JSON,
- * with `@nxgt/i18n`'s `Path`: `CatalogueKey<typeof en>` is
+ * with `@softistx/i18n`'s `Path`: `CatalogueKey<typeof en>` is
  * `'home.title' | 'home.greeting'`. For `createTranslator<CatalogueKey<…>>`
  * when no types are generated.
  */

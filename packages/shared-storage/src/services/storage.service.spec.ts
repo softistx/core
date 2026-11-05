@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { delay } from '@nxgt/shared';
-import { CustomException } from '@nxgt/shared-exceptions';
+import { delay } from '@softistx/shared';
+import { CustomException } from '@softistx/shared-exceptions';
 import { translate } from '../i18n';
 import { hasS3 } from '../test/has-s3';
 import { MinioService } from './minio.service';

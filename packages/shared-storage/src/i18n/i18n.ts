@@ -1,4 +1,4 @@
-import { createTranslator } from '@nxgt/i18n';
+import { createTranslator } from '@softistx/i18n';
 import { resources } from './resources';
 import type { StorageLocaleKey } from './types';
 

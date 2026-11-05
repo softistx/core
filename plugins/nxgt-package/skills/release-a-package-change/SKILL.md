@@ -117,7 +117,7 @@ Shape — a one-line summary, then the defect, then the fix:
 
 ```markdown
 ---
-'@nxgt/shared-mongo': minor
+'@softistx/shared-mongo': minor
 ---
 
 Let a service say which principal shape it is given.
@@ -165,7 +165,7 @@ the change is:
 
 | Change | Also update |
 | --- | --- |
-| any new or changed public API | the package's **`README.md`** — it is the package's page on npmjs, read by people who will never see this repository |
+| any new or changed public API | the package's **`README.md`** — it is the package's page on GitHub Packages, read by people who will never see this repository |
 | a trap that cost you more than an hour | **`AGENTS.md`**, in the same PR, in the section that owns it |
 | something that changes how a *consumer* works | the consuming repo's `AGENTS.md`, in the consumer PR |
 | a rule a future package must follow | the relevant **skill**, not just `AGENTS.md` — a skill is what gets loaded before the work, `AGENTS.md` is what gets read after the surprise |
@@ -186,9 +186,9 @@ shipped past a green build:
 
 | package | threw at import | cause |
 | --- | --- | --- |
-| `@nxgt/shared-mongo` | `mongoose2 is not defined` | `export *` of an external package below the entry point |
-| `@nxgt/shared-hono/mcp` | `hono is not defined` | same |
-| `@nxgt/shared-openapi` | `ts.factory` undefined | wrong TypeScript major resolved by a peer conflict |
+| `@softistx/shared-mongo` | `mongoose2 is not defined` | `export *` of an external package below the entry point |
+| `@softistx/shared-hono/mcp` | `hono is not defined` | same |
+| `@softistx/shared-openapi` | `ts.factory` undefined | wrong TypeScript major resolved by a peer conflict |
 
 `bun run verify:artifacts` packs the thirteen, installs them the way a consumer
 does, imports **every subpath each package declares**, and refuses a manifest
@@ -227,8 +227,8 @@ All of them are in `AGENTS.md` with the detail; the short forms:
   refuses an exact sibling pin.
 - **Assets are not in `dist`.** `bun build` bundles code and nothing else, so a
   `.graphqls`, a YAML file or a font must live in its own top-level directory
-  and be named in `files` — `@nxgt/shared-graphql`'s `graphql/` and
-  `@nxgt/shared-openapi`'s `openapi/`. A path exported for consumers to glob
+  and be named in `files` — `@softistx/shared-graphql`'s `graphql/` and
+  `@softistx/shared-openapi`'s `openapi/`. A path exported for consumers to glob
   must resolve against the **package root**: the bundle is `dist/index.js` and
   the source is `src/<dir>/<file>.ts`, so no fixed relative depth serves both
   layouts.
@@ -236,19 +236,13 @@ All of them are in `AGENTS.md` with the detail; the short forms:
   A range changed in one package alone fails CI's "Newest peers" job; see
   AGENTS.md's "`typescript` is a peer, 6 or 7, widened together".
 - **Registry config lives in `bunfig.toml`, never a `.npmrc`.** A committed
-  `.npmrc` expands `${NPM_TOKEN}` to an empty string wherever the variable is
-  unset, sends it as an `Authorization` header, and gets a 401 — defeating
-  `npm login` inside the repo only. `bunfig` omits the credential instead, and
-  public installs keep working.
-- **Publishing needs a *granular* access token, scoped to `@nxgt`,** and no
-  read-only endpoint will tell you which kind you hold — a granular token
-  answers `/-/whoami` with the username just like a classic one. The only test
-  for "can this token publish" is a publish; `scripts/publish.ts` skips what is
-  already released, so re-running it is free. `403 … two-factor authentication`
-  means the token is classic; `404 … does not exist in this registry` means it
-  is granular but covers no packages — on a first release you must select the
-  **scope**, since no package exists to select. And check `~/.npmrc` and
-  `$NPM_TOKEN` agree, by hash, before blaming permissions.
+  `.npmrc` expands `${GITHUB_TOKEN}` to an empty string wherever the variable is
+  unset, sends it as an `Authorization` header, and gets a 401. The `@softistx`
+  scope entry in `bunfig.toml` reads `$GITHUB_TOKEN` instead.
+- **Publishing needs `packages: write`.** In CI that is the release job's own
+  `GITHUB_TOKEN`; the install uses `PACKAGES_TOKEN` (`read:packages`).
+  `scripts/publish.ts` skips what is already released and fails on a 401 or 403
+  rather than treating it as "not published", so re-running it is free.
 - **Deliberate duplication** — `paginate`/`paginateOffset`,
   `Principal`/`TokenPrincipal`, the two filter DSLs,
   `objectIdFromString`/`toObjectId`. Do not converge them as a side effect of
@@ -266,7 +260,7 @@ This extends to the release itself. `changeset version` stays — it only writes
 versions and changelogs — but `changeset publish` shells out to npm, so
 `scripts/publish.ts` replaces it: dependency order, skip anything already on the
 registry, `bun publish` for the rest. `npm` is not used at all; the credential
-comes from `$NPM_TOKEN` through `bunfig.toml`.
+comes from `$GITHUB_TOKEN` through `bunfig.toml`.
 
 ## Trying a change without releasing
 
@@ -276,8 +270,8 @@ the moment it isn't, and that moment is usually someone else's CI.
 
 ## What the consumer side looks like
 
-Both monorepos consume `@nxgt/*` from the public npm registry with **no token
-and no `.npmrc`**. So a consumer PR is only ever a version bump plus whatever
-code the new version requires. If you find yourself adding registry
-configuration to a consumer, something is wrong — read the "Why npmjs and not
-GitHub Packages" section of `AGENTS.md` before going further.
+Both monorepos consume `@softistx/*` from GitHub Packages (private): the
+`@softistx` scope in `bunfig.toml` and a token with `read:packages` in every
+install. A consumer PR is a version bump plus whatever code the new version
+requires. Read the "Why GitHub Packages and not npmjs" section of `AGENTS.md`
+before going further.

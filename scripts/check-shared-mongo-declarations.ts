@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Type-checks `@nxgt/shared-mongo` with `--skipLibCheck false`, and fails only
+ * Type-checks `@softistx/shared-mongo` with `--skipLibCheck false`, and fails only
  * on what is shared-mongo's own.
  *
  * Every other check here runs with `skipLibCheck: true`, which also skips the

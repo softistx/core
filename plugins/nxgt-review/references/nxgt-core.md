@@ -1,7 +1,7 @@
 # `code-reviewer` in nxgt-core
 
 nxgt-core is the Bun workspace behind the shared `@nxgt/*` packages that
-the two consumer repositories install from npmjs, and it is the
+the two consumer repositories install from GitHub Packages (private), and it is the
 marketplace for the nxgt plugins under `plugins/`. It is upstream of every
 other repository: a defect here reaches consumers only after a release, and
 the build proves almost nothing about the artifact they install, because
@@ -42,7 +42,7 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   `packages/*/package.json` with the diagram in `AGENTS.md`. A lower layer
   depending on a higher one, or "just re-exporting" something to avoid it,
   is a finding.
-  `grep -n '"@nxgt/' packages/*/package.json`
+  `grep -n '"@softistx/' packages/*/package.json`
 - **`export * from '<external package>'` only in an entry point.** Every hit
   must be a file in that package's `nxgt.entrypoints`; anywhere else the
   built file throws at import while the build exits 0.
@@ -68,7 +68,7 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   fails on it). TypeScript 7 ships no compiler API, so a shipped file that
   touches `ts.*` at module scope, or types it as `typeof
   import('typescript')`, is a finding: load it when the code that needs it
-  runs, as `@nxgt/shared-openapi`'s `compiler-api.ts` does. The root
+  runs, as `@softistx/shared-openapi`'s `compiler-api.ts` does. The root
   `devDependencies` and `overrides` stay `~6.0.3` until `vue-tsc` runs on 7.
 - **An asset ships only from its own directory named in `files`.** A
   `.graphqls`, YAML or font read at runtime from `src/` is absent from the
@@ -78,18 +78,18 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   shared OpenAPI or GraphQL schema with no code consuming it in the same
   change is a finding — `sort` on `SearchRequest` was documented and
   discarded by twenty-three endpoints.
-- **Every package is MIT, public, and ships its own `LICENSE`.** No
-  `private: true`, ever. A new package copies the root `LICENSE` and names it
+- **Every package is MIT, published restricted on GitHub Packages, and ships its own `LICENSE`.** No
+  `private: true`, ever (restricted is the `publishConfig`, not the manifest flag). A new package copies the root `LICENSE` and names it
   in `files`.
-- **Mongoose comes from `@nxgt/shared-mongo`** in every package above it.
+- **Mongoose comes from `@softistx/shared-mongo`** in every package above it.
   Inside `shared-mongo` itself, mongoose's types come from `'mongoose'`
   directly, so the star re-export stays at the entry point; `shared` declares
   `mongoose` directly and is the one other exception.
 - **No `.npmrc`, ever.** Registry configuration lives in `bunfig.toml`.
 - **A caller is never read from what the client writes alone.** Since
-  `@nxgt/shared-graphql` 3.0, `useAuth()` and `extractJwtPlugin()` read the
+  `@softistx/shared-graphql` 3.0, `useAuth()` and `extractJwtPlugin()` read the
   request's `extensions` only when a `trustedGateway` vouches for it; since
-  `@nxgt/shared-hono` 4.0, `currentUser()` takes the same `trustedGateway`,
+  `@softistx/shared-hono` 4.0, `currentUser()` takes the same `trustedGateway`,
   as does `principalFromMockHeaders`. Those four throw without one — the
   plugins and `currentUser()` at construction, `principalFromMockHeaders`
   on the call. `oryAuth(ory)` needs none and is the normal call: without a
@@ -99,7 +99,7 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   the `X-User-*` headers, a `trustedGateway` that always answers `true`, a
   secret compared other than in constant time, or an export of
   `principalFromUserHeaders` is a finding.
-- **One definition of the proof, in `@nxgt/security/gateway`.**
+- **One definition of the proof, in `@softistx/security/gateway`.**
   `gatewaySecret`, `GATEWAY_SECRET_HEADER`, `requireGatewayTrust`,
   `assertGatewaySecret` and the `GatewayTrust` types live there; both
   packages re-export `gatewaySecret`, `GATEWAY_SECRET_HEADER` and the types.
@@ -233,12 +233,12 @@ From the table in `AGENTS.md`:
 ## Layering and packaging
 
 - Layers: the table in `AGENTS.md`. The manifests are the source of truth;
-  check `grep -n '"@nxgt/' packages/*/package.json` before reporting a
+  check `grep -n '"@softistx/' packages/*/package.json` before reporting a
   layering finding, and report the table if it has drifted from them.
 - Changesets, independent versions. `develop` opens the "Version packages"
   PR; merging it publishes through `scripts/publish.ts` and `bun publish`,
   never `changeset publish` or `npm publish`.
 - A fix here is a release before it is a consumer PR. A consumer PR opened
-  before the version answers on `registry.npmjs.org` is not reviewable.
+  before the version answers on `npm.pkg.github.com` is not reviewable.
 - `CHANGELOG.md` is generated; a hand edit is a finding, except a line rewritten to remove a private name (an application, or an internal name for the set of applications).
 - Commit messages: "Commits" in the owner's global `~/.claude/CLAUDE.md`, which this repository's `AGENTS.md` cites among the shared rules; no copy here.

@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@nxgt/shared-graphql` does now, what is planned, and what it will not do.
+What `@softistx/shared-graphql` does now, what is planned, and what it will not do.
 
 ## Now
 
@@ -32,7 +32,7 @@ Nothing planned that changes what a consumer gets. See Later.
 ### 3.3
 
 - **Accepts TypeScript 7 as well as 6**: the `typescript` peer is now
-  `^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+  `^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
   installs with either. The built JavaScript and declarations are checked
   under both; nothing changes under TypeScript 6.
 

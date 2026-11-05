@@ -1,5 +1,5 @@
-import type { ListStringPatch } from '@nxgt/shared/models';
-import { CustomException } from '@nxgt/shared-exceptions';
+import type { ListStringPatch } from '@softistx/shared/models';
+import { CustomException } from '@softistx/shared-exceptions';
 import type { Model, QueryFilter, UpdateQuery } from 'mongoose';
 import mongoose from 'mongoose';
 import type { Populated } from '../models';

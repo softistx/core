@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { USER_HEADERS } from '@nxgt/shared/models';
-import { CustomException } from '@nxgt/shared-exceptions';
+import { USER_HEADERS } from '@softistx/shared/models';
+import { CustomException } from '@softistx/shared-exceptions';
 import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
@@ -16,7 +16,7 @@ import { type PolicyGuardOptions, policyGuard } from './policy-guard';
  *   `USER_HEADERS.CLAIMS` context variable, which is what `bearerAuth` /
  *   `currentUser` / `oryAuth` do with a verified token;
  * - an error handler that answers a `CustomException` with its `code`, which
- *   is what `@nxgt/shared-hono`'s handler does.
+ *   is what `@softistx/shared-hono`'s handler does.
  */
 function appWith(rules: unknown, options?: PolicyGuardOptions) {
 	const app = new Hono();

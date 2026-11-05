@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/security",
+	"name": "@softistx/security",
 	"version": "4.3.1",
 	"license": "MIT",
 	"type": "module",
@@ -61,8 +61,8 @@
 		"directory": "packages/security"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -84,9 +84,9 @@
 	},
 	"dependencies": {
 		"@graphql-tools/utils": "^12.0.0",
-		"@nxgt/shared": "workspace:^",
-		"@nxgt/shared-exceptions": "workspace:^",
-		"@nxgt/shared-logging": "workspace:^",
+		"@softistx/shared": "workspace:^",
+		"@softistx/shared-exceptions": "workspace:^",
+		"@softistx/shared-logging": "workspace:^",
 		"graphql": "^17.0.2",
 		"hono": "^4.13.4",
 		"path-to-regexp": "^8.4.2",

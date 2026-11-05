@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { type Ory, OryUnavailable, type Permission } from '@nxgt/ory-sdk';
-import type { TokenPrincipal } from '@nxgt/shared';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import type { TokenPrincipal } from '@softistx/shared';
+import { ErrorCode } from '@softistx/shared-exceptions';
 import { GraphQLError } from 'graphql';
 import { createKetoChecks } from './keto-checker';
 import { can, requireUser } from './keto-helpers';

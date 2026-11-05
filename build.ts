@@ -10,7 +10,7 @@
  *   - JavaScript, from `Bun.build` with `packages: 'external'`. A library must
  *     not bundle its dependencies: mongoose in particular is a singleton whose
  *     model registry breaks the moment two copies exist in one process, and
- *     `@nxgt/shared-mongo` re-exports it (see AGENTS.md).
+ *     `@softistx/shared-mongo` re-exports it (see AGENTS.md).
  *   - Declarations, from `tsc --emitDeclarationOnly` against
  *     `tsconfig.build.json`, which excludes the `*.spec.ts` files that
  *     `tsconfig.json` still typechecks.

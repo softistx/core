@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/shared",
+	"name": "@softistx/shared",
 	"version": "1.1.2",
 	"license": "MIT",
 	"type": "module",
@@ -45,8 +45,8 @@
 		"directory": "packages/shared"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -64,8 +64,8 @@
 	},
 	"dependencies": {
 		"@hono/zod-validator": "^0.9.0",
-		"@nxgt/shared-events": "workspace:^",
-		"@nxgt/shared-logging": "workspace:^",
+		"@softistx/shared-events": "workspace:^",
+		"@softistx/shared-logging": "workspace:^",
 		"@types/nodemailer": "^8.0.1",
 		"bullmq": "^6.1.1",
 		"camelcase-keys": "^10.0.2",

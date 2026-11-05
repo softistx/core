@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/env",
+	"name": "@softistx/env",
 	"version": "0.2.0",
 	"license": "MIT",
 	"type": "module",
@@ -29,8 +29,8 @@
 		"directory": "packages/env"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",

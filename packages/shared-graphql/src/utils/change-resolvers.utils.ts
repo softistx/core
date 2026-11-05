@@ -3,7 +3,7 @@ import {
 	type Audit,
 	type AuditService,
 	CommitType,
-} from '@nxgt/shared-mongo';
+} from '@softistx/shared-mongo';
 import { withFilter } from 'graphql-subscriptions';
 
 /**

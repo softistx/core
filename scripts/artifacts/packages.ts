@@ -26,7 +26,7 @@ export function subpathsOf(
 
 /**
  * The subset of a package's subpaths whose `exports` condition map declares a
- * `browser` entry — today only `@nxgt/i18n`. A bundler (Vite, Nuxt's client
+ * `browser` entry — today only `@softistx/i18n`. A bundler (Vite, Nuxt's client
  * build) resolves that entry instead of `import`/`default`, so it is the one
  * that must never reach a Node built-in or `hono/context-storage`: both drag
  * `node:async_hooks` into a client bundle that never runs inside a Hono

@@ -1,4 +1,4 @@
-import type { LocaleKey } from '@nxgt/i18n';
+import type { LocaleKey } from '@softistx/i18n';
 import { ErrorCode } from './error-code';
 import type { StatusCode } from './status';
 

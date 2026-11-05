@@ -1,4 +1,4 @@
-# @nxgt/shared-exceptions
+# @softistx/shared-exceptions
 
 `CustomException` — the error class everything either monorepo throws is built
 on — the `ErrorCode` enum, and `zErrorHandling` for Hono's Zod validator.
@@ -6,11 +6,18 @@ on — the `ErrorCode` enum, and `zErrorHandling` for Hono's Zod validator.
 ## Install
 
 ```bash
-bun add @nxgt/shared-exceptions
+bun add @softistx/shared-exceptions
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either.
 
 ## `code` and `errorCode` are not the same field
@@ -18,7 +25,7 @@ installs with either.
 The two repositories had forked this class and neither behaviour was covered by
 a test, so both were kept:
 
-- **`code` is the HTTP status** (a number). `@nxgt/shared-hono`'s error handler
+- **`code` is the HTTP status** (a number). `@softistx/shared-hono`'s error handler
   does `c.status(err.code)` straight off it, and `c.status` rejects anything
   else.
 - **`errorCode` is the symbolic `ErrorCode`** (`ErrorCode.NotFound`,
@@ -57,13 +64,13 @@ predates this package. `ServiceUnavailable` is
 deliberately distinct from `Forbidden` and `NotFound`: an outage must never
 read as a denial.
 
-Messages are `LocaleKey`s from `@nxgt/i18n`, not sentences.
+Messages are `LocaleKey`s from `@softistx/i18n`, not sentences.
 
 ## Zod
 
 ```ts
 import { zValidator } from '@hono/zod-validator';
-import { zErrorHandling } from '@nxgt/shared-exceptions';
+import { zErrorHandling } from '@softistx/shared-exceptions';
 
 app.post('/', zValidator('json', Schema, zErrorHandling), handler);
 ```

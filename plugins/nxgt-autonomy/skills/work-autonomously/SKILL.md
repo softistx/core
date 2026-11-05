@@ -196,7 +196,7 @@ looking like progress.
   is an answer. Record it in the queue as a blocker and move on.
 - **Never invent a secret's value.** A missing credential is a blocker on the
   owner, not a placeholder to generate — unless the tool for generating it says
-  otherwise (`@nxgt/env` marks `*_TOKEN` manual for exactly this reason).
+  otherwise (`@softistx/env` marks `*_TOKEN` manual for exactly this reason).
 
 ## 4. Owner decisions are interactive questions
 

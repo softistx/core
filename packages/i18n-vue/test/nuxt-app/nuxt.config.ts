@@ -2,7 +2,7 @@
 // on the server it outputs: the module as a consumer installs it, from dist/.
 export default defineNuxtConfig({
 	compatibilityDate: '2025-07-15',
-	modules: ['@nxgt/i18n-vue/nuxt'],
+	modules: ['@softistx/i18n-vue/nuxt'],
 	nxgtI18n: { locales: ['en', 'fr'] },
 	telemetry: false,
 	devtools: { enabled: false },

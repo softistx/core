@@ -5,7 +5,7 @@ import type { PermissionTerm } from '@nxgt/ory-sdk';
  *
  * `parent` and `source` are one root under two names: `source` is what
  * graphql-js calls a resolver's first argument, `parent` is what the rest of
- * the ecosystem — and `@nxgt/janus-graphql` — calls it. Both are accepted so a
+ * the ecosystem — and `@softistx/janus-graphql` — calls it. Both are accepted so a
  * schema moving between the two packages keeps its paths.
  */
 const PATH = /^(args|parent|source)(\.[A-Za-z0-9_]+)+$/;

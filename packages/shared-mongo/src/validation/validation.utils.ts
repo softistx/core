@@ -1,5 +1,5 @@
-import { type LocaleKey, translate } from '@nxgt/i18n';
-import { cast } from '@nxgt/shared/helpers';
+import { type LocaleKey, translate } from '@softistx/i18n';
+import { cast } from '@softistx/shared/helpers';
 import { isArray, isNil } from 'lodash';
 import type { MessageType, ValidatorOptions } from './validation.types';
 

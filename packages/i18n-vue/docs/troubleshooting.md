@@ -1,4 +1,4 @@
-# Troubleshooting `@nxgt/i18n-vue`
+# Troubleshooting `@softistx/i18n-vue`
 
 Each entry is headed by the message you see. Search this page for the words
 of your message; the parts in `<angle brackets>` are what varies. The last
@@ -86,7 +86,7 @@ as `home.greeting`.
 - [`i18n: <locale>: <key> is not a key of <fallback>, the fallback locale`](#i18n-locale-key-is-not-a-key-of-fallback-the-fallback-locale)
 - [`i18n: <locale>: <key> uses {<name>}, which <fallback> does not declare`](#i18n-locale-key-uses-name-which-fallback-does-not-declare)
 - [`i18n: <locale>: <key> uses {<name>} as <kind>, and <fallback> declares it as <kind>`](#i18n-locale-key-uses-name-as-kind-and-fallback-declares-it-as-kind)
-- [`i18n: <path> was not written by @nxgt/i18n-vue — point the types at a file of their own`](#i18n-path-was-not-written-by-nxgti18n-vue--point-the-types-at-a-file-of-their-own)
+- [`i18n: <path> was not written by @softistx/i18n-vue — point the types at a file of their own`](#i18n-path-was-not-written-by-nxgti18n-vue--point-the-types-at-a-file-of-their-own)
 
 **At run time**
 - [`t: <key> is not a key of the catalogues`](#t-key-is-not-a-key-of-the-catalogues)
@@ -107,7 +107,7 @@ as `home.greeting`.
 
 **Type checking**
 - [`Package subpath './lib/tsc' is not defined by "exports"`](#package-subpath-libtsc-is-not-defined-by-exports)
-- [`Cannot find module 'virtual:@nxgt/i18n-vue/catalogues' or its corresponding type declarations`](#cannot-find-module-virtualnxgti18n-vuecatalogues-or-its-corresponding-type-declarations)
+- [`Cannot find module 'virtual:@softistx/i18n-vue/catalogues' or its corresponding type declarations`](#cannot-find-module-virtualnxgti18n-vuecatalogues-or-its-corresponding-type-declarations)
 
 **Traps that throw nothing**
 - [`t('…')` takes any string: no completion, no type error](#t-takes-any-string-no-completion-no-type-error)
@@ -451,7 +451,7 @@ leading, trailing or doubled:
 { "home": { "sent-on": "…" } }   // right — kebab-case
 ```
 
-`@nxgt/i18n`'s own catalogues, kebab-case (`errors.not-found`), check clean
+`@softistx/i18n`'s own catalogues, kebab-case (`errors.not-found`), check clean
 here.
 
 ### `i18n: <locale>: <key> must be a message (a string) or an object of messages`
@@ -509,7 +509,7 @@ out, never add one.
 The translation uses an argument as another kind — `{at, number}` where the
 fallback locale has `{at, date}`, say. Use it as the fallback locale does.
 
-### `i18n: <path> was not written by @nxgt/i18n-vue — point the types at a file of their own`
+### `i18n: <path> was not written by @softistx/i18n-vue — point the types at a file of their own`
 
 The Vite plugin's `out` — or, with `lazy: true`, the `<out>.catalogues.d.ts`
 beside it — is a file that exists and was not written by
@@ -696,7 +696,7 @@ with no other key is a catalogue whose one key is `default`.
 `app.use(createI18n(…))`, or `useI18n()` runs outside a component's `setup`
 — a module's top level, a `setTimeout`, a Pinia store created outside the
 app. Call it inside `setup`, or inside `app.runWithContext(() => …)`. Under
-Nuxt, the module installs it: check `@nxgt/i18n-vue/nuxt` is in `modules`.
+Nuxt, the module installs it: check `@softistx/i18n-vue/nuxt` is in `modules`.
 
 ## Type checking
 
@@ -732,7 +732,7 @@ unchecked under 7: an unknown key or a wrong argument in a template is not
 reported there, while the same call in a `.ts` file or a `<script>` is
 checked by `tsc` as before.
 
-### `Cannot find module 'virtual:@nxgt/i18n-vue/catalogues' or its corresponding type declarations`
+### `Cannot find module 'virtual:@softistx/i18n-vue/catalogues' or its corresponding type declarations`
 
 `tsc` or `vue-tsc` does not see the types of the modules
 `i18nTypes({ lazy: true })` serves. They are in their own file beside `out`
@@ -742,7 +742,7 @@ type check), `lazy` is not `true`, or your `tsconfig.json` names `out` alone
 in `files`: add the second file, or include `src/**/*.d.ts`.
 
 The same import failing in Vite itself (`Failed to resolve import
-"virtual:@nxgt/i18n-vue/catalogues"`) means the plugin runs without
+"virtual:@softistx/i18n-vue/catalogues"`) means the plugin runs without
 `lazy: true`, or not at all: add `i18nTypes({ locales, lazy: true })` to
 the config's `plugins`.
 
@@ -757,7 +757,7 @@ The generated file is missing, or not in the program:
   `include` covers it. In CI, build before `vue-tsc`.
 - **Nuxt** — run `nuxt prepare` (the `postinstall` of a Nuxt project), and
   keep the `tsconfig.json` Nuxt generates, which references `.nuxt/`.
-- A file of your own that declares `module '@nxgt/i18n-vue'` with an empty
+- A file of your own that declares `module '@softistx/i18n-vue'` with an empty
   `I18nMessages` does no harm; one with other keys adds them.
 
 ### A server renders in the fallback locale although `setLocale` was called

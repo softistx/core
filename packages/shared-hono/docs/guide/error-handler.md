@@ -4,8 +4,8 @@
 turns whatever a route throws into a JSON body, and logs it.
 
 ```ts
-import { createErrorHandler } from '@nxgt/shared-hono';
-import { translate } from '@nxgt/i18n';
+import { createErrorHandler } from '@softistx/shared-hono';
+import { translate } from '@softistx/i18n';
 
 app.onError(createErrorHandler(translate));
 ```
@@ -89,7 +89,7 @@ meant to see belongs in the `CustomException`'s message key and its
 ## What is logged
 
 With `logToConsole` (the default), every error is logged through
-`@nxgt/shared-logging`'s `logger.error`, between two rules: the error itself,
+`@softistx/shared-logging`'s `logger.error`, between two rules: the error itself,
 then its stack where the table below says so. Whenever the response carries no
 detail (`production`, or an unset `NODE_ENV`) the log is where the detail lives, so it also carries a `CustomException`'s
 `debugMessage`, and the stack whatever the options say.

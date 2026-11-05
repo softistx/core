@@ -1,6 +1,6 @@
-# @nxgt/shared-logging
+# @softistx/shared-logging
 
-The Winston logger every `@nxgt/*` package and every app in the two consumer
+The Winston logger every `@softistx/*` package and every app in the two consumer
 repositories writes through, plus the Hono request-logging middleware.
 
 It has **no internal dependencies** — it sits at the bottom of the layering, so
@@ -9,11 +9,18 @@ anything may log without creating a cycle.
 ## Install
 
 ```bash
-bun add @nxgt/shared-logging
+bun add @softistx/shared-logging
 ```
 
-Public on npmjs; no token needed to install. TypeScript is a peer:
-`^6.0.3 || ^7.0.0`, the same range in every `@nxgt/*` package, so the set
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+TypeScript is a peer:
+`^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either.
 
 ## Usage
@@ -25,7 +32,7 @@ import {
 	getLogger,
 	loggerProvider,
 	type Logger,
-} from '@nxgt/shared-logging';
+} from '@softistx/shared-logging';
 
 const log: Logger = createLogger({ name: 'orders-api', tag: 'orders' });
 log.info('ready');

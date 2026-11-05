@@ -1,4 +1,4 @@
-import { logger } from '@nxgt/shared-logging';
+import { logger } from '@softistx/shared-logging';
 import { redis } from 'bun';
 import type { HydratedDocument, Model, mongo } from 'mongoose';
 import { model, Schema } from 'mongoose';

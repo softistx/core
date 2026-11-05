@@ -1,4 +1,4 @@
-import { REGEX } from '@nxgt/shared/helpers';
+import { REGEX } from '@softistx/shared/helpers';
 import { isNil } from 'lodash';
 import type { ValidateOpts } from 'mongoose';
 import type { ValidatorOptions } from '../validation.types';

@@ -15,7 +15,7 @@ import {
 	loadTypeDefs,
 	useKetoChecks,
 	useOryAuth,
-} from '@nxgt/shared-graphql';
+} from '@softistx/shared-graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
 const ory = createOry({ /* … */ });
@@ -43,7 +43,7 @@ A schema assembled in code, with no `SHARED_SCHEMA_PATH`, takes the
 declaration as a string:
 
 ```ts
-import { PERMISSION_DIRECTIVE_SDL } from '@nxgt/shared-graphql';
+import { PERMISSION_DIRECTIVE_SDL } from '@softistx/shared-graphql';
 
 createSchema({ typeDefs: [PERMISSION_DIRECTIVE_SDL, typeDefs], resolvers });
 ```
@@ -152,7 +152,7 @@ every `@permission` when the schema is built, and throws a `TypeError` naming
 | an empty `name` or `type` | ``… every term needs `namespace`, `permit` and `id` …`` |
 | a namespace outside `namespaces` | `… unknown namespace "Noet" — known: Note, Folder` |
 | a guard on an interface field | `Node.id: @permission on an interface field guards nothing …` |
-| a `@check` of 2.x's shape | `@check on Query.note: @check was removed in @nxgt/shared-graphql 3.0 …` |
+| a `@check` of 2.x's shape | `@check on Query.note: @check was removed in @softistx/shared-graphql 3.0 …` |
 
 `namespaces` is optional. Without it a namespace is taken on trust, and a
 misspelt one answers `false` for ever — Keto does not error on a namespace it
@@ -172,8 +172,8 @@ refused event answers its denial while the stream stays open.
 ## From a resolver
 
 ```ts
-import { can, denial, type OryGraphQLContext, requireUser } from '@nxgt/shared-graphql';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { can, denial, type OryGraphQLContext, requireUser } from '@softistx/shared-graphql';
+import { ErrorCode } from '@softistx/shared-exceptions';
 
 const resolvers = {
 	Mutation: {

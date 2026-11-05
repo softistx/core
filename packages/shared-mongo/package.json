@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/shared-mongo",
+	"name": "@softistx/shared-mongo",
 	"version": "1.2.3",
 	"license": "MIT",
 	"type": "module",
@@ -30,8 +30,8 @@
 		"directory": "packages/shared-mongo"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -45,10 +45,10 @@
 		]
 	},
 	"dependencies": {
-		"@nxgt/i18n": "workspace:^",
-		"@nxgt/shared": "workspace:^",
-		"@nxgt/shared-logging": "workspace:^",
-		"@nxgt/shared-exceptions": "workspace:^",
+		"@softistx/i18n": "workspace:^",
+		"@softistx/shared": "workspace:^",
+		"@softistx/shared-logging": "workspace:^",
+		"@softistx/shared-exceptions": "workspace:^",
 		"async-mutex": "^0.5.0",
 		"i18next": "^26.3.6",
 		"just-diff": "^6.0.2",

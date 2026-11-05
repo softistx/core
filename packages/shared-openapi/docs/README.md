@@ -1,4 +1,4 @@
-# `@nxgt/shared-openapi` docs
+# `@softistx/shared-openapi` docs
 
 The package's [README](../README.md) is the short version, with one example
 per section. These pages are the long one.

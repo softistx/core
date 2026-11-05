@@ -1,4 +1,4 @@
-# @nxgt/shared-graphql
+# @softistx/shared-graphql
 
 The GraphQL layer: Yoga + Hono wiring, the federation subgraph builder, shared
 scalars and directives, dataloaders, subscriptions over Redis, upload handling,
@@ -11,17 +11,24 @@ is gone, and denials are `GraphQLError`s.
 ## Install
 
 ```bash
-bun add @nxgt/shared-graphql
+bun add @softistx/shared-graphql
 ```
 
-Public on npmjs; no token needed to install. Peers:
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+Peers:
 
 | Peer | Range | Why |
 | --- | --- | --- |
 | `graphql` | `^16.9.0 \|\| ^17.0.0` | one copy for your schema and this package's transforms; the suite runs on both majors |
 | `@nxgt/ory-sdk` | `>=0.1.0 <1` | `useOryAuth`, `useKetoChecks`, `can`; a 1.x is admitted once it is tested |
 | `stx-sdk` | `>=1.1.0` | `./security`'s policy types |
-| `typescript` | `^6.0.3 \|\| ^7.0.0` | the same range in every `@nxgt/*` package; the declarations build and check under both |
+| `typescript` | `^6.0.3 \|\| ^7.0.0` | the same range in every `@softistx/*` package; the declarations build and check under both |
 
 The long version of each section below is in [`docs/`](./docs/README.md).
 
@@ -29,8 +36,8 @@ The long version of each section below is in [`docs/`](./docs/README.md).
 
 | Subpath | What is in it |
 | --- | --- |
-| `@nxgt/shared-graphql` | server wiring, scalars, utils, context types, plugins |
-| `@nxgt/shared-graphql/security` | `PolicyEvaluationService` / `evaluateFromRules` — wraps `@nxgt/security/policy` for a Yoga schema |
+| `@softistx/shared-graphql` | server wiring, scalars, utils, context types, plugins |
+| `@softistx/shared-graphql/security` | `PolicyEvaluationService` / `evaluateFromRules` — wraps `@softistx/security/policy` for a Yoga schema |
 
 ## The shared SDL ships in `graphql/`, not in `dist/`
 
@@ -43,7 +50,7 @@ source is `src/utils/schema.utils.ts`, and no single relative path serves both.
 
 ```ts
 import { fileURLToPath } from 'node:url';
-import { loadTypeDefs, SHARED_SCHEMA_PATH } from '@nxgt/shared-graphql';
+import { loadTypeDefs, SHARED_SCHEMA_PATH } from '@softistx/shared-graphql';
 
 const typeDefs = loadTypeDefs(
 	SHARED_SCHEMA_PATH,
@@ -53,7 +60,7 @@ const typeDefs = loadTypeDefs(
 
 ```ts
 // codegen.ts
-import { SCALARS_MAPPING, SHARED_SCHEMA_PATH } from '@nxgt/shared-graphql';
+import { SCALARS_MAPPING, SHARED_SCHEMA_PATH } from '@softistx/shared-graphql';
 
 schema: ['./src/**/*.graphqls', SHARED_SCHEMA_PATH],
 ```
@@ -72,7 +79,7 @@ equal to its file by a spec, and `AUTHENTICATED_DIRECTIVE_SDL`, which has no
 file: it lives in `SHARED_TYPE_DEFS` and in this string only.
 
 ```ts
-import { AUTHENTICATED_DIRECTIVE_SDL, PERMISSION_DIRECTIVE_SDL } from '@nxgt/shared-graphql';
+import { AUTHENTICATED_DIRECTIVE_SDL, PERMISSION_DIRECTIVE_SDL } from '@softistx/shared-graphql';
 
 createSchema({ typeDefs: [AUTHENTICATED_DIRECTIVE_SDL, PERMISSION_DIRECTIVE_SDL, typeDefs], resolvers });
 ```
@@ -183,8 +190,8 @@ once, a failed batch not remembered.
 ### From a resolver: `requireUser` and `can`
 
 ```ts
-import { can, denial, type OryGraphQLContext, requireUser } from '@nxgt/shared-graphql';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { can, denial, type OryGraphQLContext, requireUser } from '@softistx/shared-graphql';
+import { ErrorCode } from '@softistx/shared-exceptions';
 
 async function archive(_: unknown, { id }: { id: string }, ctx: OryGraphQLContext) {
 	const user = requireUser(ctx); // UNAUTHENTICATED (401) when nobody is calling
@@ -306,8 +313,8 @@ SDL.
   Put the directive on the field too when the lookup itself must not run for
   an anonymous caller.
 - **Do not import `graphql-subscriptions` from `graphql-subscriptions`.** Take
-  it from this package, same reason mongoose comes from `@nxgt/shared-mongo`.
-- **`stx-sdk` is required.** Unlike `@nxgt/security`, this package does not
+  it from this package, same reason mongoose comes from `@softistx/shared-mongo`.
+- **`stx-sdk` is required.** Unlike `@softistx/security`, this package does not
   mark it optional.
 
 ## Documentation

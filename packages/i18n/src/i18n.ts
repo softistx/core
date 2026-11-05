@@ -15,14 +15,14 @@ import type {
  * first:
  *
  * 1. a registered source — `registerLanguageSource()`: a server's request
- *    context, which `@nxgt/shared-hono` registers for Hono and
+ *    context, which `@softistx/shared-hono` registers for Hono and
  *    `@alxia/i18n` for alxia;
  * 2. `localStorage`, when that object exists;
  * 3. the fallback language — `'en'`, or what `setFallbackLanguage()` set.
  *
  * Until 2.0 this read Hono's request context itself, through
  * `hono/context-storage`, which tied every consumer — a browser bundle, an
- * alxia server — to Hono. The Hono part lives in `@nxgt/shared-hono` now.
+ * alxia server — to Hono. The Hono part lives in `@softistx/shared-hono` now.
  *
  * `createTranslator` still takes a provider, so a caller that wants one source
  * and not the others passes it.

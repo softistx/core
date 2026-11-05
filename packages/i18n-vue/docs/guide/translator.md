@@ -1,12 +1,12 @@
 # Outside Vue
 
-`@nxgt/i18n-vue/core` holds everything that is not Vue, and imports no
+`@softistx/i18n-vue/core` holds everything that is not Vue, and imports no
 `vue`: a server, a worker, a script or a test uses it alone.
 
 ## `createTranslator(catalogues, getLanguage)`
 
 ```ts
-import { createTranslator } from '@nxgt/i18n-vue/core';
+import { createTranslator } from '@softistx/i18n-vue/core';
 import en from './locales/en.json';
 import fr from './locales/fr.json';
 
@@ -19,12 +19,12 @@ t('home.greeting', { name: 'Ada' }, () => 'fr'); // or a function that answers o
 ```
 
 `getLanguage` is a locale, or a function called at each `t`, as in
-`@nxgt/i18n`. Anything else is a `TypeError`, as are catalogues that are not
+`@softistx/i18n`. Anything else is a `TypeError`, as are catalogues that are not
 an object.
 
-## How it differs from `@nxgt/i18n`'s
+## How it differs from `@softistx/i18n`'s
 
-| | `@nxgt/i18n` | `@nxgt/i18n-vue` |
+| | `@softistx/i18n` | `@softistx/i18n-vue` |
 | --- | --- | --- |
 | A key the language's catalogue does not have | answers the key | **throws** `t: fr: home.titel is not a key` |
 | A language with no catalogue | formats the key | **throws**, without naming the language |
@@ -38,7 +38,7 @@ catalogues or the arguments; `createI18n` does both. To check them without
 Vue:
 
 ```ts
-import { checkArguments, checkCatalogues } from '@nxgt/i18n-vue/core';
+import { checkArguments, checkCatalogues } from '@softistx/i18n-vue/core';
 
 const messages = checkCatalogues({ en, fr }, ['en', 'fr'], 'en');
 const reference = messages.get('en')!;
@@ -53,7 +53,7 @@ and their arguments. Without them, name the keys from the catalogue's own
 type:
 
 ```ts
-import { type CatalogueKey, createTranslator } from '@nxgt/i18n-vue/core';
+import { type CatalogueKey, createTranslator } from '@softistx/i18n-vue/core';
 
 const t = createTranslator<CatalogueKey<typeof en>>({ en, fr }, 'en');
 ```

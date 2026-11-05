@@ -13,7 +13,7 @@ import type { GraphqlEvaluateInput } from './evaluator';
  * A value that is a LIST requires the permit on every element. A path that
  * resolves nothing throws — a term naming no object is a wiring mistake, and
  * answering `false` would dress it up as a policy decision. Same rule, same
- * reason, as `objectIds` in `@nxgt/shared-graphql`.
+ * reason, as `objectIds` in `@softistx/shared-graphql`.
  */
 export function objectsOfGraphqlTerm(
 	term: PermissionTerm,

@@ -1,4 +1,4 @@
-import { CustomException } from '@nxgt/shared-exceptions';
+import { CustomException } from '@softistx/shared-exceptions';
 import { Model, type Schema } from 'mongoose';
 
 export function applySoftDeleteOperations(schema: Schema) {

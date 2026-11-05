@@ -1,14 +1,14 @@
-import type { Language } from '@nxgt/i18n';
 import type { OryPrincipal } from '@nxgt/ory-sdk';
-import type { Principal } from '@nxgt/shared/models';
+import type { Language } from '@softistx/i18n';
+import type { Principal } from '@softistx/shared/models';
 import type { KetoChecker } from '../middlewares/keto-check';
 
 declare module 'hono' {
 	interface ContextVariableMap {
 		/**
 		 * The request's language: what `hono/language`'s `languageDetector()`
-		 * sets, and what `@nxgt/i18n` translates in. Declared by
-		 * `@nxgt/i18n` itself until 2.0.
+		 * sets, and what `@softistx/i18n` translates in. Declared by
+		 * `@softistx/i18n` itself until 2.0.
 		 */
 		language?: Language;
 		principal?: Principal | null;

@@ -1,8 +1,9 @@
 // Every middleware an app is made of, behind exported values whose types are
 // inferred: a declaration build must be able to name each one through
-// `@nxgt/shared-hono` and its peers alone (TS2883 otherwise).
-import { translate } from '@nxgt/i18n';
+// `@softistx/shared-hono` and its peers alone (TS2883 otherwise).
+
 import type { Ory, PermissionRequirement } from '@nxgt/ory-sdk';
+import { translate } from '@softistx/i18n';
 import {
 	acceptQuery,
 	createErrorHandler,
@@ -16,9 +17,9 @@ import {
 	requireAuthenticated,
 	secured,
 	withOryUnavailable,
-} from '@nxgt/shared-hono';
-import { createMcpServerApp, McpServer } from '@nxgt/shared-hono/mcp';
-import createClient from '@nxgt/shared-hono/openapi-fetch';
+} from '@softistx/shared-hono';
+import { createMcpServerApp, McpServer } from '@softistx/shared-hono/mcp';
+import createClient from '@softistx/shared-hono/openapi-fetch';
 import { Hono } from 'hono';
 
 declare const ory: Ory;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { CustomException, ErrorCode } from '@nxgt/shared-exceptions';
+import { CustomException, ErrorCode } from '@softistx/shared-exceptions';
 import { createSchema, createYoga } from 'graphql-yoga';
 import { Hono } from 'hono';
 import { createMaskError } from '../utils/errors/mask-error';

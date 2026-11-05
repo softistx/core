@@ -1,4 +1,4 @@
-# @nxgt/dns
+# @softistx/dns
 
 Manage DNS records at a hosting provider from code. A small `DnsProvider`
 interface and a Cloudflare implementation. A caller can **create** and
@@ -9,14 +9,24 @@ package does not.
 
 | Import | What |
 | --- | --- |
-| `@nxgt/dns` | `cloudflare`, `DnsProviderError`, and the types |
+| `@softistx/dns` | `cloudflare`, `DnsProviderError`, and the types |
+
+## Install
+
+```sh
+bun add @softistx/dns
+```
+
+Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 
 No dependency: it uses the platform `fetch` (Node 20.3+, Bun, Deno). The
 `typescript` peer is only for the shipped types.
-
-```sh
-bun add @nxgt/dns
-```
 
 ## Find a zone
 
@@ -24,7 +34,7 @@ bun add @nxgt/dns
 name you give, so a delegated sub-zone wins over its parent.
 
 ```ts
-import { cloudflare } from '@nxgt/dns';
+import { cloudflare } from '@softistx/dns';
 
 const dns = cloudflare({ token: process.env.CLOUDFLARE_TOKEN! });
 const zone = await dns.findZone('mail.example.co.uk');
@@ -77,7 +87,7 @@ await dns.updateRecord(zone.id, existing.id, { ...existing, content: '203.0.113.
 Every failure is a `DnsProviderError` with a `code`.
 
 ```ts
-import { DnsProviderError } from '@nxgt/dns';
+import { DnsProviderError } from '@softistx/dns';
 
 try {
   await dns.listRecords(zone.id);

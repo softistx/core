@@ -1,4 +1,4 @@
-import { CustomException } from '@nxgt/shared-exceptions';
+import { CustomException } from '@softistx/shared-exceptions';
 import type { Document, HydratedDocument, QueryFilter, Schema } from 'mongoose';
 import type {
 	IConnection,

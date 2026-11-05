@@ -9,7 +9,7 @@ import { RulesSchema } from '../rules.schema';
  * It lives at the package root, and in `files`, so that it **ships**. Every
  * rules file of the applications that use this package opens with a `# yaml-language-server: $schema=`
  * pragma, and a consumer can only point that at a path it actually has:
- * `node_modules/@nxgt/security/schema/rules.schema.json`. When this package
+ * `node_modules/@softistx/security/schema/rules.schema.json`. When this package
  * lived inside the consuming monorepo the pragmas pointed at its source tree;
  * after the extraction to nxgt-core those paths resolved to nothing, and the
  * completion they exist for was silently gone from three production rules

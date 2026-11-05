@@ -98,7 +98,7 @@ export const RulesSchema = z
 		graphql: zGraphqlRules.optional(),
 	})
 	.describe(
-		'Authorization policy document consumed by @nxgt/security/policy — ' +
+		'Authorization policy document consumed by @softistx/security/policy — ' +
 			'defines REST and/or GraphQL access rules and global configuration.',
 	);
 

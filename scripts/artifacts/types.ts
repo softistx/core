@@ -101,7 +101,7 @@ function installedFrom(
  * only a devDependency, passes every other check here, since the workspace
  * installs devDependencies, and gives the consumer TS7016 under
  * `skipLibCheck: false` or a silent `any` under `skipLibCheck: true`
- * (nxgt-core's `@nxgt/shared` and `nodemailer`, softistx/nxgt-core#194).
+ * (nxgt-core's `@softistx/shared` and `nodemailer`, softistx/nxgt-core#194).
  * A package the install does not hold, an optional peer on no registry,
  * cannot be read and is reported as skipped, not failed.
  */

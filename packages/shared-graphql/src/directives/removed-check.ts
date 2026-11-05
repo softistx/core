@@ -22,6 +22,6 @@ export function refuseRemovedCheck(
 	if (!declared?.args.some((arg) => arg.name === 'permissions')) return;
 	if (!getDirective(schema, node, 'check')?.length) return;
 	throw new TypeError(
-		`@check on ${where}: @check was removed in @nxgt/shared-graphql 3.0 — write one @permission(name: "<permit>", type: "<namespace>") per term, and move an OR into the Keto model`,
+		`@check on ${where}: @check was removed in @softistx/shared-graphql 3.0 — write one @permission(name: "<permit>", type: "<namespace>") per term, and move an OR into the Keto model`,
 	);
 }

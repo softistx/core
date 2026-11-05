@@ -103,7 +103,7 @@ export async function importTool<T>(
 	} catch (error) {
 		if (isMissing(error, pkg)) {
 			throw new Error(
-				`${helper} needs \`${pkg}\`, an optional peer of @nxgt/shared-openapi ` +
+				`${helper} needs \`${pkg}\`, an optional peer of @softistx/shared-openapi ` +
 					'that only a consumer generating clients installs. ' +
 					`Install it where the codegen runs: bun add -d ${pkg}`,
 				{ cause: error },

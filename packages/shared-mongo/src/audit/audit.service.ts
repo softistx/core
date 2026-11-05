@@ -1,4 +1,4 @@
-import { castAsync } from '@nxgt/shared/helpers';
+import { castAsync } from '@softistx/shared/helpers';
 import type { QueryFilter } from 'mongoose';
 import type { IConnection, PaginationOptions } from '../models';
 import { type Audit, type AuditDocument, AuditModel } from './audit.model';

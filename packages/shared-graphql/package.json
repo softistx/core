@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/shared-graphql",
+	"name": "@softistx/shared-graphql",
 	"version": "3.3.3",
 	"license": "MIT",
 	"type": "module",
@@ -32,8 +32,8 @@
 		"directory": "packages/shared-graphql"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -53,12 +53,12 @@
 		"@graphql-tools/merge": "^9.2.3",
 		"@graphql-tools/utils": "^12.0.0",
 		"@graphql-yoga/redis-event-target": "^3.0.3",
-		"@nxgt/i18n": "workspace:^",
-		"@nxgt/security": "workspace:^",
-		"@nxgt/shared": "workspace:^",
-		"@nxgt/shared-exceptions": "workspace:^",
-		"@nxgt/shared-logging": "workspace:^",
-		"@nxgt/shared-mongo": "workspace:^",
+		"@softistx/i18n": "workspace:^",
+		"@softistx/security": "workspace:^",
+		"@softistx/shared": "workspace:^",
+		"@softistx/shared-exceptions": "workspace:^",
+		"@softistx/shared-logging": "workspace:^",
+		"@softistx/shared-mongo": "workspace:^",
 		"@types/graphql-upload": "^17.0.0",
 		"dataloader": "^2.2.3",
 		"graphql-scalars": "^1.26.0",

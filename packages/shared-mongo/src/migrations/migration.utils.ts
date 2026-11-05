@@ -1,6 +1,6 @@
 import { readdir, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
-import { createLogger, type Logger } from '@nxgt/shared-logging';
+import { createLogger, type Logger } from '@softistx/shared-logging';
 import type { MigrationDefinition } from './migration.types';
 
 export const logger: Logger = createLogger({ name: 'migrations' });
@@ -76,7 +76,7 @@ export function sortMigrationsDesc(
 // ─── Generator ────────────────────────────────────────────────────────────────
 
 /** The body of a new migration file. */
-const MIGRATION_TEMPLATE = `import type { ClientSession, Connection } from '@nxgt/shared-mongo';
+const MIGRATION_TEMPLATE = `import type { ClientSession, Connection } from '@softistx/shared-mongo';
 
 export async function up(
 	db: Connection,

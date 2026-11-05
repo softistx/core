@@ -1,4 +1,4 @@
-# `@nxgt/env` docs
+# `@softistx/env` docs
 
 - [troubleshooting](./troubleshooting.md) — what goes wrong, and what the message means
 - [roadmap](./roadmap.md) — what is deliberately missing

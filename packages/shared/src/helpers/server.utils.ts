@@ -1,4 +1,4 @@
-import { logger } from '@nxgt/shared-logging';
+import { logger } from '@softistx/shared-logging';
 
 export function buildStaticFilesRoutes(
 	paths: string[],

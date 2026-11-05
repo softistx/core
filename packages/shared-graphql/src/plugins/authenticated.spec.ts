@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ErrorCode } from '@nxgt/shared-exceptions';
+import { ErrorCode } from '@softistx/shared-exceptions';
 import {
 	type ExecutionResult,
 	GraphQLScalarType,

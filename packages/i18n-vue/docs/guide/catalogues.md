@@ -27,7 +27,7 @@ A message's key is its path, dotted: `home.greeting`.
 
 ## Keys are kebab-case or camelCase, and nested
 
-The convention is kebab-case — `sign-in`, the one `@nxgt/i18n` uses; camelCase
+The convention is kebab-case — `sign-in`, the one `@softistx/i18n` uses; camelCase
 is still accepted, for a catalogue written before this. A dot means a level,
 never a character of a key, and the two conventions are equivalent: a
 catalogue written `sign-in` is found by `t('auth.signIn')`, and the other way
@@ -109,7 +109,7 @@ so the same arguments work in every locale.
 you use it alone:
 
 ```ts
-import { checkCatalogues } from '@nxgt/i18n-vue/core';
+import { checkCatalogues } from '@softistx/i18n-vue/core';
 
 checkCatalogues({ en, fr }, ['en', 'fr'], 'en'); // throws, or answers every message by locale
 ```
@@ -133,7 +133,7 @@ With Vite, merge the same list at run time, so the app formats what the types
 describe:
 
 ```ts
-import { createI18n, layerCatalogues } from '@nxgt/i18n-vue';
+import { createI18n, layerCatalogues } from '@softistx/i18n-vue';
 import { uiCatalogues } from 'some-ui-package';
 
 createI18n({ catalogues: layerCatalogues([uiCatalogues], { en, fr }) });
@@ -223,12 +223,12 @@ i18nTypes({ locales: ['en', 'fr'], lazy: true });
 
 ```ts
 // src/main.ts
-import { catalogues, fallbackLocale, loaders } from 'virtual:@nxgt/i18n-vue/catalogues';
+import { catalogues, fallbackLocale, loaders } from 'virtual:@softistx/i18n-vue/catalogues';
 
 const i18n = createI18n({ catalogues, loaders, fallbackLocale });
 ```
 
-`virtual:@nxgt/i18n-vue/locale/fr` is `fr.json` and `fr/mails.json` merged —
+`virtual:@softistx/i18n-vue/locale/fr` is `fr.json` and `fr/mails.json` merged —
 with the packages' `catalogues` under them, if any — exactly what the types
 are written from. See
 [Types: catalogues loaded on demand](types.md#catalogues-loaded-on-demand).
@@ -273,9 +273,9 @@ module's own file is watched in `vite dev`; a JSON file it imports does not
 trigger a rebuild on its own — put that file directly under `dir` if you want
 that, or save the module again once it settles.
 
-## Differences from `@nxgt/i18n`
+## Differences from `@softistx/i18n`
 
-`@nxgt/i18n`'s own catalogues are nested the same way, kebab-case
+`@softistx/i18n`'s own catalogues are nested the same way, kebab-case
 (`errors.not-found`), and nothing checks them. This package's catalogues use
 the same convention and can be layered with them directly — the only
 difference left is that this package checks them: the same keys in every
