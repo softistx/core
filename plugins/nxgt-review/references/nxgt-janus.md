@@ -2,17 +2,20 @@
 
 nxgt-janus is an embeddable, typed alternative to the Ory suite: a library the
 application runs in its own process, whose persistence is a **port** the
-developer may implement. A Bun workspace published to npmjs with changesets,
-eleven packages: `@nxgt/janus` (entry points `.` for identities,
-`./permissions`, `./conformance`), the adapters `@nxgt/janus-drizzle`,
-`@nxgt/janus-mongo` and `@nxgt/janus-redis`, the wiring kit
-`@nxgt/janus-kit` (`./drizzle`, `./mongo`), the integrations
-`@nxgt/janus-hono`, `@nxgt/janus-graphql` (an Envelop plugin with the user
+developer may implement. A Bun workspace published privately to GitHub
+Packages under `@softistx` with changesets, fourteen packages:
+`@softistx/janus` (entry points `.` for identities,
+`./permissions`, `./conformance`), the adapters `@softistx/janus-drizzle`,
+`@softistx/janus-mongo` and `@softistx/janus-redis`, the wiring kit
+`@softistx/janus-kit` (`./drizzle`, `./mongo`), the integrations
+`@softistx/janus-hono`, `@softistx/janus-graphql` (an Envelop plugin with the user
 on the context and the `@authenticated` and `@permission` directives),
-`@nxgt/janus-mail` (the flows' e-mails, built with Maizzle at this
-repository's build and sent through an `@nxgt/mail` transport) and
-`@nxgt/janus-telemetry`, and `@nxgt/janus-webhooks` (with its own
-`./conformance`) with its adapter `@nxgt/janus-webhooks-redis`. A package
+`@softistx/janus-mail` (the flows' e-mails, built with Maizzle at this
+repository's build and sent through an `@softistx/mail` transport) and
+`@softistx/janus-telemetry`, the OAuth 2.1 add-on `@softistx/janus-oauth`
+with its store `@softistx/janus-oauth-mongo`, the social sign-in providers
+`@softistx/janus-social`, and `@softistx/janus-webhooks` (with its own
+`./conformance`) with its adapter `@softistx/janus-webhooks-redis`. A package
 given no subpath here has the one entry point `.`; the kit has no `.`. Its
 audience is outside this organisation, so type safety is the selling point
 and has to be **measured**. The worst defects here compile and pass: an
@@ -27,7 +30,7 @@ git ls-files ':(glob)packages/*/src/**/*.ts' ':(glob,exclude)packages/*/src/**/*
 git ls-files ':(glob)packages/*/src/**/*.spec.ts' | xargs wc -l | sort -rn | head -15
 ```
 
-Functions with the agent's brace-bounded `awk`, over the same file list (383
+Functions with the agent's brace-bounded `awk`, over the same file list (604
 source files on `develop`, the `*.fixtures.ts` included). Then measure what
 the pathspecs above leave out — the scripts and every package's `test/`,
 `test/types/` included — the same way, files with `wc -l` and functions with
@@ -41,7 +44,13 @@ The thresholds are the agent's: 250 lines per file, 80 per function. The
 `awk` does not see a class body, and this repository has two long ones
 (below): check a class by hand.
 
-The green bar, as CI runs it (`.github/workflows/ci.yml`, job `ci`):
+The green bar, as the pull request's one job runs it (`.github/workflows/ci.yml`,
+job `ci`, on `pull_request` into `develop`, `main` and `feat/**` only, the
+runner from `fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"')`, a cached
+install). Typecheck and tests run for the packages a change touches and the
+packages that depend on them (`scripts/affected.ts`), never the whole
+workspace; a change to the lockfile, a root config, `.github/` or `scripts/`
+selects them all:
 
 ```bash
 biome ci                   # `bun run check` locally; holds the casing rule
@@ -49,32 +58,41 @@ bun run changeset:private  # no changeset names a private or unknown package
 bun run build              # before typecheck: siblings resolve through dist/
 git diff --exit-code -- 'packages/*/src/generated'   # the committed generated code is current
 test -z "$(git status --porcelain -- 'packages/*/src/generated')"   # and none is left uncommitted
-bun run typecheck          # includes every test/types/ — the type-safety measurement
-bun run test               # per package, then `bun test ./scripts/`: the root scripts/ specs
-bun run verify:artifacts   # loads every subpath; one JanusError, one StoreFailure; no test code shipped
+bun run typecheck          # includes every test/types/ — the type-safety measurement (affected packages in CI)
+bun run test               # per package, then `bun test ./scripts/`: the root scripts/ specs (affected packages in CI)
+bun run verify:artifacts   # loads every subpath; one JanusError, one StoreFailure; no test code shipped (when a package is selected)
 bun run changeset:status   # pull requests only, not on changeset-release/develop
 ```
 
-CI also runs `janus-drizzle` over node-postgres, postgres.js and PGlite, and
-a `floors` job (*Floors*) runs the suites a README floor concerns on
-PostgreSQL 15, Redis 7.0 and Valkey 7.2, then the library peers' floors,
-each the exact lower bound of its peer range:
+The pull request's CI runs `janus-drizzle` on PGlite, or on PostgreSQL 17
+when a selected package's specs can use one. What the old per-PR job also ran
+moved to `.github/workflows/nightly.yml`, scheduled on `develop` (a red run
+there is read, not required): the whole workspace on a real PostgreSQL 17 and
+`janus-drizzle` over node-postgres, postgres.js and PGlite (`full`), the
+newest-peers matrix (`newest-peers`), and a `floors` job (*Floors*) that runs
+the suites a README floor concerns on PostgreSQL 15, Redis 7.0 and Valkey 7.2,
+then the library peers' floors, each the exact lower bound of its peer range
+(fetched from GitHub Packages with a token). A floor or newest-peers fault is
+therefore found by the nightly run, not by the pull request:
 
 - `scripts/run-on-peer-floor.ts` (its stages in `scripts/peer-floor/`:
   `plan`, `fetch`, `stage`, `forward`) points the named packages' link to a
   peer at the floor's tarball, runs a command and puts the links back —
-  `@nxgt/mail` 0.1.0 under `janus-mail`, `@nxgt/mongo` 0.17.0 under
-  `janus-mongo` and the kit. It never touches a `package.json` or `bun.lock`.
+  `@softistx/mail` 1.3.0 under `janus-mail`, `@softistx/mongo` 0.27.0 under
+  `janus-mongo`, `janus-oauth-mongo` and the kit, `@softistx/redis` 0.14.0,
+  `@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 under the
+  packages that peer them. It never touches a `package.json` or `bun.lock`.
 - `scripts/run-in-floor-project.ts` (its stages in `scripts/floor-project/`:
   `plan`, `manifest`, `copies`, `layout`) is for a floor the rest of the
   workspace also resolves, which a link would duplicate: it packs the
   package and its `workspace:` siblings into a scratch project with the
   floors, asserts one copy of each `--single` floor and that the sources and
   the packed package resolve every floor, runs the command in a copy of the
-  package, and removes the project — `@nxgt/janus-graphql` on `graphql`
+  package, and removes the project — `@softistx/janus-graphql` on `graphql`
   16.9.0 (`--single`), `@envelop/core` 5.0.0, `@graphql-tools/utils`
   10.0.0 and `graphql-ws` 6.0.0, an optional peer whose WebSocket specs
-  run there too.
+  run there too, and `@softistx/janus-oauth`'s `/graphql` subpath on
+  `graphql` 16.9.0.
 
 Both forward SIGINT and SIGTERM through `scripts/peer-floor/forward.ts`, and
 their specs hold that everything is put back after a success, a failure and
@@ -107,20 +125,20 @@ of up to three suites build the Redis while the others wait.
   file under `src/auth/`, `src/permissions/` and `src/stores/`: no `catch`,
   no two-argument `.then`.
   `grep -rn "catch" packages/janus-*/src --include=*.ts | grep -v spec`
-- **One `StoreFailure`: `@nxgt/janus` is a peer, never a dependency.** Every
-  adapter and integration declares `@nxgt/janus` in `peerDependencies`
+- **One `StoreFailure`: `@softistx/janus` is a peer, never a dependency.** Every
+  adapter and integration declares `@softistx/janus` in `peerDependencies`
   (`workspace:^`), **defines no error class**, and throws and tests
   `instanceof` against the peer's. The three guard rails stay: the peer, the
   one-class-per-entry scan (with its peer-range checks) in
   `verify:artifacts`, the `instanceof` probe in the conformance suite.
   `build.ts` keeps `splitting: true`. `setOf()`'s mark stays a `Symbol.for`
   property, for the same reason.
-  `grep -n '"@nxgt/janus"' packages/*/package.json; grep -rn "class .* extends" packages/janus-*/src`
+  `grep -n '"@softistx/janus"' packages/*/package.json; grep -rn "class .* extends" packages/janus-*/src`
 - **No `snake_case`, anywhere** — record fields, options, errors, wire
   formats. Held by Biome's `useNamingConvention`; an override or a
   suppression that widens it is a finding. Error codes are `SCREAMING_SNAKE`
   and that is not an exception: they are data values, not identifiers. Nor
-  are the mail catalogues' kebab-case keys, which are `@nxgt/mail-presets`'
+  are the mail catalogues' kebab-case keys, which are `@softistx/mail-presets`'
   names in JSON. **SQL identifiers are `snake_case`, and that is the one
   exception** — PostgreSQL's vocabulary, only in the `pgTable` string
   arguments; the Drizzle keys and every record a store answers stay
@@ -160,7 +178,7 @@ of up to three suites build the Redis while the others wait.
   class with a `code`; a message reports a shape, never a value, names the
   call the consumer wrote, and never contains a URI; `process.emitWarning` is
   the only logging channel.
-- **The one call-time `TypeError`, in `@nxgt/janus/permissions`.** An id
+- **The one call-time `TypeError`, in `@softistx/janus/permissions`.** An id
   `grant()` or `revoke()` cannot store — notation characters, a NUL, a lone
   surrogate — is a bare `TypeError`: a grant writes the application's own
   ids, so a bad one is its bug. The reads a request reaches, `can()` and
@@ -169,9 +187,9 @@ of up to three suites build the Redis while the others wait.
 - **A new package starts `"private": true`, and a private package gets no
   changeset.** Removing the flag is a commit of its own, with the changeset
   that versions it. `changeset:private` enforces the second half. All
-  eleven packages are public now, `@nxgt/janus-graphql` the last to lose the
-  flag: a `"private": true` in an existing package's manifest is a finding,
-  and a new package starts with it.
+  fourteen packages are publishable now (`publishConfig` points at GitHub
+  Packages, access `restricted`): a `"private": true` in an existing
+  package's manifest is a finding, and a new package starts with it.
 
 ## Structure
 
@@ -320,7 +338,7 @@ diff that grows one is a finding.
   header) — in
   `janus-hono/src/{session,errors}.ts` (`bodyOf`) and
   `janus-graphql/src/{types,errors}.ts` (`actionable`). The status table is
-  not duplicated: both answer `@nxgt/janus`'s `statusOf`, and a third copy
+  not duplicated: both answer `@softistx/janus`'s `statusOf`, and a third copy
   of it is a finding. Never `reason`, `login` or a cause in either.
 - The characters no object id may hold (`@`, `#`, parentheses), the empty id
   and what no store keeps (a NUL, a lone surrogate), in
@@ -349,17 +367,16 @@ drift the table does not describe.
 
 ## Layering and packaging
 
-- `@nxgt/janus` depends on nothing in the workspace. Every other package
+- `@softistx/janus` depends on nothing in the workspace. Every other package
   takes it as a required peer. A package that wraps an nxgt library peers it
-  by range, `>=<floor> <1` for a `0.x` (`@nxgt/drizzle`, `@nxgt/mongo`,
-  `@nxgt/redis`, `@nxgt/telemetry`), and the driver beneath it too; a caret
-  on a `0.x` is a finding. `@nxgt/mail` is the one that moved on: `>=0.1.0 <2`
-  since nxgt-mail's 1.0.0. The one sibling dependency is
-  `@nxgt/janus-redis` inside `janus-kit`, which the application never
+  by range, `>=<floor> <1` for a `0.x` (`@softistx/drizzle`, `@softistx/mongo`,
+  `@softistx/redis`, `@softistx/telemetry`), and the driver beneath it too; a caret
+  on a `0.x` is a finding. `@softistx/mail` is the one that moved on: `>=1.3.0 <2`. The one sibling dependency is
+  `@softistx/janus-redis` inside `janus-kit`, which the application never
   imports. The sibling peers, *observed in the manifests*:
-  `janus-webhooks-redis` peers `@nxgt/janus-webhooks` (required), and
-  `janus-kit` peers `@nxgt/janus-drizzle`, `@nxgt/janus-mongo` and
-  `@nxgt/janus-telemetry` (optional). `janus-graphql` peers no sibling but
+  `janus-webhooks-redis` peers `@softistx/janus-webhooks` (required), and
+  `janus-kit` peers `@softistx/janus-drizzle`, `@softistx/janus-mongo` and
+  `@softistx/janus-telemetry` (optional). `janus-graphql` peers no sibling but
   the core; its other peers are `graphql` (`^16.9.0 || ^17.0.0`: 17.0.2 in the
   `ci` job, 16.9.0 in *Floors*), `@envelop/core` (`^5.0.0`) and `@graphql-tools/utils`
   (`>=10.0.0 <13`), whose floors *Floors* runs, and `graphql-ws` (`^6.0.0`,
@@ -372,25 +389,27 @@ drift the table does not describe.
   with an upgrade-order note.** Their lists of event types
   (`janus-webhooks/src/event-types.ts`, `janus-webhooks-redis/src/replies.ts`)
   are held to `UserEventType` by `satisfies Record<UserEventType, true>`, so
-  a type added in `@nxgt/janus` fails their build until it is listed, as
+  a type added in `@softistx/janus` fails their build until it is listed, as
   `user.secondFactorEnabled` and `user.secondFactorDisabled` did in #125. The
   same change lists it in both, round-trips it in the queue conformance case
   (`janus-webhooks/src/conformance/cases/queue.ts`), carries a minor
-  changeset for `@nxgt/janus`, `janus-webhooks` and `janus-webhooks-redis`
+  changeset for `@softistx/janus`, `janus-webhooks` and `janus-webhooks-redis`
   together (the peers are `workspace:^`, so their ranges move with it), and
   says in both READMEs how to upgrade: the receiver before the sender, and
   the new types held back from an endpoint until every process sharing the
   queue is upgraded. A new event type without the note, or a list widened to
   `string` to dodge the `satisfies`, is a finding — *observed in the READMEs
   and #125, not stated in `AGENTS.md`*.
-- `janus-mail`'s Maizzle, Vue, Tailwind and `@nxgt/mail-*` build packages are
+- `janus-mail`'s Maizzle, Vue, Tailwind and `@softistx/mail-*` build packages are
   devDependencies, Maizzle pinned exact and direct; no `postinstall`. What a
   build writes outside `dist/` goes beside it (`packages/janus-mail/mails/`),
   never in it.
 - A change to a `package.json` lands with its `bun.lock` in the same commit
-  (CI installs frozen); a lock-only bump of an `@nxgt/*` devDependency gets an
+  (CI installs frozen); a lock-only bump of an `@nxgt/*` or `@softistx/*` devDependency gets an
   empty changeset.
-- `bunfig.toml` carries the token, never `.npmrc`. Every package MIT with
+- `bunfig.toml` carries the registry and the token (`[install.scopes]`,
+  `@softistx` on `https://npm.pkg.github.com/`, `$GITHUB_TOKEN`), never
+  `.npmrc`; `@nxgt/*` and `@alxia/*` devDependencies still come from npmjs. Every package MIT with
   its own `LICENSE`, and `typescript` `^6.0.3 || ^7.0.0` as a peer in every package (the
   root pins `~6.0.3`) — *observed, not stated in `AGENTS.md`*.
 - A README is the npm page, with the six sections *Install*, *API*,
@@ -399,7 +418,7 @@ drift the table does not describe.
   follow `packages/janus/docs/guide/vocabulary.md`.
 - Commit messages: "Commits" in the owner's global `~/.claude/CLAUDE.md`,
   which that repository's `AGENTS.md` cites ("Commits and merges"); what is
-  its own: the scope is a package's directory name without `@nxgt/` (two
+  its own: the scope is a package's directory name without `@softistx/` (two
   packages as `docs(janus, janus-telemetry): …`), no scope for a change to
   the repository (`ci:`, `chore:`, `docs:`), `build` for build configuration
   (tsconfig, bundler, packaging), and an identifier at the start of the
