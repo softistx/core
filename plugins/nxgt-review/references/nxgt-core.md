@@ -112,8 +112,9 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   answers `packages/security/src/gateway/` only.
 - **An optional peer is imported only on the path that uses it**, so the rest
   of the package loads without it.
-- **CI runs on GitHub-hosted runners.** `runs-on: self-hosted` copied in from
-  a private sibling is a finding.
+- **CI runs on the runner `CI_RUNNER_LIBS` names.** A fixed `runs-on:
+  ubuntu-latest` or `self-hosted` instead of
+  `${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}` is a finding.
 
 ## Plugins
 

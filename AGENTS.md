@@ -329,15 +329,16 @@ a `devDependency` (`workspace:^`), which is what orders the build.
 If you see a wall of TS2307 on `@softistx/*`, run `bun run build` before believing
 any of it.
 
-### CI runs on GitHub-hosted runners, unlike the private repos
+### CI runs on the runner `CI_RUNNER_LIBS` names
 
-`nxgt-material` and `stx-sdk` use `runs-on: self-hosted` because they are
-private and minutes are metered. This repository is public, so GitHub-hosted
-minutes are free — and the single self-hosted runner is a VPS that is
-not always online. CI here sat queued for an hour behind it before the switch.
-Do not copy `self-hosted` in from a sibling repo.
+Every job has `runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}`.
+The org variable names the vps runner (`["self-hosted","Linux","X64","vps"]`) since
+2026-11-05: the repository is private and its GitHub-hosted minutes are used up
+(owner rule: light CI runs on the vps). Never write a fixed `ubuntu-latest` or
+`self-hosted` in `runs-on`. The runner is shared, so the setup action installs
+Node 24 and Bun itself and no job uses a `services:` container on a fixed port.
 
-The consequence for `verify:artifacts`: a hosted runner has no sibling
+The consequence for `verify:artifacts`: the runner has no sibling
 `../stx-sdk` checkout, so the subpaths importing it are reported **skipped**
 rather than failed. A different error from those same subpaths still fails.
 

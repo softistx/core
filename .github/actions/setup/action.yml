@@ -10,7 +10,13 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    # GitHub-hosted runners carry no Bun, and the version must match the one
+    # Node for the tools that run under node: the system Node of the
+    # self-hosted runners may be older.
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    # The runners carry no Bun, and the version must match the one
     # the lockfile was written with.
     - name: Setup Bun
       uses: oven-sh/setup-bun@v2

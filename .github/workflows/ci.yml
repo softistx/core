@@ -21,9 +21,9 @@ concurrency:
 jobs:
   ci:
     name: CI
-    # GitHub-hosted: the repository stays public until its packages are
-    # published, and the org's runner group refuses public repositories.
-    runs-on: ubuntu-latest
+    # The runner comes from the org variable CI_RUNNER_LIBS (the vps runner);
+    # it falls back to ubuntu-latest when the variable is not set.
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Measured on the 60 runs up to 2026-09-27: the job took 1 to 2¼ minutes,
     # the build and typecheck the longest steps. Past 8 it is hung, and the
     # six-hour default would hold the runner for nothing.
@@ -57,16 +57,23 @@ jobs:
       # `mongod`. No auth: the URI below is passed in the environment, which
       # beats `--env-file`, so `.env.test`'s composed one never applies here.
       - name: Start MongoDB
+        # A self-hosted runner keeps containers between jobs, and other jobs
+        # share it: a name of this run and job and a free port, so a leftover
+        # never collides, and the "Stop MongoDB" step removes it.
         run: |
-          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          name="nxgt-core-mongo-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}"
+          port="$(bun -e 'const s = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } }); console.log(s.port); s.stop(true)')"
+          echo "MONGO_CONTAINER=$name" >> "$GITHUB_ENV"
+          echo "MONGO_PORT=$port" >> "$GITHUB_ENV"
+          docker run -d --name "$name" -p "$port:$port" mongo:7 --replSet rs0 --bind_ip_all --port "$port"
           for _ in $(seq 30); do
-            docker exec mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 })' >/dev/null 2>&1 && break
+            docker exec "$name" mongosh --port "$port" --quiet --eval 'db.runCommand({ ping: 1 })' >/dev/null 2>&1 && break
             sleep 1
           done
-          docker exec mongo mongosh --quiet --eval \
-            'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] })'
+          docker exec "$name" mongosh --port "$port" --quiet --eval \
+            "rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:$port' }] })"
           for _ in $(seq 30); do
-            docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true && break
+            docker exec "$name" mongosh --port "$port" --quiet --eval 'db.hello().isWritablePrimary' | grep -q true && break
             sleep 1
           done
       # `@softistx/shared-storage`'s specs talk to a real S3 and skip themselves
@@ -109,12 +116,15 @@ jobs:
       # own specs, which no package's run reaches.
       - name: Run tests
         env:
-          MONGODB_URI: mongodb://localhost:27017/shared-mongo-test?replicaSet=rs0
+          MONGODB_URI: mongodb://localhost:${{ env.MONGO_PORT }}/shared-mongo-test?replicaSet=rs0
           S3_ENDPOINT: http://127.0.0.1:8333
           S3_BUCKET: nxgt-test
           S3_USER: nxgt-test
           S3_PASSWORD: nxgt-test-secret
         run: bun run test
+      - name: Stop MongoDB
+        if: ${{ always() }}
+        run: docker rm -f "${MONGO_CONTAINER:-none}" || true
       # The plugins' own specs — nxgt-autonomy's SessionStart hook, nxgt-crew's
       # hooks and CLI. Outside the workspaces, so `bun run test` above never
       # reaches them.
@@ -156,7 +166,7 @@ jobs:
     # depend on the peers: biome ci, test:plugins (outside the workspaces) and
     # test:graphql17 (this job already runs graphql 17).
     name: Newest peers
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # The job above's, which it repeats after an install without a lockfile;
     # revisit once its own runs are measured.
     timeout-minutes: 8
@@ -178,16 +188,23 @@ jobs:
         run: bun run typecheck
       # The same single-node replica set as the job above.
       - name: Start MongoDB
+        # A self-hosted runner keeps containers between jobs, and other jobs
+        # share it: a name of this run and job and a free port, so a leftover
+        # never collides, and the "Stop MongoDB" step removes it.
         run: |
-          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          name="nxgt-core-mongo-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}"
+          port="$(bun -e 'const s = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } }); console.log(s.port); s.stop(true)')"
+          echo "MONGO_CONTAINER=$name" >> "$GITHUB_ENV"
+          echo "MONGO_PORT=$port" >> "$GITHUB_ENV"
+          docker run -d --name "$name" -p "$port:$port" mongo:7 --replSet rs0 --bind_ip_all --port "$port"
           for _ in $(seq 30); do
-            docker exec mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 })' >/dev/null 2>&1 && break
+            docker exec "$name" mongosh --port "$port" --quiet --eval 'db.runCommand({ ping: 1 })' >/dev/null 2>&1 && break
             sleep 1
           done
-          docker exec mongo mongosh --quiet --eval \
-            'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] })'
+          docker exec "$name" mongosh --port "$port" --quiet --eval \
+            "rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:$port' }] })"
           for _ in $(seq 30); do
-            docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true && break
+            docker exec "$name" mongosh --port "$port" --quiet --eval 'db.hello().isWritablePrimary' | grep -q true && break
             sleep 1
           done
       # `@softistx/shared-storage`'s specs talk to a real S3 and skip themselves
@@ -224,11 +241,14 @@ jobs:
           exit 1
       - name: Run tests
         env:
-          MONGODB_URI: mongodb://localhost:27017/shared-mongo-test?replicaSet=rs0
+          MONGODB_URI: mongodb://localhost:${{ env.MONGO_PORT }}/shared-mongo-test?replicaSet=rs0
           S3_ENDPOINT: http://127.0.0.1:8333
           S3_BUCKET: nxgt-test
           S3_USER: nxgt-test
           S3_PASSWORD: nxgt-test-secret
         run: bun run test
+      - name: Stop MongoDB
+        if: ${{ always() }}
+        run: docker rm -f "${MONGO_CONTAINER:-none}" || true
       - name: Verify the built artifacts load
         run: bun run verify:artifacts
