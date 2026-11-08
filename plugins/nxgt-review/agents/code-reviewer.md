@@ -243,6 +243,18 @@ reference may set its own. Every rule below means that number.
   packages that shows nothing covers the part yet, and `gh issue list` on
   that package.
 
+**UI diffs** — a blocking finding, `ready: false` ("An existing record never
+opens in edit mode" in ~/.claude/CLAUDE.md)
+- A route or page that loads an existing record (a detail page, settings, a
+  profile, a draft) and renders its form fields editable on arrival, with no
+  read-only view and Edit action first. Only a creation form opens editable.
+  **Fix:** a read-only view with in-place `EditableSection` /
+  `EditableSectionForm`, or Edit opening the dedicated editor for a dense
+  document. **Evidence:** the route's component and the loader it reads.
+- An Edit button shown without a permission gate (write permission, record
+  not locked). **Evidence:** the button's `file:line` and the condition
+  around it, or its absence.
+
 **Tests**
 - A new branch in the code with no spec reaching it; a failure path with no
   spec asserting on the error it produces.
@@ -322,8 +334,8 @@ files over <file threshold>: <n>      functions over <function threshold>: <n>
 The tally blocks nothing on its own. An entry the diff touched is also a
 finding above, under the rules of **Structure**.
 
-`ready: true` only when no finding breaks an invariant, a layering rule or
-the packaging rules. Structural findings alone may leave it `true`; say so.
+`ready: true` only when no finding breaks an invariant, a layering rule, the
+packaging rules or the UI rule above. Structural findings alone may leave it `true`; say so.
 A rule a reference marks *observed* — not stated in `AGENTS.md` — is
 reported as a question, never counted against `ready`.
 
