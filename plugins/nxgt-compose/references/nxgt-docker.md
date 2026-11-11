@@ -38,8 +38,11 @@ client of traefik's `websecure`.
 - **One wildcard route**, `*.softistx.com` to `https://traefik:443` (TLS
   verified against the wildcard certificate's name). A new app needs **no DNS
   record**, only its Traefik router.
-- **Apps trust exactly 2 hops** (`TRUSTED_PROXIES=2`), never more, or list the
-  traefik and cloudflared `/32` addresses (an address list, not a hop count).
+- **Apps trust the docker range** (`TRUSTED_PROXIES=172.16.0.0/12`), or the
+  traefik and cloudflared `/32` addresses, never the `cloudflare` keyword (a
+  visitor egressing from Cloudflare, e.g. WARP, could forge). An alxia API
+  refuses a hop count in `TRUSTED_PROXIES` (it stops at startup); a hop count
+  of 2, never more, only where the app's code passes a number to `trustProxy`.
   Never use `CF-Connecting-IP` or `X-Real-Ip` (the latter is cloudflared's
   address).
 - **Token and prefix**: `cloudflared/.env` (mode 600, not in git) holds
