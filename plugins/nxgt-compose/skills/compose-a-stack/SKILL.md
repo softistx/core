@@ -85,8 +85,8 @@ on `0.0.0.0` and `[::]`, so the v6 answer that comes back first works.
 
 ### The two cases that are not a service reaching out
 
-**A port that IS the interface.** Traefik's `:80` and `:443`, a resolver's `:53`
-and DHCP, a mail server's SMTP and IMAP listeners, an FRP server's `:7000`: for
+**A port that IS the interface.** Traefik's `:80` (`:443` only where no tunnel fronts it), a resolver's `:53`
+and DHCP, a mail server's SMTP and IMAP listeners: for
 these the port is what the thing is, and a resolver nothing can reach is not a
 resolver. They stay published, in the **base** file with the comment saying why,
 and they collide with nothing because there is exactly one of each per machine —
@@ -182,8 +182,8 @@ its `ipam`.
 
 The one criterion for an exception: **something outside docker's DNS has to
 name the address.** Today that is two services in `nxgt-docker` — traefik
-(`.2`) and the mail server (`.5`) — because traefik's PROXY protocol
-`TRUSTEDIPS` is a list of addresses, not of names. Widening it to the `/24`
+(`.2`) and cloudflared (`.3`) — because the mail listeners' PROXY protocol
+and traefik's forwarded-headers `TRUSTEDIPS` are lists of addresses, not of names. Widening it to the `/24`
 would trust every container on the network to forge its source IP. An exception
 carries the comment saying which reader outside docker needs it.
 

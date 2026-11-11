@@ -11,19 +11,48 @@ other, `proxy` is `external: true`. It is also where the entrypoints, the TLS
 switch and the dashboard live, so traefik must be up before any other stack is
 reachable by hostname.
 
-**It is the registry of record for what is pinned.** After 2026-09-20 that list
-is two entries, and the register is the comment above each:
+**It is the registry of record for what is pinned.** Two entries, and the
+register is the comment above each:
 
 | service | address | why |
 | --- | --- | --- |
-| traefik | `${PROXY_NET_PREFIX:-172.22.0}.2` | named by `TRAEFIK_ENTRYPOINTS_*_PROXYPROTOCOL_TRUSTEDIPS` |
-| stalwart (mail) | `${PROXY_NET_PREFIX:-172.22.0}.5` | the same list |
+| traefik | `${PROXY_NET_PREFIX:-172.22.0}.2` | named by the mail listeners' PROXY-protocol trusted list |
+| cloudflared | `${PROXY_NET_PREFIX:-172.22.0}.3` | named by traefik's `websecure` forwarded-headers list and the admin UI's `TRUSTED_PROXIES` |
 
-29 other `ipv4_address` lines were removed. `PROXY_NET_PREFIX`'s default was
-`172.20.0` while the live network is `172.22.0.0/24`, and nothing failed —
-because a `subnet:` for a network that already exists is ignored with a warning
-only, and a duplicated shell `export` was supplying the right value. Fixed in
-both consumers. Do not trust a default here; read `docker network inspect proxy`.
+Stalwart's `.5` is gone (nothing ever sent a PROXY header from it). Do not
+trust a `PROXY_NET_PREFIX` default here (`172.22.0` on the laptop, `172.20.0` on
+the VPS): a `subnet:` for a network that already exists is ignored with a
+warning only. Read `docker network inspect proxy`.
+
+## Public HTTP is a Cloudflare Tunnel (since 2026-11-11)
+
+`cloudflared/` runs the tunnel, pinned at `<prefix>.3` on `proxy`, image pinned
+to a release tag. **`443` is no longer published**: cloudflared is the only
+client of traefik's `websecure`.
+
+- **Published ports**: `80` (bumail's ACME HTTP-01) and the mail ports
+  `25`/`465`/`587`/`993`. `mail.` stays DNS-only; everything else is proxied.
+- **Traefik trusts only cloudflared's `/32`** for forwarded headers on
+  `websecure` (the Cloudflare ranges are gone). An app then sees
+  `X-Forwarded-For: client, cloudflared`.
+- **One wildcard route**, `*.softistx.com` to `https://traefik:443` (TLS
+  verified against the wildcard certificate's name). A new app needs **no DNS
+  record**, only its Traefik router.
+- **Apps trust the docker range** (`TRUSTED_PROXIES=172.16.0.0/12`), or the
+  traefik and cloudflared `/32` addresses, never the `cloudflare` keyword (a
+  visitor egressing from Cloudflare, e.g. WARP, could forge). An alxia API
+  refuses a hop count in `TRUSTED_PROXIES` (it stops at startup); a hop count
+  of 2, never more, only where the app's code passes a number to `trustProxy`.
+  Never use `CF-Connecting-IP` or `X-Real-Ip` (the latter is cloudflared's
+  address).
+- **Token and prefix**: `cloudflared/.env` (mode 600, not in git) holds
+  `CLOUDFLARE_TUNNEL_TOKEN` and `PROXY_NET_PREFIX`; without the prefix the
+  compose default pins the wrong address. A token that was ever in git history
+  is rotated, not reused.
+- **Dev tunnels**: `bun scripts/dev-tunnel.ts add <app> --port <n>` exposes a
+  local app on `<app>-mac` or `<app>-dp7670` (`.softistx.com`) behind a
+  Cloudflare Access application, through the machine's own cloudflared and local
+  Traefik. Leave `TRUSTED_PROXIES` unset in dev. `frp/` is deprecated.
 
 ## The state of this repo
 
@@ -35,8 +64,8 @@ both consumers. Do not trust a default here; read `docker network inspect proxy`
 - **The 27 `.env` files are untracked**, each with a tracked `.env.example`
   carrying placeholders. The values on disk were not changed, so nothing needed
   reconfiguring. The secrets are still in the git history and are listed in
-  `AGENTS.md` as needing rotation — two remain (a Cloudflare Tunnel token and an
-  FRP server token), and neither can be regenerated from the machine.
+  `AGENTS.md` as needing rotation; the old Cloudflare Tunnel token is replaced
+  by a new tunnel's, and `frp/` is deprecated.
 - **The dashboard basicauth is `${TRAEFIK_DASHBOARD_USERS}`**, not a literal. The
   `$$apr1$$…` doubling that a label needs disappears when the hash moves into
   `.env`: compose interpolates that file, the label is no longer the place the
@@ -54,8 +83,8 @@ both consumers. Do not trust a default here; read `docker network inspect proxy`
 ## Ports here, after 2026-09-20
 
 Nothing publishes for convenience, in development either. What is published is
-what the port IS: traefik's `:80`/`:443` and its mail entrypoints, adguard's DNS
-and DHCP, the `dms` listeners, `frps` on `:7000`. Eleven `docker-compose.dev.yaml`
+what the port IS: traefik's `:80` (not `:443`, see the tunnel section) and its
+mail entrypoints, adguard's DNS and DHCP, the `dms` listeners. Eleven `docker-compose.dev.yaml`
 files whose only job was publishing an HTTP console were deleted — a console needs
 a router, and `mailpit.${HOST}`, `minio.${HOST}`, `rabbitmq.${HOST}`,
 `grafana.${HOST}`, `keycloak.${HOST}`, `pgadmin.${HOST}` are those routers.
