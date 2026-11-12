@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { PolicyStore, StoredPolicy } from './types';
@@ -28,7 +29,7 @@ export function filePolicyStore(path: string): PolicyStore {
 		},
 		async write(value) {
 			const mine = ++sequence;
-			const temp = `${path}.${process.pid}.${mine}.tmp`;
+			const temp = `${path}.${process.pid}.${mine}.${randomUUID()}.tmp`;
 			await mkdir(dirname(path), { recursive: true });
 			try {
 				await writeFile(temp, JSON.stringify(value), { mode: 0o600 });
@@ -36,8 +37,9 @@ export function filePolicyStore(path: string): PolicyStore {
 				// renames over a newer one.
 				const step = renames.then(async () => {
 					if (mine < renamed) return rm(temp, { force: true });
-					renamed = mine;
 					await rename(temp, path);
+					// Only a rename that landed supersedes older writes.
+					renamed = mine;
 				});
 				renames = step.catch(() => {});
 				await step;

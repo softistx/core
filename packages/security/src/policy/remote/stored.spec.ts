@@ -237,4 +237,28 @@ describe('filePolicyStore', () => {
 		},
 		SLOW_FS.timeout,
 	);
+
+	it(
+		'never reports success for an older write when the newer rename failed',
+		async () => {
+			const dir = join(root, 'newer-fails');
+			const path = join(dir, 'policy.json');
+			// A directory where the file should be: every rename fails.
+			await mkdir(join(path, 'keep'), { recursive: true });
+			const store = filePolicyStore(path);
+			const at = (etag: string): StoredPolicy => ({
+				jws: 'a.b.c',
+				jwks: { keys: [] },
+				etag,
+			});
+			for (let i = 0; i < 20; i++) {
+				const results = await Promise.allSettled([
+					store.write(at(`"old${i}"`)),
+					store.write(at(`"new${i}"`)),
+				]);
+				expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected']);
+			}
+		},
+		SLOW_FS.timeout,
+	);
 });

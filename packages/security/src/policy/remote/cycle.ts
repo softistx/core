@@ -34,7 +34,14 @@ export interface CycleContext {
 const typed = (error: unknown): RemotePolicyError | undefined => {
 	if (error instanceof RemotePolicyError) return error;
 	const cause = (error as { cause?: unknown } | null)?.cause;
-	return cause instanceof RemotePolicyError ? cause : undefined;
+	if (!(cause instanceof RemotePolicyError)) return undefined;
+	const outer = messageOf(error);
+	// Keep the wrapper's message as context beside the typed error's own.
+	return outer === cause.message
+		? cause
+		: new RemotePolicyError(cause.code, `${cause.message} (${outer})`, {
+				cause,
+			});
 };
 
 const wrap = (error: unknown) =>
