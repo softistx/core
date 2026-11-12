@@ -1,5 +1,10 @@
 import type { CompiledPolicy } from '../compile';
-import { REST_METHODS, ruleSetsForMethod } from './routes';
+import {
+	concretePath,
+	DEFAULT_PLACEHOLDER,
+	REST_METHODS,
+	ruleSetsForMethod,
+} from './routes';
 
 /** One operation a service exposes: an uppercase method and a path pattern. */
 export interface OperationRef {
@@ -106,7 +111,7 @@ export function unnamedOperations(
 	operations: readonly OperationRef[],
 	options: CoverageOptions = {},
 ): OperationRef[] {
-	const placeholder = options.placeholder ?? '__id__';
+	const placeholder = options.placeholder ?? DEFAULT_PLACEHOLDER;
 	const missing: OperationRef[] = [];
 	const seen = new Set<string>();
 
@@ -137,10 +142,7 @@ export function unnamedOperations(
 		const operation = { method, path };
 		if (options.ignore?.(operation)) continue;
 
-		// `{id}` in OpenAPI, `:id` in a route table and in the rules file.
-		const concrete = path
-			.replace(/\{[^}]+\}/g, placeholder)
-			.replace(/:[A-Za-z0-9_]+/g, placeholder);
+		const concrete = concretePath(path, placeholder);
 
 		// Named when any rule set the method faces matches it — HEAD is
 		// named by a HEAD rule or a GET one.

@@ -1,43 +1,17 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
-import type { GraphQLSchema } from 'graphql';
-import { defaultFieldResolver, GraphQLError, isNonNullType } from 'graphql';
-import type { PolicyClaims } from '../claims.types';
-import { lazyKetoDeps } from '../keto-rungs';
+import type { GraphQLFieldConfig, GraphQLSchema } from 'graphql';
+import { defaultFieldResolver, isNonNullType } from 'graphql';
 import { parseRules } from '../load-rules';
-import type {
-	PermissionEvaluator,
-	PolicySubject,
-	RelationChecker,
-} from '../permissions.types';
-import { evaluateGraphql } from './evaluator';
+import type { EvaluateResult } from '../rest/evaluator';
+import {
+	assertAllowed,
+	decideNamed,
+	decideUnmatched,
+	type FieldCall,
+	type GuardOptions,
+} from './guard';
 
-export interface ApplyGraphqlPolicyOptions {
-	/**
-	 * Extracts the caller's claims from the resolver's GraphQL context.
-	 * Required rather than assumed (e.g. `context.claims`) because the
-	 * context shape is server-specific (Yoga, Apollo, Mercurius, ...) and
-	 * this package doesn't depend on any of them.
-	 */
-	getClaims: (context: unknown) => PolicyClaims;
-
-	/**
-	 * Supplies the caller and the relation backend for fields whose rule carries
-	 * `keto` or `relations`. Use `oryRelations()` from
-	 * `@softistx/security/integrations/graphql/ory`, on a server whose context
-	 * carries what `useOryAuth(ory)` and `useKetoChecks(ory)` publish. Rules
-	 * with neither `keto` nor `relations` need nothing, and it is called only when the
-	 * field's rule reaches a `keto` or `relations` rung — once per resolution.
-	 *
-	 * Declared structurally rather than imported from that module, because it
-	 * imports `stx-sdk` and this file must not — a server whose rules ask Keto
-	 * nothing should never resolve it.
-	 */
-	permissions?: (context: unknown) => {
-		subject: PolicySubject | null | undefined;
-		evaluatePermissions?: PermissionEvaluator;
-		checkRelations?: RelationChecker;
-	};
-
+export interface ApplyGraphqlPolicyOptions extends GuardOptions {
 	/**
 	 * When a rule targets a field whose GraphQL type is non-null, a DENY on
 	 * that field can't just null the field itself — per the GraphQL spec, a
@@ -75,8 +49,13 @@ export class NonNullRuleFieldError extends Error {
  * replaced with a wrapper that runs the same checks as `evaluateGraphql` —
  * authentication floor, authorities, permissions, expression, then any `keto` and `relations` rungs — and
  * either throws a `GraphQLError` or delegates to the original resolver
- * (`defaultFieldResolver` when the field had none). Fields with no rule entry
- * are left completely untouched.
+ * (`defaultFieldResolver` when the field had none). A subscription field is
+ * checked a second time, before its `subscribe` function runs, so a denied
+ * subscription never creates its async iterator. Fields with no rule entry are
+ * left untouched, with one exception: under `global.unmatched: deny`, every
+ * root field of `Query`, `Mutation` and `Subscription` that no rule names is
+ * refused the way `evaluateRest` refuses an unnamed path (401 for an anonymous
+ * caller, 403 otherwise). Non-root fields are never wrapped without a rule.
  *
  * The error carries the code the refusal earned: `UNAUTHENTICATED` for a
  * caller the floor turned away, `NOT_FOUND` for a `keto` or `relations` rung declaring it, and
@@ -101,73 +80,76 @@ export function applyGraphqlPolicy(
 	rawRules: unknown,
 	options: ApplyGraphqlPolicyOptions,
 ): GraphQLSchema {
-	const compiledPolicy = parseRules(rawRules);
-	if (!compiledPolicy.graphql) return schema;
-	const graphqlPolicy = compiledPolicy.graphql;
+	const policy = parseRules(rawRules);
+	if (!policy.graphql) return schema;
+	const graphqlPolicy = policy.graphql;
+	const denyUnmatched = policy.global?.unmatched === 'deny';
+	const rootNames = new Set(
+		[schema.getQueryType(), schema.getMutationType()]
+			.concat(schema.getSubscriptionType())
+			.flatMap((type) => (type ? [type.name] : [])),
+	);
+	const subscriptionName = schema.getSubscriptionType()?.name;
 
 	return mapSchema(schema, {
 		[MapperKind.OBJECT_FIELD]: (fieldConfig, fieldName, typeName) => {
-			if (!graphqlPolicy[typeName]?.[fieldName]) return fieldConfig;
-
-			if ((options.strict ?? true) && isNonNullType(fieldConfig.type)) {
+			const named = Boolean(graphqlPolicy[typeName]?.[fieldName]);
+			if (!named && !(denyUnmatched && rootNames.has(typeName))) {
+				return fieldConfig;
+			}
+			if (
+				named &&
+				(options.strict ?? true) &&
+				isNonNullType(fieldConfig.type)
+			) {
 				throw new NonNullRuleFieldError(typeName, fieldName);
 			}
-
-			const originalResolve = fieldConfig.resolve ?? defaultFieldResolver;
-
-			return {
-				...fieldConfig,
-				resolve: async (source, args, context, info) => {
-					const claims = options.getClaims(context);
-					// Per request, because both halves are: the subject is this
-					// caller, and the evaluator closes over this request's Keto
-					// answer cache. And only once this field's rule reaches a
-					// `keto` or `relations` rung: `oryRelations()` throws without
-					// `useKetoChecks`, which must not break a field that never
-					// asks Keto anything.
-					const permissions = lazyKetoDeps(() =>
-						options.permissions?.(context),
-					);
-
-					const result = await evaluateGraphql(
-						compiledPolicy,
-						{
-							type: 'graphql',
-							operationType: typeName,
-							field: fieldName,
-							claims,
-							args,
-							source,
-							info,
-						},
-						permissions,
-					);
-
-					// UNAUTHENTICATED used to fall through here, so a field under a
-					// rule the REST guard answers 401 for let an anonymous caller
-					// straight to its resolver. That was already wrong; with a Keto
-					// rung it would also mean asking Keto about nobody.
-					if (result.decision === 'UNAUTHENTICATED') {
-						throw new GraphQLError(result.message ?? 'errors.unauthenticated', {
-							extensions: { code: 'UNAUTHENTICATED', reason: result.reason },
-						});
-					}
-
-					if (result.decision === 'DENY') {
-						// `denial` is only ever set by a Keto rung, so an authority or
-						// expression refusal throws exactly what it always did.
-						throw result.denial
-							? new GraphQLError(result.message ?? 'errors.not-found', {
-									extensions: { code: result.denial, reason: result.reason },
-								})
-							: new GraphQLError(result.reason, {
-									extensions: { code: 'FORBIDDEN' },
-								});
-					}
-
-					return originalResolve(source, args, context, info);
-				},
-			};
+			const decide = (
+				call: FieldCall,
+			): Promise<EvaluateResult> | EvaluateResult =>
+				named
+					? decideNamed(policy, options, call)
+					: decideUnmatched(options, call);
+			return guardField(fieldConfig, typeName, fieldName, decide, {
+				subscription: typeName === subscriptionName,
+			});
 		},
 	});
+}
+
+type Decide = (call: FieldCall) => Promise<EvaluateResult> | EvaluateResult;
+
+/**
+ * The field with `resolve` wrapped, and `subscribe` too on a subscription
+ * field. A denied subscription must be refused before its async iterator
+ * exists: nothing is subscribed to, and `graphql.subscribe` answers with the
+ * error instead of a stream.
+ */
+function guardField(
+	fieldConfig: GraphQLFieldConfig<unknown, unknown>,
+	typeName: string,
+	fieldName: string,
+	decide: Decide,
+	{ subscription }: { subscription: boolean },
+): GraphQLFieldConfig<unknown, unknown> {
+	const guard =
+		(original: NonNullable<typeof fieldConfig.resolve>) =>
+		async (
+			source: unknown,
+			args: Record<string, unknown>,
+			context: unknown,
+			info: unknown,
+		) => {
+			assertAllowed(
+				await decide({ typeName, fieldName, source, args, context, info }),
+			);
+			return original(source, args, context, info as never);
+		};
+	return {
+		...fieldConfig,
+		resolve: guard(fieldConfig.resolve ?? defaultFieldResolver),
+		...(subscription
+			? { subscribe: guard(fieldConfig.subscribe ?? defaultFieldResolver) }
+			: {}),
+	};
 }

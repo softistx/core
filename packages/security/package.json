@@ -29,6 +29,11 @@
 			"import": "./dist/policy/graphql/index.js",
 			"default": "./dist/policy/graphql/index.js"
 		},
+		"./policy/coverage": {
+			"types": "./dist/policy/coverage/index.d.ts",
+			"import": "./dist/policy/coverage/index.js",
+			"default": "./dist/policy/coverage/index.js"
+		},
 		"./integrations/hono": {
 			"types": "./dist/integrations/hono/index.d.ts",
 			"import": "./dist/integrations/hono/index.js",
@@ -86,6 +91,7 @@
 			"src/index.ts",
 			"src/policy/index.ts",
 			"src/policy/graphql/index.ts",
+			"src/policy/coverage/index.ts",
 			"src/integrations/ory/index.ts",
 			"src/integrations/hono/index.ts",
 			"src/integrations/hono/ory.ts",

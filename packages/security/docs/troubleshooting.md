@@ -67,3 +67,34 @@ permission holds when it is in `scope` and, when the claim is an array, also in
 it. A malformed claim (a string, an object) holds nothing.
 
 **Fix:** grant the permission in the claim, or drop the claim.
+
+## `coverage: operation "<x>" is neither "METHOD /path" nor "Type.field"`
+
+**When:** an operation passed to `coverage()` has another shape, such as
+`/things` with no method or `Query:me`.
+
+**Fix:** write REST operations as `GET /things/{id}` (a method, a space, a path
+starting with `/`) and GraphQL ones as `Query.me`. `graphqlOperations()` and
+`openapiOperations()` produce them.
+
+## Every root field of a GraphQL API is refused after turning on `unmatched: deny`
+
+**When:** the document has `global.unmatched: deny` and a `graphql:` block, and
+a request to a `Query`, `Mutation` or `Subscription` field answers `FORBIDDEN`
+(or `UNAUTHENTICATED`) with the message *No rule matched Type.field, and
+global.unmatched is deny*.
+
+**Why:** since 4.6.0 `deny` applies to every root field no rule names. Before,
+this document failed to compile.
+
+**Fix:** name the field in `graphql:`, or run `coverage()` over
+`graphqlOperations(schema)` to list every field the file leaves out.
+
+## A subscription is refused with `errors` and no stream
+
+**When:** `subscribe()` returns `{ errors }` instead of an async iterator.
+
+**Why:** the rule (or `unmatched: deny`) refused the caller before
+`subscribe` ran; nothing was subscribed to.
+
+**Fix:** as for a refused query: grant the caller, or fix the rule.

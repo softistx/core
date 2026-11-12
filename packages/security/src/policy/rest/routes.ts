@@ -35,3 +35,22 @@ export function ruleSetsForMethod(
 	if (method !== 'HEAD') return [own];
 	return [own, policy.restRoutesByMethod.get('GET') ?? []];
 }
+
+/**
+ * The value a `{param}` or `:param` segment is replaced with before a path is
+ * matched. It MUST stay a value no literal segment is likely to be: a
+ * placeholder that could be a literal (`me`, say) would let a rule on
+ * `/users/me` cover `/users/{id}`.
+ */
+export const DEFAULT_PLACEHOLDER = '__id__';
+
+/** An operation path with its parameters made concrete, ready for a rule's matcher. */
+export function concretePath(
+	path: string,
+	placeholder: string = DEFAULT_PLACEHOLDER,
+): string {
+	// `{id}` in OpenAPI, `:id` in a route table and in the rules file.
+	return path
+		.replace(/\{[^}]+\}/g, placeholder)
+		.replace(/:[A-Za-z0-9_]+/g, placeholder);
+}

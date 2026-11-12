@@ -12,7 +12,7 @@
 				},
 				"unmatched": {
 					"default": "allow",
-					"description": "What a REST request no rule matches is answered. \"allow\" (the default, and the behaviour of every document written before this field existed) lets it through — the rules file adds protections to the paths it names and says nothing about the others. \"deny\" makes the file the EXHAUSTIVE statement of what this service exposes: an unnamed path is refused, 401 for an anonymous caller and 403 otherwise, exactly as a matched rule would refuse them. Turn it on only once every published operation has an entry — the point is that forgetting one then fails loudly instead of silently leaving it open. REST ONLY: see the note in the package README on why GraphQL has no equivalent.",
+					"description": "What a REST request, or a GraphQL root field, no rule matches is answered. \"allow\" (the default, and the behaviour of every document written before this field existed) lets it through — the rules file adds protections to the paths it names and says nothing about the others. \"deny\" makes the file the EXHAUSTIVE statement of what this service exposes: an unnamed path is refused, 401 for an anonymous caller and 403 otherwise, exactly as a matched rule would refuse them. Turn it on only once every published operation has an entry — the point is that forgetting one then fails loudly instead of silently leaving it open. On GraphQL it covers every root field of Query, Mutation and Subscription that no rule names (and the subscribe step of a subscription) when the document has a `graphql:` block; fields of other types are never touched.",
 					"type": "string",
 					"enum": ["allow", "deny"]
 				},

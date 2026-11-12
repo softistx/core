@@ -546,17 +546,14 @@ describe('evaluateRest — `global.unmatched`', () => {
 		expect(result.decision).toBe('DENY');
 	});
 
-	it('refuses to compile beside a `graphql:` block, rather than doing nothing there', async () => {
-		// `applyGraphqlPolicy` never wraps a field no rule names, so no default
-		// could reach it. Accepting the flag would say "closed" and mean
-		// "open on half the document".
+	it('compiles beside a `graphql:` block: GraphQL root fields are denied by applyGraphqlPolicy', () => {
 		expect(() =>
 			compilePolicy({
 				global: { unmatched: 'deny' },
 				rest: named,
 				graphql: { Query: { thing: { authenticated: true } } },
 			} as Rules),
-		).toThrow(/REST-only/);
+		).not.toThrow();
 	});
 });
 
