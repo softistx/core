@@ -95,3 +95,35 @@ without a `graphql:` block. Before, a document with both failed to compile.
 
 **Fix:** name the field under `graphql:`, or run `coverage()` over
 `graphqlOperations(schema)` to list every field the file leaves out.
+
+## ``Rule <METHOD path | Type.field>: `<term>` is not allowed in the restricted profile``
+
+**When:** `parseRules(raw, { profile: 'restricted' })` or
+`staticPolicySource(raw, { profile: 'restricted' })` met a rule term other than
+`public`, `authenticated`, `permissions` and `relations`. All refusals are
+listed, one per line, in a `RestrictedRulesError` (`violations`).
+
+**Why:** `expression` runs code, `authorities` and `keto` are the older
+spellings, and `cors` / `rateLimit` configure infrastructure; a restricted
+document may carry none of them.
+
+**Fix:** express the rule with `permissions` or `relations` (the replacement of
+`keto`), or parse the document with the default profile if you trust it.
+
+## `global.<key> is not allowed in the restricted profile` / `Section `<key>` is not allowed ...`
+
+**When:** the same call met `global.providers`, `global.cors`,
+`global.rateLimit`, another `global` key, or a top-level key other than
+`global`, `rest` and `graphql`.
+
+**Fix:** remove it from the document; configure it in the service instead.
+
+## `global.unmatched: only `deny` is allowed in the restricted profile`
+
+**When:** the document says `global.unmatched: allow` under the restricted
+profile.
+
+**Why:** a restricted document is exhaustive; what it does not name is refused.
+An absent value becomes `deny`.
+
+**Fix:** drop the line, or set `deny`.

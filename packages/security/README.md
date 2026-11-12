@@ -308,6 +308,33 @@ a document names its root fields, not the whole schema. Before 4.6.0
 [Coverage](#coverage-softistxsecuritypolicycoverage) for how to know the file
 names every root field.
 
+### Restricted profile and `PolicySource` (building block for remote rules)
+
+A rules document that arrives from elsewhere must not carry code or configure
+the service. `parseRules(raw, { profile: 'restricted' })` accepts only
+`public`, `authenticated`, `permissions` and `relations` (with their
+`onDeny` / `message` options) and forces `global.unmatched` to `deny`. It
+refuses `expression`, `authorities`, `keto` (use `relations`), `cors`,
+`rateLimit`, `global.providers` and any unknown key, naming each one:
+``Rule GET /x: `expression` is not allowed in the restricted profile``.
+`RestrictedRulesSchema` is the same grammar as a Zod schema.
+
+A `PolicySource` is where a guard will read its compiled policy from
+(`current()`, `subscribe()`); `isPolicySource` tells one from raw rules.
+`staticPolicySource` is the fixed one. Nothing consumes a source yet: remote
+rules build on it in the next releases.
+
+```ts
+import { isPolicySource, staticPolicySource } from '@softistx/security/policy';
+
+const source = staticPolicySource(
+  { rest: { '/me': { GET: { authenticated: true } } } },
+  { profile: 'restricted' },
+);
+source.current(); // the CompiledPolicy; subscribe() never fires
+isPolicySource(source); // true
+```
+
 ## GraphQL wrapper (`@softistx/security/policy/graphql`)
 
 Not re-exported from `@softistx/security/policy` — importing it pulls in `graphql`

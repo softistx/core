@@ -1,6 +1,17 @@
 import { parse as parseYaml } from 'yaml';
 import { type CompiledPolicy, compilePolicy } from './compile';
+import { assertRestrictedRules } from './restricted/restricted-check';
+import { RestrictedRulesSchema } from './restricted/restricted-rules.schema';
 import { type Rules, RulesSchema } from './rules.schema';
+
+export interface ParseRulesOptions {
+	/**
+	 * `restricted` accepts only `public`, `authenticated`, `permissions` and
+	 * `relations`, refuses code and infrastructure sections, and forces
+	 * `global.unmatched` to `deny`. Absent: the full grammar, unchanged.
+	 */
+	profile?: 'restricted';
+}
 
 /**
  * Validates already-parsed rules data against `RulesSchema` and precompiles
@@ -8,7 +19,14 @@ import { type Rules, RulesSchema } from './rules.schema';
  * parse once at startup, reuse the returned `CompiledPolicy` for every
  * request. Equivalent to `compilePolicy(RulesSchema.parse(raw))`.
  */
-export function parseRules(raw: unknown): CompiledPolicy {
+export function parseRules(
+	raw: unknown,
+	options?: ParseRulesOptions,
+): CompiledPolicy {
+	if (options?.profile === 'restricted') {
+		assertRestrictedRules(raw);
+		return compilePolicy(RestrictedRulesSchema.parse(raw) as Rules);
+	}
 	return compilePolicy(RulesSchema.parse(raw));
 }
 
