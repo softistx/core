@@ -2,7 +2,7 @@ import type { RemotePolicyOptions } from './types';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-function assertSecure(name: string, value: string) {
+export function assertSecure(name: string, value: string) {
 	const url = new URL(value);
 	if (url.protocol === 'https:') return;
 	if (url.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname)) return;

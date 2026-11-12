@@ -31,10 +31,14 @@ export async function pullSigned(options: PullOptions): Promise<Pulled> {
 		accept: 'application/jwt, text/plain',
 	};
 	try {
+		const { token: source } = options;
 		const token =
-			typeof options.token === 'function'
-				? await options.token()
-				: options.token;
+			typeof source === 'function'
+				? await raceAbort(
+						Promise.resolve().then(() => source()),
+						options.signal,
+					)
+				: source;
 		if (token) headers['authorization'] = `Bearer ${token}`;
 	} catch (error) {
 		throw new RemotePolicyError('FETCH_FAILED', 'the token function threw', {

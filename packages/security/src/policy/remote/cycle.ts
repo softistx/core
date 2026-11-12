@@ -1,3 +1,4 @@
+import type { JWTVerifyGetKey } from 'jose';
 import { RemotePolicyError } from './errors';
 import type { Holder } from './holder';
 import type { Keys } from './keys';
@@ -50,36 +51,76 @@ function withTimeout(parent: AbortSignal, ms: number) {
 	};
 }
 
+/**
+ * A provisional copy is checked against the live keys once they load: it is
+ * promoted (its `ver` becomes the floor) or, when they refuse it, dropped.
+ */
+async function settleProvisional(ctx: CycleContext, getKey: JWTVerifyGetKey) {
+	const held = ctx.holder.get();
+	if (!held?.provisional) return;
+	try {
+		await verifyPolicyToken(held.jws, getKey, {
+			typ: ctx.typ,
+			audience: ctx.audience,
+			now: ctx.now(),
+			ignoreExpiry: true,
+			...(ctx.issuer ? { issuer: ctx.issuer } : {}),
+		});
+		ctx.holder.promote();
+	} catch (error) {
+		if (
+			!(error instanceof RemotePolicyError) ||
+			error.code === 'FETCH_FAILED'
+		) {
+			throw error;
+		}
+		ctx.holder.drop();
+		ctx.fail(
+			new RemotePolicyError(
+				'STORE',
+				`the stored policy is refused by the live keys: ${error.message}`,
+				{ cause: error },
+			),
+		);
+	}
+}
+
 /** One pull, verify, hold and store cycle. Never throws; true when the rules changed. */
 export async function pullOnce(ctx: CycleContext): Promise<boolean> {
 	const timeout = withTimeout(ctx.signal, ctx.timeoutMs);
 	try {
 		await ctx.restored;
 		if (ctx.signal.aborted) return false;
+		const getKey = await ctx.keys.resolver();
+		await settleProvisional(ctx, getKey);
+		if (ctx.signal.aborted) return false;
 		const held = ctx.holder.get();
+		const etag = held && !held.provisional ? held.etag : undefined;
 		const pulled = await pullSigned({
 			url: ctx.url,
 			fetch: ctx.fetch,
 			signal: timeout.signal,
 			...(ctx.token !== undefined ? { token: ctx.token } : {}),
 			// A provisional copy is never confirmed by a 304: it must be re-verified live.
-			...(held && !held.provisional && held.etag ? { etag: held.etag } : {}),
+			...(etag ? { etag } : {}),
 		});
 		if (ctx.signal.aborted) return false;
 		if (pulled.notModified) {
+			if (!etag) {
+				throw new RemotePolicyError(
+					'HTTP_STATUS',
+					`${ctx.url} answered 304 to a request without If-None-Match`,
+				);
+			}
 			ctx.holder.confirm();
 			return false;
 		}
-		const verified = await verifyPolicyToken(
-			pulled.jws,
-			await ctx.keys.resolver(),
-			{
-				typ: ctx.typ,
-				audience: ctx.audience,
-				now: ctx.now(),
-				...(ctx.issuer ? { issuer: ctx.issuer } : {}),
-			},
-		);
+		const verified = await verifyPolicyToken(pulled.jws, getKey, {
+			typ: ctx.typ,
+			audience: ctx.audience,
+			now: ctx.now(),
+			...(ctx.issuer ? { issuer: ctx.issuer } : {}),
+		});
 		if (ctx.signal.aborted) return false;
 		if (held && !held.provisional && verified.ver < held.verified.ver) {
 			throw new RemotePolicyError(
@@ -87,19 +128,23 @@ export async function pullOnce(ctx: CycleContext): Promise<boolean> {
 				`ver ${verified.ver} is lower than the held ver ${held.verified.ver}`,
 			);
 		}
-		const changed = ctx.holder.hold(verified, {
+		const result = ctx.holder.hold(verified, {
 			jws: pulled.jws,
 			...(pulled.etag ? { etag: pulled.etag } : {}),
 		});
 		const jwks = ctx.keys.jwks();
-		if ((changed || held?.provisional) && ctx.store && jwks) {
-			const { jws, etag } = pulled;
+		if (result.store && ctx.store && jwks) {
 			await saveStored(
 				ctx.store,
-				{ jws, jwks, ...(etag ? { etag } : {}) },
+				{
+					jws: pulled.jws,
+					jwks,
+					...(pulled.etag ? { etag: pulled.etag } : {}),
+				},
 				ctx.fail,
 			);
 		}
+		const changed = result.changed;
 		return changed;
 	} catch (error) {
 		if (!ctx.signal.aborted) ctx.fail(wrap(error));

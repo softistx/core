@@ -74,7 +74,7 @@ describe('a forged store', () => {
 		await policy.ready;
 		await policy.refresh();
 		expect(policy.version()).toBe(2);
-		expect(errors).toEqual([]);
+		expect(errors.map((e) => e.code)).toEqual(['STORE']);
 		expect(changes).toEqual([999999, 2]);
 		expect(store.value?.jws).toBe(real.state.body);
 	});

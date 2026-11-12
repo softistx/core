@@ -110,7 +110,13 @@ describe('remotePolicy: refusals keep the last known good', () => {
 		track(policy);
 		await settled(policy);
 		await publisher.publish(1, '/other');
+		publisher.state.etag = '"other"';
 		expect(await policy.refresh()).toBe(false);
 		expect(changes).toEqual([1]);
+		const patterns = policy
+			.current()
+			?.restRoutesByMethod.get('GET')
+			?.map((route) => route.pattern);
+		expect(patterns).toEqual(['/a']);
 	});
 });

@@ -21,6 +21,11 @@ export interface HoldMeta {
 	verifiedAt?: number;
 }
 
+export interface HoldResult {
+	changed: boolean;
+	store: boolean;
+}
+
 export interface HolderOptions {
 	now: () => number;
 	logger: RemotePolicyLogger;
@@ -75,23 +80,40 @@ export function createHolder(options: HolderOptions) {
 		ready,
 		get: () => held,
 		/**
-		 * Holds `verified`; true when the served rules changed. A live token
-		 * replaces a provisional copy whatever its `ver`; an equal `ver` keeps
-		 * the held rules and refreshes only the etag and the verification time.
+		 * Holds `verified`. `changed` is true when the served rules changed;
+		 * `store` when the copy to keep on disk changed. A live token replaces a
+		 * provisional copy whatever its `ver`. An equal `ver` keeps the held
+		 * rules; a re-signed token (another `jws`) still replaces the held
+		 * token and its `exp`, so the store keeps a copy that has not expired.
 		 */
-		hold(verified: Verified, meta: HoldMeta): boolean {
+		hold(verified: Verified, meta: HoldMeta): HoldResult {
 			const previous = held;
 			const previousVer = previous?.verified.ver ?? null;
 			if (previous && !previous.provisional && previousVer === verified.ver) {
+				const resigned = previous.jws !== meta.jws;
+				if (resigned) {
+					previous.jws = meta.jws;
+					previous.verified = { ...verified, policy: previous.verified.policy };
+				}
 				if (meta.etag) previous.etag = meta.etag;
 				else delete previous.etag;
 				previous.verifiedAt = options.now();
-				return false;
+				return { changed: false, store: resigned };
 			}
 			replace(verified, meta);
-			if (previous?.provisional && previous.jws === meta.jws) return false;
+			if (previous?.provisional && previous.jws === meta.jws) {
+				return { changed: false, store: true };
+			}
 			notify(verified, previousVer);
-			return true;
+			return { changed: true, store: true };
+		},
+		/** The provisional copy verified against the live keys: it now sets the floor. */
+		promote() {
+			if (held) held.provisional = false;
+		},
+		/** Drops a provisional copy that the live keys refuse. */
+		drop() {
+			held = null;
 		},
 		confirm() {
 			if (held) held.verifiedAt = options.now();

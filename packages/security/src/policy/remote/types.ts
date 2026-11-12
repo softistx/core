@@ -50,11 +50,13 @@ export interface RemotePolicyOptions {
 	 * be trusted like the code; this pins which keys it may vouch for.
 	 */
 	trustedKeys?: string[];
-	/** Aborts a pull that takes longer. Default 10_000. */
+	/**
+	 * Aborts a pull, a discovery or a key fetch that takes longer, and bounds a
+	 * `store.read()` at start. Default 10_000.
+	 */
 	timeoutMs?: number;
 	/**
-	 * How long past its `exp` (or its `iat` without one) a stored copy is still
-	 * served. Beyond it the copy is refused (`STORE`). Default 86_400_000;
+	 * How long past its `exp` a stored copy is still served. Beyond it the copy is refused (`STORE`). Default 86_400_000;
 	 * `Infinity` never refuses.
 	 */
 	maxStaleMs?: number;

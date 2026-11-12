@@ -9,6 +9,8 @@ export interface LoadOptions {
 	issuer?: string;
 	trustedKeys?: string[];
 	maxStaleMs: number;
+	/** Bounds `store.read()`: a hung store is reported as `STORE`. */
+	timeoutMs: number;
 	now: () => number;
 	logger: RemotePolicyLogger;
 	fail: (error: RemotePolicyError) => void;
@@ -36,6 +38,21 @@ async function checkTrustedKeys(stored: StoredPolicy, trusted: string[]) {
 	}
 }
 
+async function readWithin(store: PolicyStore, ms: number) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_, reject) => {
+		timer = setTimeout(
+			() => reject(storeError(`store.read() did not answer within ${ms}ms`)),
+			ms,
+		);
+	});
+	try {
+		return await Promise.race([store.read(), timeout]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 /**
  * Reads the store and verifies the saved token offline against the saved key
  * set. The store vouches for itself, so the copy is only provisional: the
@@ -48,7 +65,7 @@ export async function loadStored(
 	options: LoadOptions,
 ): Promise<Restored | null> {
 	try {
-		const stored = await store.read();
+		const stored = await readWithin(store, options.timeoutMs);
 		if (!stored) return null;
 		if (options.trustedKeys)
 			await checkTrustedKeys(stored, options.trustedKeys);
@@ -64,6 +81,9 @@ export async function loadStored(
 				...(options.issuer ? { issuer: options.issuer } : {}),
 			},
 		);
+		if (verified.iat * 1000 > now) {
+			throw storeError('the stored policy was issued in the future');
+		}
 		const pastMs = now - (verified.exp ?? verified.iat) * 1000;
 		if (pastMs > options.maxStaleMs) {
 			throw storeError(
@@ -79,7 +99,7 @@ export async function loadStored(
 		return {
 			verified,
 			jws: stored.jws,
-			verifiedAt: Math.min(now, verified.iat * 1000),
+			verifiedAt: verified.iat * 1000,
 			...(stored.etag ? { etag: stored.etag } : {}),
 		};
 	} catch (error) {

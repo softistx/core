@@ -210,6 +210,11 @@ published document.
 
 ### `STORE`
 
+The stored copy is also dropped here when the live keys refuse it, and a hung
+`store.read()` is reported here after `timeoutMs`. A 304 to a request that sent
+no `If-None-Match` is `HTTP_STATUS`.
+
+
 **When:** the `PolicyStore` failed to read or write; the stored copy no longer
 verifies, is not yet valid (`nbf`), holds a key outside `trustedKeys`, or is
 further past its expiry than `maxStaleMs`; or the store file is malformed. A

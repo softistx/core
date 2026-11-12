@@ -408,10 +408,10 @@ the [guide](./docs/guide/remote-policy.md#startup)).
 | Option | Meaning |
 | --- | --- |
 | `url`, `audience`, `typ` | where to pull (https; http only for localhost, 127.0.0.1, ::1), the required `aud`, the required `typ` header |
-| `jwksUri` / `issuer` | at least one. `iss` must equal `issuer` whenever it is given. Without `jwksUri`, `jwks_uri` is discovered once from `/.well-known/openid-configuration`, whose `issuer` must match |
+| `jwksUri` / `issuer` | at least one; a discovered `jwks_uri` must be https too. `iss` must equal `issuer` whenever it is given. Without `jwksUri`, `jwks_uri` is discovered once from `/.well-known/openid-configuration`, whose `issuer` must match |
 | `token` | a string, or a function called on each pull, sent as `Authorization: Bearer` |
 | `intervalMs` | poll period, default `60000` |
-| `timeoutMs` | aborts a pull (and discovery) that takes longer, default `10000` |
+| `timeoutMs` | aborts a pull, a `token()` call, discovery or a key set fetch that takes longer, and bounds the start-up `store.read()`; default `10000` |
 | `store` | a `PolicyStore` (`read`, `write`) that survives restarts; `filePolicyStore(path)` writes atomically. Trust it like the code |
 | `trustedKeys` | JWK thumbprints a stored key set may hold; any other key and the stored copy is ignored |
 | `maxStaleMs` | how long past `exp` a stored copy is still served, default 24 h; `Infinity` never refuses |
@@ -420,7 +420,7 @@ the [guide](./docs/guide/remote-policy.md#startup)).
 | `fetch`, `now` | injectable, for tests |
 
 The result adds `ready`, `refresh()` (true when the rules changed), `stop()`
-(aborts the in-flight pull), `age()` and `version()`. Every failure keeps the
+(aborts the in-flight pull; a store write already started still lands), `age()` and `version()`. Every failure keeps the
 last good rules and reaches `onError` with a `code`: `FETCH_FAILED`,
 `HTTP_STATUS`, `SIGNATURE`, `CLAIMS`, `STALE_VERSION`, `RULES_REFUSED` or
 `STORE`. The token must be signed with RS256, PS256, ES256 or EdDSA and carry

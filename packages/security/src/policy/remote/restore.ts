@@ -23,6 +23,7 @@ export async function restoreFromStore(
 		typ: options.typ,
 		audience: options.audience,
 		maxStaleMs: options.maxStaleMs ?? DAY_MS,
+		timeoutMs: options.timeoutMs ?? 10_000,
 		now: deps.now,
 		logger: deps.logger,
 		fail: deps.fail,

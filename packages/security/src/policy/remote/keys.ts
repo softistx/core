@@ -5,6 +5,7 @@ import {
 	type RemoteJWKSet,
 } from 'jose';
 import { RemotePolicyError } from './errors';
+import { assertSecure } from './validate';
 
 export interface Keys {
 	/** The resolver for the remote key set; discovers `jwks_uri` first when needed. */
@@ -47,6 +48,7 @@ async function discover(options: KeysOptions): Promise<string> {
 		if (typeof document.jwks_uri !== 'string') {
 			throw new Error(`${url} has no jwks_uri`);
 		}
+		assertSecure('discovered jwks_uri', document.jwks_uri);
 		return document.jwks_uri;
 	} catch (error) {
 		throw new RemotePolicyError(
@@ -66,6 +68,7 @@ export function createKeys(options: KeysOptions): Keys {
 			set ??= (async () => {
 				const uri = options.jwksUri ?? (await discover(options));
 				current = createRemoteJWKSet(new URL(uri), {
+					timeoutDuration: options.timeoutMs,
 					[customFetch]: (url, init) => options.fetch(url, init),
 				});
 				return current;

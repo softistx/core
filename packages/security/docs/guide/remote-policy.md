@@ -32,9 +32,9 @@ resets `age()`. A `ver` lower than the held one is refused; an equal one keeps
 the held rules and only refreshes the ETag and `age()`. Any failure keeps
 serving the last good rules, calls `onError` and logs; the timer never throws
 and is `unref()`ed. A pull that takes longer than `timeoutMs` (default 10 s) is
-aborted as `FETCH_FAILED` and retried on the next tick. `stop()` clears the
-timer and aborts the in-flight pull: nothing is held, notified or written
-afterwards.
+aborted as `FETCH_FAILED`, as is a hung `token()` function or key set fetch (`timeoutMs` is also the key set fetch timeout) and retried on the next tick. `stop()` clears the
+timer and aborts the in-flight pull: nothing new is held, notified or
+written afterwards (a store write already in progress still lands).
 
 ```ts
 const policy = remotePolicy({
@@ -77,21 +77,30 @@ it. `filePolicyStore` writes the file with mode `0600` and holds the signed
 token, so keep it where only the service reads it.
 
 **The store is trusted like the code.** It carries its own key set, so anyone
-who can write it can mint a copy that verifies. Three limits keep that from
-becoming a lasting hold:
+who can write it can mint a copy that verifies against that key set. What
+bounds the damage:
 
-- a restored copy is **provisional**: it serves, but it sets no version floor,
-  is never confirmed by a 304, and the first token verified against the live
-  keys replaces it whatever its `ver`;
-- `trustedKeys` (JWK thumbprints) pins which keys a stored key set may hold; a
-  stored copy with any other key is ignored (`STORE`). Set it when you know the
-  publisher's keys;
-- `maxStaleMs` (default 24 h) bounds how far past `exp` (or `iat` without one)
-  a stored copy is served. Up to the bound an expired copy is accepted as last
-  known good and logged as a warning, since a publisher outage must not take
-  the service down; beyond it the copy is refused (`STORE`) and the service
-  fails closed. `Infinity` never refuses. `age()` of a restored copy counts
-  from its `iat`.
+- a restored copy is **provisional**: it serves, but sets no version floor and
+  is never confirmed by a 304. As soon as the live keys load, it is verified
+  against them. If they accept it, it is promoted: its `ver` becomes the floor
+  (so a replayed lower `ver` is `STALE_VERSION`) and its ETag is sent. If they
+  refuse it, it is dropped (`STORE`) and serving waits for the live token,
+  whatever its `ver`;
+- until the live keys are reachable, nothing but `trustedKeys` limits a forged
+  store: the copy serves unverified. `trustedKeys` (JWK thumbprints) pins which
+  keys a stored key set may hold; a stored copy with any other key is ignored
+  (`STORE`). Set it when you know the publisher's keys;
+- `maxStaleMs` (default 24 h) bounds how far past `exp` a stored copy is
+  served. Up to the bound an expired copy is accepted as last known good and
+  logged as a warning, since a publisher outage must not take the service
+  down; beyond it the copy is refused (`STORE`) and the service fails closed.
+  `Infinity` never refuses. `age()` of a restored copy counts from its `iat`,
+  and a stored `iat` in the future is refused.
+
+A re-signed token with the same `ver` (a later `exp`) keeps the served rules
+but replaces the stored token, so the copy on disk does not expire while the
+rules stay unchanged. `store.read()` is bounded by `timeoutMs`; a hung store is
+reported as `STORE` and the pull goes on without a copy.
 
 A stored copy whose token is not yet valid (`nbf`) or no longer verifies is
 ignored. Store failures arrive as `STORE` and never stop serving.

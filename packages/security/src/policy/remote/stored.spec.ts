@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'bun:test';
+import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RemotePolicyError } from './errors';
@@ -16,10 +16,8 @@ import { remotePolicy } from './remote-policy';
 import type { PolicyStore, RemotePolicy, StoredPolicy } from './types';
 
 const live: RemotePolicy[] = [];
-const dirs: string[] = [];
-afterEach(async () => {
+afterEach(() => {
 	for (const p of live.splice(0)) p.stop();
-	for (const d of dirs.splice(0)) await rm(d, { recursive: true, force: true });
 });
 
 const memoryStore = (): PolicyStore & { value: StoredPolicy | null } => ({
@@ -77,7 +75,7 @@ describe('remotePolicy: the store', () => {
 		expect(publisher.state.calls.rules - before).toBeLessThanOrEqual(1);
 	});
 
-	it('does not send the stored etag: a restored copy is re-verified live first', async () => {
+	it('sends the stored etag once the live keys have verified the stored copy', async () => {
 		const publisher = await createPublisher();
 		await publisher.publish(2);
 		const store = memoryStore();
@@ -85,10 +83,8 @@ describe('remotePolicy: the store', () => {
 		const second = boot(publisher, store);
 		await second.ready;
 		await second.refresh();
-		expect(publisher.state.conditional.at(-1)).toBeNull();
-		expect(second.version()).toBe(2);
-		await second.refresh();
 		expect(publisher.state.conditional.at(-1)).toBe('"v2"');
+		expect(second.version()).toBe(2);
 	});
 
 	it('serves an expired stored copy as last known good, with a warning', async () => {
@@ -140,9 +136,16 @@ describe('remotePolicy: the store', () => {
 });
 
 describe('filePolicyStore', () => {
+	let root = '';
+	beforeAll(async () => {
+		root = await mkdtemp(join(tmpdir(), 'remote-policy-'));
+	});
+	afterAll(async () => {
+		await rm(root, { recursive: true, force: true });
+	});
+
 	it('reads null when absent, writes atomically and round-trips', async () => {
-		const dir = await mkdtemp(join(tmpdir(), 'remote-policy-'));
-		dirs.push(dir);
+		const dir = join(root, 'round-trip');
 		const path = join(dir, 'nested', 'policy.json');
 		const store = filePolicyStore(path);
 		expect(await store.read()).toBeNull();
@@ -159,8 +162,8 @@ describe('filePolicyStore', () => {
 	});
 
 	it('throws on a file that is not a stored policy', async () => {
-		const dir = await mkdtemp(join(tmpdir(), 'remote-policy-'));
-		dirs.push(dir);
+		const dir = join(root, 'malformed');
+		await mkdir(dir, { recursive: true });
 		const path = join(dir, 'p.json');
 		await Bun.write(path, '{"x":1}');
 		await expect(filePolicyStore(path).read()).rejects.toThrow(
