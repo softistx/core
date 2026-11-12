@@ -18,6 +18,14 @@ export function compileGraphqlEntry(
 				'a signed-in caller or admits anonymous ones.',
 		);
 	}
+	if (rule.public && rule.relations?.length) {
+		throw new Error(
+			`Invalid rule for ${operationType}.${field}: \`public\` and ` +
+				'`relations` are contradictory — a relation check asks what the ' +
+				'caller may do to an object, and a public rule admits callers ' +
+				'there is nothing to ask about.',
+		);
+	}
 	if (rule.public && rule.keto?.length) {
 		throw new Error(
 			`Invalid rule for ${operationType}.${field}: \`public\` and ` +

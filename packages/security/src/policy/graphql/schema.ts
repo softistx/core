@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { zGraphqlKetoCheck, zRuleEntry } from '../rule-entry.schema';
+import { zGraphqlKetoCheck } from '../keto.schema';
+import { zGraphqlRelationCheck } from '../relations.schema';
+import { zRuleEntry } from '../rule-entry.schema';
 
 // ---------------------------------------------------------------------------
 // GraphQL rules  →  type name → field name → rule entry
@@ -40,6 +42,22 @@ export const zGraphqlRuleEntry = zRuleEntry.extend({
 				'permission evaluator — a rule that asks for one without it throws ' +
 				'rather than denying. NOT for a field that answers a LIST: that is ' +
 				'a Keto query folded into the read, not a check.',
+		),
+	/**
+	 * Backend-neutral per-object relation checks. `keto` stays parsed as an
+	 * alias with identical decisions; a rule may carry both, `keto` first.
+	 * Every check goes to the `RelationChecker` in ONE batched call.
+	 */
+	relations: z
+		.array(zGraphqlRelationCheck)
+		.optional()
+		.describe(
+			'Per-object relation checks answered by the relation checker, ' +
+				'evaluated in order after `authorities`, `permissions`, `expression` ' +
+				'and `keto`. Same grammar, denials and ladder as `keto`, with ' +
+				'`require`/`relation` in place of `permissions`/`permit`. Requires a ' +
+				'relation checker (`oryRelations()`) — a rule that asks for one ' +
+				'without it throws rather than denying.',
 		),
 });
 

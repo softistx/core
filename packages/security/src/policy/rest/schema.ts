@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { zRestKetoCheck, zRuleEntry } from '../rule-entry.schema';
+import { zRestKetoCheck } from '../keto.schema';
+import { zRestRelationCheck } from '../relations.schema';
+import { zRuleEntry } from '../rule-entry.schema';
 
 // ---------------------------------------------------------------------------
 // REST rules  →  path pattern → HTTP method → rule entry
@@ -39,6 +41,22 @@ export const zRestRuleEntry = zRuleEntry.extend({
 				'with its own denial: list `view` (NOT_FOUND) then `edit` ' +
 				'(FORBIDDEN) to get the 404-then-403 ladder. Requires the guard to ' +
 				'be given a permission evaluator — a rule that asks for one ' +
+				'without it throws rather than denying.',
+		),
+	/**
+	 * Backend-neutral per-object relation checks. `keto` stays parsed as an
+	 * alias with identical decisions; a rule may carry both, `keto` first.
+	 * Every check goes to the `RelationChecker` in ONE batched call.
+	 */
+	relations: z
+		.array(zRestRelationCheck)
+		.optional()
+		.describe(
+			'Per-object relation checks answered by the relation checker, ' +
+				'evaluated in order after `authorities`, `permissions`, `expression` ' +
+				'and `keto`. Same grammar, denials and ladder as `keto`, with ' +
+				'`require`/`relation` in place of `permissions`/`permit`. Requires a ' +
+				'relation checker (`oryRelations()`) — a rule that asks for one ' +
 				'without it throws rather than denying.',
 		),
 });

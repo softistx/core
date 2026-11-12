@@ -4,7 +4,11 @@ import { defaultFieldResolver, GraphQLError, isNonNullType } from 'graphql';
 import type { PolicyClaims } from '../claims.types';
 import { lazyKetoDeps } from '../keto-rungs';
 import { parseRules } from '../load-rules';
-import type { PermissionEvaluator, PolicySubject } from '../permissions.types';
+import type {
+	PermissionEvaluator,
+	PolicySubject,
+	RelationChecker,
+} from '../permissions.types';
 import { evaluateGraphql } from './evaluator';
 
 export interface ApplyGraphqlPolicyOptions {
@@ -17,12 +21,12 @@ export interface ApplyGraphqlPolicyOptions {
 	getClaims: (context: unknown) => PolicyClaims;
 
 	/**
-	 * Supplies the caller and the Keto evaluator for fields whose rule carries
-	 * `keto`. Use `ketoPermissions()` from
-	 * `@softistx/security/integrations/graphql/keto`, on a server whose context
+	 * Supplies the caller and the relation backend for fields whose rule carries
+	 * `keto` or `relations`. Use `oryRelations()` from
+	 * `@softistx/security/integrations/graphql/ory`, on a server whose context
 	 * carries what `useOryAuth(ory)` and `useKetoChecks(ory)` publish. Rules
-	 * with no `keto` term need nothing, and it is called only when the
-	 * field's rule reaches a `keto` rung — once per resolution.
+	 * with neither `keto` nor `relations` need nothing, and it is called only when the
+	 * field's rule reaches a `keto` or `relations` rung — once per resolution.
 	 *
 	 * Declared structurally rather than imported from that module, because it
 	 * imports `stx-sdk` and this file must not — a server whose rules ask Keto
@@ -30,7 +34,8 @@ export interface ApplyGraphqlPolicyOptions {
 	 */
 	permissions?: (context: unknown) => {
 		subject: PolicySubject | null | undefined;
-		evaluatePermissions: PermissionEvaluator;
+		evaluatePermissions?: PermissionEvaluator;
+		checkRelations?: RelationChecker;
 	};
 
 	/**
@@ -68,13 +73,13 @@ export class NonNullRuleFieldError extends Error {
  * `Mutation`/`Subscription` root fields as well as any other object type
  * declared in the policy, e.g. `User.email`), the field's resolver is
  * replaced with a wrapper that runs the same checks as `evaluateGraphql` —
- * authentication floor, authorities, expression, then any `keto` rungs — and
+ * authentication floor, authorities, permissions, expression, then any `keto` and `relations` rungs — and
  * either throws a `GraphQLError` or delegates to the original resolver
  * (`defaultFieldResolver` when the field had none). Fields with no rule entry
  * are left completely untouched.
  *
  * The error carries the code the refusal earned: `UNAUTHENTICATED` for a
- * caller the floor turned away, `NOT_FOUND` for a Keto rung declaring it, and
+ * caller the floor turned away, `NOT_FOUND` for a `keto` or `relations` rung declaring it, and
  * `FORBIDDEN` otherwise. Its message is the rule's i18n key when it named one
  * — the same keys `@check` uses, so a field guarded here and a field guarded
  * by the directive refuse in the same words.
@@ -117,7 +122,7 @@ export function applyGraphqlPolicy(
 					// Per request, because both halves are: the subject is this
 					// caller, and the evaluator closes over this request's Keto
 					// answer cache. And only once this field's rule reaches a
-					// `keto` rung: `ketoPermissions()` throws without
+					// `keto` or `relations` rung: `oryRelations()` throws without
 					// `useKetoChecks`, which must not break a field that never
 					// asks Keto anything.
 					const permissions = lazyKetoDeps(() =>

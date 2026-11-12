@@ -35,7 +35,7 @@ export function objectsOfTerm(
 	);
 	if (ids.length === 0) {
 		throw new Error(
-			`Policy: Keto term "${term.namespace}#${term.permit}" read "${term.id}", which resolved no object id`,
+			`Policy: relation term "${term.namespace}#${term.permit}" read "${term.id}", which resolved no object id`,
 		);
 	}
 	return ids;

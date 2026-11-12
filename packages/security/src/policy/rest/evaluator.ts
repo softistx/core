@@ -1,11 +1,10 @@
 import type { PolicyClaims } from '../claims.types';
 import type { CompiledPolicy, CompiledRestRoute } from '../compile';
-import {
-	checkAuthorities,
-	isAuthenticated,
-	runCompiledExpression,
-} from '../evaluation.utils';
+import { isAuthenticated } from '../evaluation.utils';
 import { evaluateKetoRungs, type KetoDeps } from '../keto-rungs';
+import type { PermissionTerm } from '../permissions.types';
+import { evaluateRelationsTerm } from '../relation-rungs';
+import { localRefusal } from './local-checks';
 import { objectsOfTerm } from './permission-paths';
 import { ruleSetsForMethod } from './routes';
 
@@ -47,7 +46,7 @@ export interface EvaluateResult {
 	decision: 'ALLOW' | 'DENY' | 'NOT_APPLICABLE' | 'UNAUTHENTICATED';
 	reason: string;
 	/**
-	 * Only on DENY, and only from a Keto term. Absent means FORBIDDEN — so
+	 * Only on DENY, and only from a `keto` or `relations` term. Absent means FORBIDDEN — so
 	 * every refusal that existed before this field did keeps answering 403.
 	 */
 	denial?: 'NOT_FOUND' | 'FORBIDDEN';
@@ -70,17 +69,18 @@ export interface EvaluateResult {
  *   2. Path pattern matched via each precompiled path-to-regexp matcher,
  *      in document order, until one matches
  *   3. Authority groups checked (AND outer / OR inner) — DENY on failure
- *   4. Expression evaluated with `{ claims, req }` in scope — DENY on failure
- *   5. Keto terms, in order, each with its own denial — DENY on failure
- *   6. Every check passes → ALLOW
+ *   4. `permissions` (DNF over scope and the permissions claim) — DENY on failure
+ *   5. Expression evaluated with `{ claims, req }` in scope — DENY on failure
+ *   6. `keto` rungs, then `relations` rungs, each with its own denial — DENY
+ *   7. Every check passes → ALLOW
  *
- * The Keto terms come last on purpose: the three checks above them are local
+ * The relation-backed terms come last on purpose: the three checks above them are local
  * and synchronous, and there is no reason to cross the network for a question
  * that is already answerable here.
  *
  * Returns NOT_APPLICABLE when no path entry matches for that method — which
  * every caller treats as open. A path a rules file does not name is not
- * guarded by it, and adding Keto terms does not change that; mount the guard
+ * guarded by it, and adding `keto` or `relations` terms does not change that; mount the guard
  * on a prefix, and keep whatever answers the authentication floor.
  *
  * Unless the document says `global.unmatched: deny`, in which case an unnamed
@@ -163,7 +163,7 @@ function unmatched(
 	return { decision: 'NOT_APPLICABLE', reason };
 }
 
-/** One matched route's checks, in order: floor, authorities, expression, keto. */
+/** One matched route's checks, in order: floor, authorities, permissions, expression, keto, relations. */
 async function evaluateRoute(
 	route: CompiledRestRoute,
 	params: Partial<Record<string, string | string[]>>,
@@ -172,70 +172,41 @@ async function evaluateRoute(
 	deps: RestEvaluateDeps,
 ): Promise<EvaluateResult> {
 	// Merge path captures with caller-supplied params; caller wins on collision
-	const mergedParams: Record<string, string> = {
-		...(params as Record<string, string>),
-		...(input.req?.params ?? {}),
+	const req = {
+		...(input.req ?? {}),
+		params: {
+			...(params as Record<string, string>),
+			...(input.req?.params ?? {}),
+		},
 	};
 
-	const req = { ...(input.req ?? {}), params: mergedParams };
-
-	// Authentication floor — before authorities, so a route that asks
-	// for nothing in particular still refuses anonymous callers.
-	if (!route.rule.public && !isAuthenticated(input.claims)) {
-		return {
-			decision: 'UNAUTHENTICATED',
-			reason: `${method} ${route.pattern} requires an authenticated caller`,
-		};
-	}
-
-	// Substitute `$domain` into a LOCAL copy of the authority groups — never
-	// write back onto `route.rule.authorities`, which lives inside the
-	// long-lived, shared compiled policy reused across every request.
-	// Mutating it in place would permanently bake the first request's
-	// domain value into the cached rule, corrupting authority checks for
-	// every subsequent request (including ones for a different domain).
-	let authorities = route.rule.authorities;
-	if (route.hasDomainPlaceholder && params['domain']) {
-		const domainValue = params['domain'].toString();
-		authorities = authorities?.map((group) =>
-			group.map((authority) => authority.replaceAll('$domain', domainValue)),
-		);
-	}
-
-	// Authority check
-	if (!checkAuthorities({ authorities }, input.claims)) {
-		return {
-			decision: 'DENY',
-			reason: `Insufficient authorities for ${method} ${input.path}`,
-		};
-	}
-
-	// Expression check
-	if (route.compiledExpression) {
-		const exprResult = runCompiledExpression(
-			route.compiledExpression,
-			input.claims,
-			req,
-		);
-		if (!exprResult.passed) {
-			return { decision: 'DENY', reason: exprResult.message };
-		}
-	}
+	const local = localRefusal(route, params, method, input, req);
+	if (local) return local;
 
 	// Keto rungs, in document order, each with its own denial — the
 	// 404-then-403 ladder. Walked by the one function the GraphQL
 	// evaluator also calls.
+	const objectsOf = (term: PermissionTerm) => objectsOfTerm(term, req);
+	const where = `${method} ${route.pattern}`;
+	const at = `${method} ${input.path}`;
 	const refusal = await evaluateKetoRungs(
 		route.rule.keto,
 		deps,
-		(term) => objectsOfTerm(term, req),
-		`${method} ${route.pattern}`,
-		`${method} ${input.path}`,
+		objectsOf,
+		where,
+		at,
 	);
 	if (refusal) return refusal;
 
-	return {
-		decision: 'ALLOW',
-		reason: `Matched rule for ${method} ${route.pattern}`,
-	};
+	// Relation rungs: the neutral term, one batched checker call per rung.
+	const relationRefusal = await evaluateRelationsTerm(
+		route.rule.relations,
+		deps,
+		objectsOf,
+		where,
+		at,
+	);
+	if (relationRefusal) return relationRefusal;
+
+	return { decision: 'ALLOW', reason: `Matched rule for ${where}` };
 }

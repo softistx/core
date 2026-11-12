@@ -3,7 +3,13 @@ import type {
 	PermissionRequirement,
 	PermissionTerm,
 	PolicySubject,
+	RelationChecker,
 } from './permissions.types';
+import {
+	denialOf,
+	evaluateRelationRungs,
+	type RelationRung,
+} from './relation-rungs';
 import type { EvaluateResult } from './rest/evaluator';
 
 /** One declared check: a requirement, and how ITS failure is answered. */
@@ -21,6 +27,11 @@ export interface KetoDeps {
 	 * takes it rather than importing one.
 	 */
 	evaluatePermissions?: PermissionEvaluator | undefined;
+	/**
+	 * The batched relation port, called once per rung. Serves the `relations`
+	 * term, and the `keto` alias when `evaluatePermissions` is absent.
+	 */
+	checkRelations?: RelationChecker | undefined;
 	/** The Keto subject. In an Ory-native app this is `claims.sub`. */
 	subject?: PolicySubject | null | undefined;
 }
@@ -46,6 +57,9 @@ export function lazyKetoDeps(resolve: () => KetoDeps | undefined): KetoDeps {
 	return {
 		get evaluatePermissions() {
 			return deps()?.evaluatePermissions;
+		},
+		get checkRelations() {
+			return deps()?.checkRelations;
 		},
 		get subject() {
 			return deps()?.subject;
@@ -76,6 +90,21 @@ export async function evaluateKetoRungs(
 	if (!rungs?.length) return undefined;
 
 	for (const rung of rungs) {
+		if (!deps.evaluatePermissions && deps.checkRelations) {
+			// The alias path: a `keto` rung is a `relations` rung whose
+			// relation is called `permit`. Same walk, same denials.
+			if (!deps.subject) return noSubject(where);
+			const refusal = await evaluateRelationRungs(
+				[ketoToRelationRung(rung)],
+				deps.checkRelations,
+				deps.subject,
+				objectsOf,
+				'Keto',
+				describeWhere,
+			);
+			if (refusal) return refusal;
+			continue;
+		}
 		if (!deps.evaluatePermissions) {
 			throw new Error(
 				`Policy: ${where} declares a \`keto\` check, but no permission ` +
@@ -92,10 +121,7 @@ export async function evaluateKetoRungs(
 			// `useOryAuth()`, say. There is nobody to ask Keto about, so this
 			// fails closed. (A `public` rule would land here too, which is why
 			// compilePolicy refuses to pair it with `keto`.)
-			return {
-				decision: 'UNAUTHENTICATED',
-				reason: `${where} needs a subject to ask Keto about`,
-			};
+			return noSubject(where);
 		}
 
 		const allowed = await deps.evaluatePermissions(
@@ -105,18 +131,10 @@ export async function evaluateKetoRungs(
 		);
 
 		if (!allowed) {
-			return {
-				decision: 'DENY',
-				denial: rung.onDeny,
-				// The same fallbacks as `ketoCheck()` and the `@check` directive:
-				// rails that refuse the same thing must say it with the same words.
-				message:
-					rung.message ??
-					(rung.onDeny === 'FORBIDDEN'
-						? 'errors.insufficient-permissions'
-						: 'errors.not-found'),
-				reason: `Keto refused ${describe(rung.permissions)} for ${describeWhere}`,
-			};
+			return denialOf(
+				rung,
+				`Keto refused ${describe(rung.permissions)} for ${describeWhere}`,
+			);
 		}
 	}
 
@@ -130,4 +148,26 @@ function describe(requirement: PermissionRequirement): string {
 			group.map((term) => `${term.namespace}#${term.permit}`).join(' and '),
 		)
 		.join(' or ');
+}
+
+function noSubject(where: string): EvaluateResult {
+	return {
+		decision: 'UNAUTHENTICATED',
+		reason: `${where} needs a subject to ask Keto about`,
+	};
+}
+
+/** The neutral form of a `keto` rung: `permit` becomes `relation`. */
+export function ketoToRelationRung(rung: KetoRung): RelationRung {
+	return {
+		require: rung.permissions.map((group) =>
+			group.map((term) => ({
+				namespace: term.namespace,
+				relation: term.permit,
+				id: term.id,
+			})),
+		),
+		onDeny: rung.onDeny,
+		message: rung.message,
+	};
 }

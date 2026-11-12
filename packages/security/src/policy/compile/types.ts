@@ -18,7 +18,7 @@ export interface CompiledRestRoute {
 	hasDomainPlaceholder: boolean;
 	compiledExpression?: CompiledExpression;
 	/**
-	 * True when some Keto term on this route reads `json.<path>`, so the guard
+	 * True when some `keto` or `relations` term on this route reads `json.<path>`, so the guard
 	 * knows to buffer the request body. Precomputed for the same reason
 	 * `hasDomainPlaceholder` is: the request path must not re-scan the rule.
 	 */

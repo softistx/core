@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import { zCorsConfig, zRateLimitConfig } from './global-config.schema';
 import { zGraphqlRules } from './graphql/schema';
 import { zRestRules } from './rest/schema';
-import { zCorsConfig, zRateLimitConfig } from './rule-entry.schema';
 
 export { zGraphqlRules } from './graphql/schema';
 export { zRestRules } from './rest/schema';
