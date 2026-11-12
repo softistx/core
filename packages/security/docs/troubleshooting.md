@@ -2,6 +2,28 @@
 
 One entry per error, headed by the message as the code throws it.
 
+## `Unrecognized key: "rule"` (a rules document that no longer loads)
+
+**When:** `parseRules`, `loadRulesFromFile`, `policyGuard` or `applyGraphqlPolicy`
+throws a Zod `unrecognized_keys` error whose `keys` lists a top-level key of the
+document.
+
+**Why:** a rules document accepts `global`, `rest` and `graphql` at its top
+level, and keys starting with `x-`. Since 5.0.0 any other key throws; before, it
+was dropped silently, so `rset:` instead of `rest:` left an empty policy.
+
+**Fix:** rename the typo, or keep an extension block (YAML anchors) under an
+`x-` prefix:
+
+```yaml
+x-rungs:
+  admin: &admin
+    authorities: [[ADMIN]]
+rest:
+  /users:
+    GET: *admin
+```
+
 ## `Policy: <rule> declares a `relations` check, but no relation checker was supplied. Pass one ...`
 
 **When:** a rule carries `relations` and `evaluateRest` / `evaluateGraphql` ran

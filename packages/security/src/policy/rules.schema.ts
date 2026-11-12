@@ -89,19 +89,46 @@ export const zGlobalConfig = z.object({
 // Top-level rules document schema
 // ---------------------------------------------------------------------------
 
+/**
+ * The document itself: `global`, `rest` and `graphql`, and nothing else. A
+ * strict object, so a typo'd top-level key (`rule:`, `rset:`) fails at
+ * construction instead of being stripped and leaving the document an empty
+ * policy.
+ */
+const zRulesDocument = z.strictObject({
+	global: zGlobalConfig
+		.optional()
+		.describe(
+			'Global configuration applied across all rules in this document.',
+		),
+	rest: zRestRules.optional(),
+	graphql: zGraphqlRules.optional(),
+});
+
+/** Whether a top-level key is an extension block (`x-rungs`, `x-common`). */
+export function isExtensionKey(key: string): boolean {
+	return key.startsWith('x-');
+}
+
+/**
+ * Drops the `x-` keys of a raw document. They exist for YAML anchors
+ * (`x-rungs: &admin ...`), which the YAML parser has already resolved by the
+ * time the document gets here, so nothing downstream reads them.
+ */
+function stripExtensionKeys(raw: unknown): unknown {
+	if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return raw;
+	return Object.fromEntries(
+		Object.entries(raw).filter(([key]) => !isExtensionKey(key)),
+	);
+}
+
 export const RulesSchema = z
-	.object({
-		global: zGlobalConfig
-			.optional()
-			.describe(
-				'Global configuration applied across all rules in this document.',
-			),
-		rest: zRestRules.optional(),
-		graphql: zGraphqlRules.optional(),
-	})
+	.preprocess(stripExtensionKeys, zRulesDocument)
 	.describe(
 		'Authorization policy document consumed by @softistx/security/policy — ' +
-			'defines REST and/or GraphQL access rules and global configuration.',
+			'defines REST and/or GraphQL access rules and global configuration. ' +
+			'Unknown top-level keys are rejected; keys starting with `x-` are ' +
+			'accepted for YAML anchors and dropped.',
 	);
 
 export type Rules = z.infer<typeof RulesSchema>;

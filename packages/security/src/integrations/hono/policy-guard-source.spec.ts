@@ -76,6 +76,12 @@ describe('policyGuard over a PolicySource', () => {
 		expect(() => policyGuard({ rest: 'nope' })).toThrow();
 	});
 
+	it('throws for raw rules with an unknown top-level key, naming it', () => {
+		expect(() =>
+			appWith({ rule: { '/a': { GET: { authenticated: true } } } }),
+		).toThrow(/rule/);
+	});
+
 	it('throws for an unbranded { current, subscribe } instead of allowing everything', () => {
 		const lookalike = { current: () => null, subscribe: () => () => {} };
 		expect(() => policyGuard(lookalike)).toThrow('not a valid PolicySource');

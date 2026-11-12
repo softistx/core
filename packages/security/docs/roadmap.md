@@ -4,13 +4,11 @@ A direction, not a commitment: no dates, and the version an entry shipped in is 
 
 ## Now
 
-Nothing yet.
+- **5.0.0: installs without registry credentials** — no dependency on the internal shared packages (a local claims key, a `PolicyRefusal` error that replaces the shared exception class, an optional `logger`), unknown top-level keys of a rules document throw (`x-` keys stay for YAML anchors), and a public npm publish. Breaking: code that catches the old exception type moves to `PolicyRefusal`, and typo'd top-level keys must be fixed. [#365](https://github.com/softistx/nxgt-core/issues/365)
 
 ## Next
 
-In this order; each builds on the one before.
-
-- **5.0.0: installs without registry credentials** — no dependency on the internal shared packages (a local claims key, a `PolicyRefusal` error that replaces the shared exception class, an optional `logger`), and a public npm publish. Breaking: code that catches the old exception type moves to `PolicyRefusal`. [#365](https://github.com/softistx/nxgt-core/issues/365)
+Nothing yet.
 
 ## Later
 

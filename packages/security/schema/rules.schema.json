@@ -1,5 +1,6 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
+	"description": "Authorization policy document consumed by @softistx/security/policy — defines REST and/or GraphQL access rules and global configuration. Unknown top-level keys are rejected; keys starting with `x-` are accepted for YAML anchors and dropped.",
 	"type": "object",
 	"properties": {
 		"global": {
@@ -3470,5 +3471,7 @@
 		}
 	},
 	"additionalProperties": false,
-	"description": "Authorization policy document consumed by @softistx/security/policy — defines REST and/or GraphQL access rules and global configuration."
+	"patternProperties": {
+		"^x-": {}
+	}
 }
