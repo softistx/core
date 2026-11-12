@@ -164,7 +164,7 @@ unknown HTTP method, or a malformed value for an allowed term. Each line is
 `ZodError` for the same mistake; the restricted one maps it so a caller
 handles one error type.
 
-## A request answers 503 `errors.service-unavailable`, or GraphQL says `UNAVAILABLE`
+## A request answers 503 `errors.service-unavailable`, or GraphQL says `SERVICE_UNAVAILABLE`
 
 **When:** a guard was given a `PolicySource` (`remotePolicy()`) that holds no
 policy: before its first successful pull, after the held copy passed
@@ -183,8 +183,17 @@ with the next accepted pull.
 ## Remote policy errors
 
 `remotePolicy()` reports every failure through `onError` as a
-`RemotePolicyError` with a `code`. The last good rules keep serving in each
-case; `current()` is `null` only until the first success.
+`RemotePolicyError` with a `code`. A failed pull keeps the last good rules
+serving. Two cases withdraw them: `EXPIRED` (the held copy is past its expiry
+beyond `maxStaleMs`) and a restored copy the live keys refuse (`STORE`);
+`current()` is then `null` and the guards answer 503 until a pull succeeds.
+
+**Retired keys.** A held copy signed by a key the publisher has since retired
+stays served until a pull brings a token signed by a live key (a 304 keeps it,
+unchecked), or until `exp + maxStaleMs`. A stored copy restored at restart is
+different: the live keys check it before the first pull and drop it when they
+refuse it (reported as `STORE`). To drop a held copy sooner, lower
+`maxStaleMs` or restart with a `store`.
 
 ### `FETCH_FAILED`
 
@@ -221,6 +230,20 @@ malformed, or an equal `ver` arrives with different rules, also right after a wi
 **Fix:** align `typ`, `audience` and `issuer` with the publisher; check both
 clocks.
 
+### `the held policy is <n>s past its expiry, beyond maxStaleMs: withdrawn`
+
+**Code:** `EXPIRED`. **When:** the held copy (live or restored) is older than
+`exp + maxStaleMs`, usually because the publisher has been unreachable.
+Subscribers hear `null` and the guards answer 503. **Fix:** restore the
+publisher; raise `maxStaleMs` if an outage may legitimately outlast it. The
+guards recover on the next accepted pull.
+
+### `<what> is larger than 1048576 bytes`
+
+**Code:** `TOO_LARGE`. **When:** the policy response, the key set or the
+discovery document exceeds 1 MiB. **Fix:** shrink the published document;
+check `url` does not point at something else.
+
 ### `STALE_VERSION`
 
 **When:** the token's `ver` is lower than the held one (a rollback or a stale
@@ -246,13 +269,46 @@ for the live keys or for `maxStaleMs` (also checked while serving) is gone, and
 `current()` is `null` until a pull succeeds. The next accepted change rewrites
 the stored copy.
 
-### `remotePolicy: give jwksUri, issuer, or both`
+### `remotePolicy: give `jwksUri`, `issuer`, or both`
 
-**When:** the constructor got neither. It throws a `TypeError`. **Fix:** pass
+**When:** the constructor got neither. It throws a `RemotePolicyConfigError` (a `TypeError`). **Fix:** pass
 `jwksUri`, or `issuer` to discover it.
 
-### `remotePolicy: url must be https (http only for localhost, 127.0.0.1 or ::1)`
+### `remotePolicy: `url` must be https (http only for localhost, 127.0.0.1 or ::1), got <protocol>//<host>`
 
 **When:** `url`, `jwksUri` or `issuer` is `http:` on another host. It throws a
-`TypeError` at construction. **Fix:** use `https:`; for local development use
+`RemotePolicyConfigError` at construction. **Fix:** use `https:`; for local development use
 `localhost`, `127.0.0.1` or `::1`.
+
+### `remotePolicy: `timeoutMs` must be an integer from 1 to 2147483647, got <value>`
+
+**When:** `timeoutMs` is NaN, zero, negative, fractional, infinite or above
+2147483647 (the largest timer delay; the key library also rejects a fractional
+timeout). It throws a `RemotePolicyConfigError` at construction, not a hung
+timer later. **Fix:** pass a whole number of milliseconds in range.
+
+### `remotePolicy: `intervalMs` must be an integer from 1 to 2147483647, got <value>`
+
+**When:** the same rule for `intervalMs`. **Fix:** pass a whole number of
+milliseconds in range.
+
+### `remotePolicy: `maxStaleMs` must be a number above 0 (or Infinity), got <value>`
+
+**When:** `maxStaleMs` is NaN, zero, negative or not a number; `Infinity` is
+allowed and never refuses a stored copy. It throws a `RemotePolicyConfigError`.
+**Fix:** pass a positive number of milliseconds, or `Infinity`.
+
+## `policySource: `current` and `subscribe` must both be functions`
+
+**When:** `policySource(impl)` got an `impl` whose `current` or `subscribe` is
+missing or not a function. It throws a `TypeError` at construction, not at the
+first request. **Fix:** pass `{ current, subscribe }` (a class instance works:
+both are bound to it).
+
+## `not a valid PolicySource: build it with `policySource({ current, subscribe })` ...`
+
+**When:** `policyGuard` or `applyGraphqlPolicy` got an object that has
+`current` or `subscribe` (or the source brand) but is not a valid source, such
+as a class instance without `policySource()`. It throws a `TypeError` at wrap
+time instead of reading the object as rules, which would allow everything.
+**Fix:** wrap it: `policySource({ current, subscribe })`.

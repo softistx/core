@@ -1,6 +1,5 @@
 import type { CompiledPolicy } from '../compile';
-
-const POLICY_SOURCE = Symbol.for('@softistx/security.PolicySource');
+import { POLICY_SOURCE } from './brand';
 
 /**
  * Where a guard gets its compiled policy from, now and when it changes.
@@ -18,11 +17,28 @@ export interface PolicySource {
 	subscribe(listener: (policy: CompiledPolicy | null) => void): () => void;
 }
 
-/** Brands an implementation as a `PolicySource`, so it can be told from raw rules. */
+/**
+ * Brands an implementation as a `PolicySource`, so it can be told from raw
+ * rules. `current` and `subscribe` must be functions (a class instance works:
+ * they are bound to `impl`); anything else throws here, never at the first
+ * request.
+ */
 export function policySource(
 	impl: Pick<PolicySource, 'current' | 'subscribe'>,
 ): PolicySource {
-	return { ...impl, [POLICY_SOURCE]: true };
+	if (
+		typeof impl?.current !== 'function' ||
+		typeof impl?.subscribe !== 'function'
+	) {
+		throw new TypeError(
+			'policySource: `current` and `subscribe` must both be functions',
+		);
+	}
+	return {
+		current: () => impl.current(),
+		subscribe: (listener) => impl.subscribe(listener),
+		[POLICY_SOURCE]: true,
+	};
 }
 
 /** True for a value built with `policySource` / `staticPolicySource`. */

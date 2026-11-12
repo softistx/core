@@ -1,4 +1,5 @@
 import { calculateJwkThumbprint, createLocalJWKSet } from 'jose';
+import { messageOf, within } from './deadline';
 import { RemotePolicyError } from './errors';
 import type { PolicyStore, RemotePolicyLogger, StoredPolicy } from './types';
 import { type Verified, verifyPolicyToken } from './verify';
@@ -41,18 +42,20 @@ async function checkTrustedKeys(stored: StoredPolicy, trusted: string[]) {
 	}
 }
 
-async function readWithin(store: PolicyStore, ms: number) {
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	const timeout = new Promise<never>((_, reject) => {
-		timer = setTimeout(
-			() => reject(storeError(`store.read() did not answer within ${ms}ms`)),
-			ms,
+/** Warns when the live key set holds a key `trustedKeys` does not list: a restart would refuse the copy it is saved with. */
+export async function warnUntrustedKeys(
+	jwks: StoredPolicy['jwks'],
+	trusted: string[],
+	logger: RemotePolicyLogger,
+) {
+	const allowed = new Set(trusted);
+	for (const key of jwks.keys) {
+		const thumbprint = await calculateJwkThumbprint(key);
+		if (allowed.has(thumbprint)) continue;
+		logger.warn(
+			'remotePolicy: the live key set holds a key that is not in trustedKeys; a restart will ignore the stored copy',
+			{ thumbprint },
 		);
-	});
-	try {
-		return await Promise.race([store.read(), timeout]);
-	} finally {
-		clearTimeout(timer);
 	}
 }
 
@@ -68,7 +71,7 @@ export async function loadStored(
 	options: LoadOptions,
 ): Promise<Restored | null> {
 	try {
-		const stored = await readWithin(store, options.timeoutMs);
+		const stored = await within(store.read(), options.timeoutMs);
 		if (!stored) return null;
 		if (options.trustedKeys)
 			await checkTrustedKeys(stored, options.trustedKeys);
@@ -110,7 +113,7 @@ export async function loadStored(
 			error instanceof RemotePolicyError && error.code === 'STORE'
 				? error
 				: storeError(
-						`the stored policy was not used: ${error instanceof Error ? error.message : String(error)}`,
+						`the stored policy was not used: ${messageOf(error)}`,
 						error,
 					),
 		);
@@ -118,18 +121,22 @@ export async function loadStored(
 	}
 }
 
-/** Writes an accepted policy; a failure is reported as `STORE` and never thrown. */
+/** Writes an accepted policy; a failure or a write that outlives `timeoutMs` is reported as `STORE` and never thrown. */
 export async function saveStored(
 	store: PolicyStore,
 	value: StoredPolicy,
 	fail: (error: RemotePolicyError) => void,
+	timeoutMs: number,
+	signal?: AbortSignal,
 ): Promise<void> {
 	try {
-		await store.write(value);
+		await within(store.write(value), timeoutMs, signal);
 	} catch (error) {
+		// `signal` is `stop()`'s: stopping is not a store fault.
+		if (signal?.aborted) return;
 		fail(
 			storeError(
-				`could not write the policy store: ${error instanceof Error ? error.message : String(error)}`,
+				`could not write the policy store: ${messageOf(error)}`,
 				error,
 			),
 		);

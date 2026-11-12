@@ -1,10 +1,8 @@
 import { parse as parseYaml } from 'yaml';
 import { type CompiledPolicy, compilePolicy } from './compile';
-import {
-	assertRestrictedRules,
-	restrictedSchemaError,
-} from './restricted/restricted-check';
+import { assertRestrictedRules } from './restricted/restricted-check';
 import { RestrictedRulesSchema } from './restricted/restricted-rules.schema';
+import { restrictedSchemaError } from './restricted/schema-error';
 import { type Rules, RulesSchema } from './rules.schema';
 
 export interface ParseRulesOptions {

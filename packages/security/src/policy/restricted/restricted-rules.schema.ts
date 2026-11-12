@@ -1,17 +1,8 @@
 import { z } from 'zod';
 import { zGraphqlRuleEntry } from '../graphql/schema';
+import { methodMap } from '../rest/method-map';
 import { zRestRuleEntry } from '../rest/schema';
-
-/**
- * The only rule terms the restricted profile admits: the declarative ones.
- * Nothing in them runs code or configures infrastructure.
- */
-const RESTRICTED_TERMS = {
-	public: true,
-	authenticated: true,
-	permissions: true,
-	relations: true,
-} as const;
+import { RESTRICTED_TERMS } from './terms';
 
 const zRestrictedRestEntry = zRestRuleEntry.pick(RESTRICTED_TERMS).strict();
 const zRestrictedGraphqlEntry = zGraphqlRuleEntry
@@ -25,20 +16,7 @@ const zRestrictedGlobal = z
 	})
 	.strict();
 
-const zRestrictedMethodMap = z
-	.object({
-		GET: zRestrictedRestEntry.optional(),
-		POST: zRestrictedRestEntry.optional(),
-		PUT: zRestrictedRestEntry.optional(),
-		PATCH: zRestrictedRestEntry.optional(),
-		DELETE: zRestrictedRestEntry.optional(),
-		HEAD: zRestrictedRestEntry.optional(),
-		OPTIONS: zRestrictedRestEntry.optional(),
-		CONNECT: zRestrictedRestEntry.optional(),
-		TRACE: zRestrictedRestEntry.optional(),
-		QUERY: zRestrictedRestEntry.optional(),
-	})
-	.strict();
+const zRestrictedMethodMap = methodMap(zRestrictedRestEntry);
 
 const zRestrictedFieldMap = z.record(z.string(), zRestrictedGraphqlEntry);
 

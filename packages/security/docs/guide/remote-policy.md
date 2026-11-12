@@ -30,11 +30,14 @@ A pull sends `If-None-Match` with the held ETag. A 304 keeps the rules and
 resets `age()`. A `ver` lower than the held one is refused (`STALE_VERSION`).
 An equal `ver` keeps the held rules: with identical rules (a re-signing) it
 refreshes the held token, ETag and `age()`; with different rules it is refused
-as `CLAIMS`. Any failure keeps
-serving the last good rules, calls `onError` and logs; the timer never throws
+as `CLAIMS`. A failed pull keeps
+serving the last good rules, calls `onError` and logs (only `EXPIRED`, past
+`exp + maxStaleMs`, and a restored copy the live keys refuse withdraw them); the timer never throws
 and is `unref()`ed. A pull that takes longer than `timeoutMs` (default 10 s) is
 aborted as `FETCH_FAILED`, as is a hung `token()` function or key set fetch
 (`timeoutMs` is also the key set fetch timeout), and retried on the next tick.
+A policy, key set or discovery response larger than 1 MiB is refused as
+`TOO_LARGE` before it is all read.
 `stop()` clears the
 timer and aborts the in-flight pull: nothing new is held, notified or
 written afterwards (a store write already in progress still lands).
@@ -92,7 +95,7 @@ const schema = applyGraphqlPolicy(rawSchema, policy, {
   request with no restart.
 - **Fail closed.** While `current()` is `null` (before the first pull, after a
   withdrawal, past `maxStaleMs`) REST answers **503** (`errors.service-unavailable`)
-  and GraphQL returns an error with `extensions.code` **`UNAVAILABLE`**, whatever
+  and GraphQL returns an error with `extensions.code` **`SERVICE_UNAVAILABLE`** (`extensions.http.status` 503), whatever
   the path or field, even one a rule would have left open. The handler or
   resolver never runs. The guards never fall back to allow. GraphQL
   introspection (`__schema`, `__type`) stays open: it describes the schema, not
@@ -100,13 +103,24 @@ const schema = applyGraphqlPolicy(rawSchema, policy, {
 - **Execution-level resolvers.** Source mode replaces every field's `resolve`,
   so a server that uses a custom `fieldResolver` (or `subscribeFieldResolver`)
   must pass the same one in the options of `applyGraphqlPolicy`.
-- **Open subscriptions** are checked again on each event, so a swap or a
-  withdrawal stops an open stream (FORBIDDEN, UNAVAILABLE).
+- **Open subscriptions** are checked again on each event. A refusal (FORBIDDEN,
+  SERVICE_UNAVAILABLE) refuses that event only: the stream itself stays open and
+  delivers events again once the policy allows them.
+- **Mixed versions.** A swap lands between two requests, but one operation reads
+  `current()` per field, so it may see two policy versions across its fields
+  while a new `ver` swaps in.
+- **Logs.** Each withdrawal is logged once (REST and GraphQL), not once per
+  request; the next withdrawal logs again after a policy is back.
+- **Look-alikes throw.** An object with `current` or `subscribe` that was not
+  built with `policySource({ current, subscribe })` is refused at wrap time
+  (`not a valid PolicySource: ...`) rather than read as rules, which would
+  allow everything.
 - **GraphQL wraps every field** in this mode, and every subscription's
   `subscribe`, since a rule can appear later. A field no rule names calls its
   resolver directly (a lookup, no promise); under `unmatched: deny` the
   uncovered `Query`, `Mutation` and `Subscription` root fields are denied. The
-  `strict` non-null check needs the rules at wrap time, so it is skipped: a
+  `strict` non-null check needs the rules at wrap time, so it is skipped (and
+  `strict: true` logs a warning): a
   denied non-null field cascades to its nearest nullable ancestor.
 - **Overhead.** A benchmark resolves a 10 000-node list (30 000 field
   resolutions) through a live `remotePolicy()` and asserts the guarded run stays

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { exportJWK, generateKeyPair } from 'jose';
-import { boot, HOUR, memoryStore, type Publisher, sec } from './boot.fixture';
-import { createPublisher, rulesFor, T0 } from './publisher.fixture';
+import {
+	boot,
+	HOUR,
+	memoryStore,
+	type Publisher,
+	sec,
+} from './harness.fixtures';
+import { createPublisher, rulesFor, T0 } from './publisher.fixtures';
 
 describe('a key set with several candidate keys (rotation)', () => {
 	const rotating = async (publisher: Publisher) => {

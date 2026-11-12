@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
+import { logger } from '@softistx/shared-logging';
 import {
 	GraphQLNonNull,
 	GraphQLObjectType,
@@ -7,9 +8,9 @@ import {
 	parse,
 	subscribe,
 } from 'graphql';
-import { mutableSource } from '../source/mutable-source.fixture';
+import { mutableSource } from '../source/mutable-source.fixtures';
 import { applyGraphqlPolicy } from './resolvers';
-import { buildCountingSchema, run } from './source-guard.fixture';
+import { buildCountingSchema, run } from './source-guard.fixtures';
 
 const signedIn = () => ({ sub: 'user-1', authorities: ['USER'] });
 const code = (r: { errors?: readonly { extensions?: unknown }[] }) =>
@@ -42,7 +43,7 @@ describe('applyGraphqlPolicy over a PolicySource', () => {
 		expect((await run(guarded, '{ named }')).errors).toBeUndefined();
 	});
 
-	it('fails closed with UNAVAILABLE while the source holds none', async () => {
+	it('fails closed with SERVICE_UNAVAILABLE while the source holds none', async () => {
 		const { schema, calls } = buildCountingSchema();
 		const held = mutableSource(null);
 		const guarded = applyGraphqlPolicy(schema, held.source, {
@@ -50,7 +51,7 @@ describe('applyGraphqlPolicy over a PolicySource', () => {
 		});
 		for (const query of ['{ named }', '{ open }', '{ note { title } }']) {
 			const result = await run(guarded, query);
-			expect(code(result)).toBe('UNAVAILABLE');
+			expect(code(result)).toBe('SERVICE_UNAVAILABLE');
 		}
 		expect(calls.resolved).toEqual([]);
 		held.set(allowNamed);
@@ -65,7 +66,7 @@ describe('applyGraphqlPolicy over a PolicySource', () => {
 		});
 		expect((await run(guarded, '{ named }')).errors).toBeUndefined();
 		held.set(null);
-		expect(code(await run(guarded, '{ named }'))).toBe('UNAVAILABLE');
+		expect(code(await run(guarded, '{ named }'))).toBe('SERVICE_UNAVAILABLE');
 		expect(calls.resolved).toEqual(['named']);
 	});
 
@@ -122,7 +123,7 @@ describe('applyGraphqlPolicy over a PolicySource', () => {
 		held.set(null);
 		const unavailable = await open();
 		expect('errors' in unavailable && code(unavailable as never)).toBe(
-			'UNAVAILABLE',
+			'SERVICE_UNAVAILABLE',
 		);
 		expect(calls.subscribed).toEqual(['open']);
 	});
@@ -159,7 +160,7 @@ describe('applyGraphqlPolicy over a PolicySource: open streams', () => {
 			held.set(null);
 			const withdrawn = await eventOf(stream);
 			expect(code({ errors: withdrawn.value.errors ?? [] })).toBe(
-				'UNAVAILABLE',
+				'SERVICE_UNAVAILABLE',
 			);
 		} finally {
 			await stream.return?.();
@@ -255,5 +256,115 @@ describe('applyGraphqlPolicy over raw rules (unchanged)', () => {
 		expect(code(await run(guarded, '{ named }'))).toBe('FORBIDDEN');
 		expect((await run(guarded, '{ open }')).data).toEqual({ open: 'open' });
 		expect(calls.resolved).toEqual(['open']);
+	});
+});
+
+describe('applyGraphqlPolicy over a PolicySource: outage and options', () => {
+	it('answers SERVICE_UNAVAILABLE with http 503, like shared-graphql', async () => {
+		const { schema } = buildCountingSchema();
+		const guarded = applyGraphqlPolicy(schema, mutableSource(null).source, {
+			getClaims: signedIn,
+		});
+		const result = await run(guarded, '{ named }');
+		expect(result.errors?.[0]?.extensions).toMatchObject({
+			code: 'SERVICE_UNAVAILABLE',
+			http: { status: 503 },
+		});
+	});
+
+	it('throws for an unbranded { current, subscribe } instead of allowing everything', () => {
+		const { schema } = buildCountingSchema();
+		const lookalike = { current: () => null, subscribe: () => () => {} };
+		expect(() =>
+			applyGraphqlPolicy(schema, lookalike, { getClaims: signedIn }),
+		).toThrow('not a valid PolicySource');
+	});
+
+	it('logs the outage once per withdrawal, not once per call', async () => {
+		const { schema } = buildCountingSchema();
+		const held = mutableSource(allowNamed);
+		const guarded = applyGraphqlPolicy(schema, held.source, {
+			getClaims: signedIn,
+		});
+		const spy = spyOn(logger, 'error').mockImplementation(
+			(() => logger) as never,
+		);
+		try {
+			held.set(null);
+			for (let i = 0; i < 3; i++) await run(guarded, '{ named open }');
+			expect(spy).toHaveBeenCalledTimes(1);
+			held.set(allowNamed);
+			await run(guarded, '{ named }');
+			held.set(null);
+			await run(guarded, '{ named }');
+			expect(spy).toHaveBeenCalledTimes(2);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
+	it('warns that strict is skipped in source mode, only when it is passed as true', () => {
+		const { schema } = buildCountingSchema();
+		const spy = spyOn(logger, 'warn').mockImplementation(
+			(() => logger) as never,
+		);
+		try {
+			const source = mutableSource(allowNamed).source;
+			applyGraphqlPolicy(schema, source, { getClaims: signedIn });
+			applyGraphqlPolicy(schema, source, {
+				getClaims: signedIn,
+				strict: false,
+			});
+			expect(spy).not.toHaveBeenCalled();
+			applyGraphqlPolicy(schema, source, {
+				getClaims: signedIn,
+				strict: true,
+			});
+			expect(spy).toHaveBeenCalledTimes(1);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
+	it('uses fieldResolver and subscribeFieldResolver for fields without their own', async () => {
+		const schema = new GraphQLSchema({
+			query: new GraphQLObjectType({
+				name: 'Query',
+				fields: { plain: { type: GraphQLString } },
+			}),
+			subscription: new GraphQLObjectType({
+				name: 'Subscription',
+				fields: { plain: { type: GraphQLString } },
+			}),
+		});
+		const held = mutableSource({
+			graphql: {
+				Query: { plain: { authenticated: true } },
+				Subscription: { plain: { authenticated: true } },
+			},
+		});
+		const guarded = applyGraphqlPolicy(schema, held.source, {
+			getClaims: signedIn,
+			fieldResolver: () => 'from-field-resolver',
+			subscribeFieldResolver: () =>
+				(async function* () {
+					yield { plain: 'from-subscribe-resolver' };
+				})(),
+		});
+		expect((await run(guarded, '{ plain }')).data).toEqual({
+			plain: 'from-field-resolver',
+		});
+		const stream = await subscribe({
+			schema: guarded,
+			document: parse('subscription { plain }'),
+			contextValue: {},
+		});
+		if (!('next' in stream)) throw new Error('expected a stream');
+		const first = await stream.next();
+		expect(first.value).toEqual({ data: { plain: 'from-field-resolver' } });
+		await stream.return(undefined);
+
+		held.set(null);
+		expect(code(await run(guarded, '{ plain }'))).toBe('SERVICE_UNAVAILABLE');
 	});
 });

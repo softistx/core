@@ -1,5 +1,10 @@
 import { policySource } from '../source';
 import { type CycleContext, pullOnce } from './cycle';
+import {
+	DEFAULT_INTERVAL_MS,
+	DEFAULT_MAX_STALE_MS,
+	DEFAULT_TIMEOUT_MS,
+} from './defaults';
 import { createHolder } from './holder';
 import { createKeys } from './keys';
 import { createReporter } from './reporter';
@@ -13,23 +18,68 @@ import { assertOptions } from './validate';
 
 const NOOP_LOGGER: RemotePolicyLogger = { info() {}, warn() {}, error() {} };
 
+interface ContextDeps {
+	fetchImpl: typeof fetch;
+	now: () => number;
+	holder: ReturnType<typeof createHolder>;
+	fail: CycleContext['fail'];
+	logger: RemotePolicyLogger;
+	timeoutMs: number;
+	signal: AbortSignal;
+	restored: Promise<void>;
+}
+
+/** What one pull needs, from the options and the parts built around them. */
+function cycleContext(
+	options: RemotePolicyOptions,
+	deps: ContextDeps,
+): CycleContext {
+	const issuer = options.issuer ? { issuer: options.issuer } : {};
+	return {
+		url: options.url,
+		typ: options.typ,
+		audience: options.audience,
+		timeoutMs: deps.timeoutMs,
+		fetch: deps.fetchImpl,
+		now: deps.now,
+		holder: deps.holder,
+		fail: deps.fail,
+		logger: deps.logger,
+		signal: deps.signal,
+		// A pull waits for the store: a stored copy never replaces a newer pull.
+		restored: deps.restored,
+		keys: createKeys({
+			fetch: deps.fetchImpl,
+			timeoutMs: deps.timeoutMs,
+			...(options.jwksUri ? { jwksUri: options.jwksUri } : {}),
+			...issuer,
+		}),
+		...issuer,
+		...(options.token !== undefined ? { token: options.token } : {}),
+		...(options.store ? { store: options.store } : {}),
+		...(options.trustedKeys ? { trustedKeys: options.trustedKeys } : {}),
+	};
+}
+
 /**
  * A `PolicySource` that pulls rules signed as a compact JWS, verifies them
- * against the publisher's keys and holds the last good copy. Any failure
- * keeps that copy serving and is reported through `onError`.
+ * against the publisher's keys and holds the last good copy. A failed pull
+ * keeps that copy serving and is reported through `onError`; the copy stops
+ * serving (and `subscribe` listeners hear `null`) once it is past its expiry
+ * by `maxStaleMs`, or when the live keys refuse it.
  */
 export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 	assertOptions(options);
 	const fetchImpl = options.fetch ?? fetch;
 	const now = options.now ?? Date.now;
 	const logger = options.logger ?? NOOP_LOGGER;
-	const timeoutMs = options.timeoutMs ?? 10_000;
-	const issuer = options.issuer ? { issuer: options.issuer } : {};
+	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+	const maxStaleMs = options.maxStaleMs ?? DEFAULT_MAX_STALE_MS;
 	const fail = createReporter(options, logger);
 	const holder = createHolder({
 		now,
 		logger,
-		maxStaleMs: options.maxStaleMs ?? 86_400_000,
+		maxStaleMs,
 		onExpired: fail,
 		...(options.onChange ? { onChange: options.onChange } : {}),
 	});
@@ -40,29 +90,19 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 		now,
 		fail,
 		stopped: stopper.signal,
-	});
-	const context: CycleContext = {
-		url: options.url,
-		typ: options.typ,
-		audience: options.audience,
+		maxStaleMs,
 		timeoutMs,
-		fetch: fetchImpl,
+	});
+	const context = cycleContext(options, {
+		fetchImpl,
 		now,
 		holder,
 		fail,
+		logger,
+		timeoutMs,
 		signal: stopper.signal,
-		// A pull waits for the store: a stored copy never replaces a newer pull.
 		restored,
-		keys: createKeys({
-			fetch: fetchImpl,
-			timeoutMs,
-			...(options.jwksUri ? { jwksUri: options.jwksUri } : {}),
-			...issuer,
-		}),
-		...issuer,
-		...(options.token !== undefined ? { token: options.token } : {}),
-		...(options.store ? { store: options.store } : {}),
-	};
+	});
 
 	let inFlight: Promise<boolean> | undefined;
 	const refresh = (): Promise<boolean> => {
@@ -72,7 +112,10 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 		return inFlight;
 	};
 	void refresh();
-	const timer = setInterval(() => void refresh(), options.intervalMs ?? 60_000);
+	const timer = setInterval(
+		() => void refresh(),
+		options.intervalMs ?? DEFAULT_INTERVAL_MS,
+	);
 	timer.unref();
 
 	const source = policySource({

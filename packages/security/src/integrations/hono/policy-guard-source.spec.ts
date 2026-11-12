@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import { USER_HEADERS } from '@softistx/shared/models';
 import { CustomException } from '@softistx/shared-exceptions';
+import { logger } from '@softistx/shared-logging';
 import { Hono } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import { mutableSource } from '../../policy/source/mutable-source.fixture';
+import { mutableSource } from '../../policy/source/mutable-source.fixtures';
 import { policyGuard } from './policy-guard';
 
 function appWith(rulesOrSource: unknown) {
@@ -73,5 +74,31 @@ describe('policyGuard over a PolicySource', () => {
 		const { app } = appWith(allow);
 		expect((await app.request('/api/x')).status).toBe(200);
 		expect(() => policyGuard({ rest: 'nope' })).toThrow();
+	});
+
+	it('throws for an unbranded { current, subscribe } instead of allowing everything', () => {
+		const lookalike = { current: () => null, subscribe: () => () => {} };
+		expect(() => policyGuard(lookalike)).toThrow('not a valid PolicySource');
+	});
+
+	it('logs the outage once per withdrawal, not once per request', async () => {
+		const held = mutableSource(allow);
+		const { app } = appWith(held.source);
+		const spy = spyOn(logger, 'error').mockImplementation(
+			(() => logger) as never,
+		);
+		try {
+			await app.request('/api/x');
+			held.set(null);
+			for (let i = 0; i < 3; i++) await app.request('/api/x');
+			expect(spy).toHaveBeenCalledTimes(1);
+			held.set(allow);
+			await app.request('/api/x');
+			held.set(null);
+			await app.request('/api/x');
+			expect(spy).toHaveBeenCalledTimes(2);
+		} finally {
+			spy.mockRestore();
+		}
 	});
 });

@@ -1,10 +1,8 @@
-import { parseRules } from '../load-rules';
+import { type ParseRulesOptions, parseRules } from '../load-rules';
 import { type PolicySource, policySource } from './policy-source';
 
-export interface StaticPolicySourceOptions {
-	/** `restricted` applies the remote-safe profile to `raw`. */
-	profile?: 'restricted';
-}
+/** What `staticPolicySource` takes: `parseRules`'s options. */
+export type StaticPolicySourceOptions = ParseRulesOptions;
 
 /**
  * A source over a fixed document: parsed once, always returned; `subscribe`

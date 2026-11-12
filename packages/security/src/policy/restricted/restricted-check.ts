@@ -1,12 +1,7 @@
+import { ALLOWED_TERMS } from './terms';
+
 const ALLOWED_TOP = new Set(['global', 'rest', 'graphql']);
 const ALLOWED_GLOBAL = new Set(['basePath', 'unmatched']);
-const ALLOWED_TERMS = new Set([
-	'public',
-	'authenticated',
-	'permissions',
-	'relations',
-]);
-
 /** Thrown when a document uses something the restricted profile refuses. */
 export class RestrictedRulesError extends Error {
 	override readonly name = 'RestrictedRulesError';
@@ -128,19 +123,4 @@ export function assertRestrictedRules(raw: unknown): void {
 		}
 	}
 	if (out.length > 0) throw new RestrictedRulesError(out);
-}
-
-/**
- * Maps a schema failure of the restricted profile into the one error type
- * callers handle: a `RestrictedRulesError` with `path: message` lines.
- */
-export function restrictedSchemaError(error: {
-	issues: readonly { path: readonly PropertyKey[]; message: string }[];
-}): RestrictedRulesError {
-	return new RestrictedRulesError(
-		error.issues.map((i) => {
-			const path = i.path.map(String).join('.');
-			return `${path || '(document)'}: ${i.message}`;
-		}),
-	);
 }

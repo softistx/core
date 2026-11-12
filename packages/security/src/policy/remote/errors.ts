@@ -11,3 +11,8 @@ export class RemotePolicyError extends Error {
 		super(message, options);
 	}
 }
+
+/** Thrown by `remotePolicy()` at construction for an option it cannot run with. */
+export class RemotePolicyConfigError extends TypeError {
+	override readonly name = 'RemotePolicyConfigError';
+}

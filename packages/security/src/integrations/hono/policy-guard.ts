@@ -13,6 +13,7 @@ import type {
 import { evaluateRest } from '../../policy';
 import { lazyKetoDeps } from '../../policy/keto-rungs';
 import { asPolicySource } from '../../policy/source/as-policy-source';
+import { OUTAGE_MESSAGE, outageReporter } from '../../policy/source/outage';
 import { readPolicyRequest } from './policy-request';
 
 /**
@@ -73,7 +74,7 @@ export interface PolicyGuardOptions {
  * may instead be a `PolicySource` (`remotePolicy()`): each request is then
  * evaluated against `source.current()`, so the rules swap without a restart,
  * and while the source holds none the guard answers 503 (fail closed, never
- * allow).
+ * allow). The outage is logged once per withdrawal, not per request.
  *
  * @example
  * ```ts
@@ -88,12 +89,11 @@ export function policyGuard(
 	options: PolicyGuardOptions = {},
 ): MiddlewareHandler {
 	const source = asPolicySource(rawRules);
+	const noteOutage = outageReporter(() => logger.error(OUTAGE_MESSAGE));
 	return createMiddleware(async (ctx, next) => {
 		const compiledPolicy = source.current();
+		noteOutage(compiledPolicy);
 		if (!compiledPolicy) {
-			logger.error(
-				`Policy UNAVAILABLE: ${ctx.req.method} ${ctx.req.path}, the policy source holds no policy`,
-			);
 			throw CustomException.serviceUnavailable({
 				message: 'errors.service-unavailable',
 				debugMessage: 'the policy source holds no policy',

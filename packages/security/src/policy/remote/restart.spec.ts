@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { boot, DAY, HOUR, live, memoryStore, sec } from './boot.fixture';
-import type { RemotePolicyError } from './errors';
-import {
-	AUDIENCE,
-	createPublisher,
-	ISSUER,
-	rulesFor,
-	T0,
-	TYP,
-	URL_RULES,
-} from './publisher.fixture';
-import { remotePolicy } from './remote-policy';
+import { boot, DAY, HOUR, memoryStore, sec } from './harness.fixtures';
+import { createPublisher, ISSUER, rulesFor, T0 } from './publisher.fixtures';
 import type { PolicyStore, StoredPolicy } from './types';
 
 describe('a re-signed token with an equal ver', () => {
@@ -164,25 +154,13 @@ describe('discovery', () => {
 		const publisher = await createPublisher();
 		await publisher.publish(1);
 		publisher.state.discoveryJwksUri = 'http://evil.test/jwks';
-		const { policy, codes, errors } = (() => {
-			const errors: RemotePolicyError[] = [];
-			const instance = remotePolicy({
-				url: URL_RULES,
-				audience: AUDIENCE,
-				typ: TYP,
-				issuer: ISSUER,
-				intervalMs: 3_600_000,
-				fetch: publisher.fetch,
-				now: () => T0,
-				onError: (e) => errors.push(e),
-			});
-			live.push(instance);
-			return {
-				policy: instance,
-				errors,
-				codes: () => errors.map((e) => e.code),
-			};
-		})();
+		const { policy, codes, errors } = boot(
+			publisher,
+			{ issuer: ISSUER },
+			undefined,
+			['jwksUri'],
+		);
+
 		await policy.refresh();
 		expect(codes()).toEqual(['FETCH_FAILED']);
 		expect(errors[0]?.message).toContain('discovered jwks_uri');
@@ -232,6 +210,6 @@ describe('maxStaleMs at serve time', () => {
 		clock.t += 2 * HOUR;
 		expect(policy.current()).toBeNull();
 		expect(heard.at(-1)).toBeNull();
-		expect(codes()).toContain('STORE');
+		expect(codes()).toContain('EXPIRED');
 	});
 });
