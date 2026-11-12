@@ -4,7 +4,7 @@ A direction, not a commitment: no dates, and the version an entry shipped in is 
 
 ## Now
 
-- **Unmatched deny covers GraphQL root fields** — an unmatched `deny` applies to every `Query`, `Mutation` and `Subscription` root field instead of failing at compile time, subscriptions are checked before they start, and `coverage()` reports which operations are covered, public, uncovered or stale (from a subpath that runs in a browser or an edge runtime). [#363](https://github.com/softistx/nxgt-core/issues/363)
+Nothing yet.
 
 ## Next
 
@@ -23,6 +23,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Unmatched deny covers GraphQL root fields** — an unmatched `deny` applies to every `Query`, `Mutation` and `Subscription` root field instead of failing at compile time, subscriptions are checked before they start, and `coverage()` reports which operations are covered, public, uncovered or stale (from a subpath that runs in a browser or an edge runtime) (4.6.0). [Guide](./guide/coverage.md). [#363](https://github.com/softistx/nxgt-core/issues/363)
 - **Permissions and relations terms** — a rule can require named permissions as alternatives (`permissions`, a list of alternatives that must each hold in full), and a backend-neutral `relations` term checked through a `RelationChecker` port, batched once per rung, with `oryRelations()` for Ory; existing `keto` rules keep working as an alias (4.5.0). [Guide](./guide/permissions-and-relations.md). [#362](https://github.com/softistx/nxgt-core/issues/362)
 
 Earlier changes: see [CHANGELOG.md](../CHANGELOG.md).
