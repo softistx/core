@@ -81,6 +81,19 @@ Most Hono services never call the evaluator themselves:
 
 ### Rules document
 
+A document's top level holds `global`, `rest` and `graphql`; any other key
+throws, naming it. Keys starting with `x-` are the exception: they hold YAML
+anchors and are dropped from the parsed result.
+
+```yaml
+x-rungs:
+  admin: &admin
+    authorities: [[ADMIN]]
+rest:
+  /users:
+    GET: *admin
+```
+
 REST rules are keyed by path pattern first, then by HTTP method
 (`rest./users/:id.GET`, not `rest.GET./users/:id`) — mirroring the OpenAPI
 `paths` object. Path patterns are an open dictionary; each path's methods are

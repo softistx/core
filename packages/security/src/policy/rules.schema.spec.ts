@@ -236,3 +236,28 @@ describe('RulesSchema — Keto terms', () => {
 		expect(rungs[0]?.permissions[0]?.[0]?.id).toBe('args.id');
 	});
 });
+
+describe('RulesSchema — top-level keys', () => {
+	it("rejects an unknown top-level key and names it (a typo'd `rest` must not pass as an empty policy)", () => {
+		expect(() =>
+			RulesSchema.parse({ rule: { '/a': { GET: { authenticated: true } } } }),
+		).toThrow(/rule/);
+	});
+
+	it('accepts `x-` extension keys (YAML anchors) and strips them from the output', () => {
+		const parsed = RulesSchema.parse({
+			'x-rungs': { admin: [['ADMIN']] },
+			rest: { '/a': { GET: { authenticated: true } } },
+		});
+		expect(Object.keys(parsed)).toEqual(['rest']);
+	});
+
+	it('still accepts `global`, `rest` and `graphql` together', () => {
+		const parsed = RulesSchema.parse({
+			global: { unmatched: 'deny' },
+			rest: { '/a': { GET: { public: true } } },
+			graphql: { Query: { me: { authenticated: true } } },
+		});
+		expect(Object.keys(parsed).sort()).toEqual(['global', 'graphql', 'rest']);
+	});
+});

@@ -413,3 +413,21 @@ describe('applyGraphqlPolicy — the permissions provider is called lazily', () 
 		expect(calls).toEqual([{ n: 1 }, { n: 2 }]);
 	});
 });
+
+describe('applyGraphqlPolicy — top-level keys', () => {
+	it('throws on an unknown top-level key, naming it', () => {
+		const schema = new GraphQLSchema({
+			query: new GraphQLObjectType({
+				name: 'Query',
+				fields: { me: { type: GraphQLString } },
+			}),
+		});
+		expect(() =>
+			applyGraphqlPolicy(
+				schema,
+				{ graphq: { Query: { me: { authenticated: true } } } },
+				{ getClaims: () => ({ sub: 'user-1' }) },
+			),
+		).toThrow(/graphq/);
+	});
+});

@@ -31,6 +31,25 @@ describe('parseRules', () => {
 	});
 });
 
+describe('parseRules — top-level keys', () => {
+	it('throws on an unknown top-level key and names it', () => {
+		expect(() =>
+			parseRules({ rule: { '/a': { GET: { authenticated: true } } } }),
+		).toThrow(/rule/);
+	});
+
+	it('leaves the restricted profile as it was', () => {
+		const policy = parseRules(
+			{
+				global: { unmatched: 'deny' },
+				rest: { '/a': { GET: { authenticated: true } } },
+			},
+			{ profile: 'restricted' },
+		);
+		expect(policy.global?.unmatched).toBe('deny');
+	});
+});
+
 describe('loadRulesFromFile / loadRulesFromEnv', () => {
 	let dir: string;
 
@@ -54,6 +73,39 @@ describe('loadRulesFromFile / loadRulesFromEnv', () => {
 			claims: { sub: 'user-1', authorities: ['ADMIN'] },
 		});
 		expect(result.decision).toBe('ALLOW');
+	});
+
+	it('rejects a YAML whose top-level key is a typo, naming the key', async () => {
+		dir = await mkdtemp(join(tmpdir(), 'security-rules-'));
+		const path = join(dir, 'typo.yaml');
+		await writeFile(
+			path,
+			'rset:\n  /widgets:\n    GET:\n      authenticated: true\n',
+		);
+
+		await expect(loadRawRulesFromFile(path)).rejects.toThrow(/rset/);
+		await expect(loadRulesFromFile(path)).rejects.toThrow(/rset/);
+	});
+
+	it('resolves YAML anchors declared under an `x-` key and drops that key', async () => {
+		dir = await mkdtemp(join(tmpdir(), 'security-rules-'));
+		const path = join(dir, 'anchors.yaml');
+		await writeFile(
+			path,
+			[
+				'x-rungs:',
+				'  admin: &admin',
+				'    authorities: [["ADMIN"]]',
+				'rest:',
+				'  /widgets:',
+				'    GET: *admin',
+				'',
+			].join('\n'),
+		);
+
+		const raw = await loadRawRulesFromFile(path);
+		expect(Object.keys(raw)).toEqual(['rest']);
+		expect(raw.rest?.['/widgets']?.GET).toEqual({ authorities: [['ADMIN']] });
 	});
 
 	it('loadRulesFromEnv prefers the env var over the fallback path', async () => {

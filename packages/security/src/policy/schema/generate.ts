@@ -15,9 +15,17 @@ import { RulesSchema } from '../rules.schema';
  * completion they exist for was silently gone from three production rules
  * files. A generated artefact a consumer must read is part of the package.
  */
-const jsonSchema = z.toJSONSchema(RulesSchema, {
+const generated = z.toJSONSchema(RulesSchema, {
 	target: 'draft-7',
 });
+
+// The `x-` extension keys are stripped by a preprocess step Zod cannot
+// express in JSON Schema, so the pattern is added here: editors then accept
+// them while still flagging any other unknown top-level key.
+const jsonSchema = {
+	...generated,
+	patternProperties: { '^x-': {} },
+};
 
 const outFile = new URL('../../../schema/rules.schema.json', import.meta.url);
 await Bun.write(outFile, `${JSON.stringify(jsonSchema, null, '\t')}\n`);
