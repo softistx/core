@@ -4,7 +4,7 @@ A direction, not a commitment: no dates, and the version an entry shipped in is 
 
 ## Now
 
-- **Remote policy** — `remotePolicy()` pulls the rules an authorization server publishes, verifies their signature against its JWKS, and hot-swaps them without a restart; the last good copy is kept through an outage and the service fails closed when it has none. `policyGuard` and `applyGraphqlPolicy` accept it directly. A `restricted` profile accepts only `public`, `authenticated`, `permissions` and `relations`. [Guide](./guide/remote-policy.md). [#364](https://github.com/softistx/nxgt-core/issues/364)
+Nothing yet.
 
 ## Next
 
@@ -22,6 +22,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Remote policy** — `remotePolicy()` pulls the rules a policy server publishes as a signed compact JWS, verifies them against its JWKS or pinned trusted keys, and hot-swaps them without a restart; the last good copy is kept through an outage up to `maxStaleMs`. `policyGuard` (Hono) and `applyGraphqlPolicy` (GraphQL) take the source directly and fail closed while no policy is held: 503 for REST, `SERVICE_UNAVAILABLE` for GraphQL (4.7.0). [Guide](./guide/remote-policy.md). [#364](https://github.com/softistx/nxgt-core/issues/364)
 - **Unmatched deny covers GraphQL root fields** — an unmatched `deny` applies to every `Query`, `Mutation` and `Subscription` root field instead of failing at compile time, subscriptions are checked before they start, and `coverage()` reports which operations are covered, public, uncovered or stale (from a subpath that runs in a browser or an edge runtime) (4.6.0). [Guide](./guide/coverage.md). [#363](https://github.com/softistx/nxgt-core/issues/363)
 - **Permissions and relations terms** — a rule can require named permissions as alternatives (`permissions`, a list of alternatives that must each hold in full), and a backend-neutral `relations` term checked through a `RelationChecker` port, batched once per rung, with `oryRelations()` for Ory; existing `keto` rules keep working as an alias (4.5.0). [Guide](./guide/permissions-and-relations.md). [#362](https://github.com/softistx/nxgt-core/issues/362)
 
