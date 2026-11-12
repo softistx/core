@@ -163,3 +163,53 @@ unknown HTTP method, or a malformed value for an allowed term. Each line is
 **Fix:** correct the value at that path. The default profile throws a
 `ZodError` for the same mistake; the restricted one maps it so a caller
 handles one error type.
+
+## Remote policy errors
+
+`remotePolicy()` reports every failure through `onError` as a
+`RemotePolicyError` with a `code`. The last good rules keep serving in each
+case; `current()` is `null` only until the first success.
+
+### `FETCH_FAILED`
+
+**When:** the network failed, the token function threw, or discovery of
+`jwks_uri` failed. **Fix:** check `url`, the `token` function and, with
+`issuer`, `${issuer}/.well-known/openid-configuration`. It retries on the next
+tick.
+
+### `HTTP_STATUS`
+
+**When:** the publisher answered something other than 200 or 304 (`401` for a
+bad token, `404` for a wrong `url`, `5xx` for an outage). **Fix:** correct the
+`token` or `url`; the message names the status.
+
+### `SIGNATURE`
+
+**When:** the body is not a valid compact JWS, the signature does not verify,
+the key is not in the key set, or the `alg` is not RS256, PS256, ES256 or
+EdDSA (HS256 is refused). **Fix:** make the publisher sign with an asymmetric
+key published at `jwksUri`.
+
+### `CLAIMS`
+
+**When:** `typ`, `aud` or `iss` differ from your options, the token is
+expired or not yet valid, or `ver`, `iat` or `rules` is missing or malformed.
+**Fix:** align `typ`, `audience` and `issuer` with the publisher; check both
+clocks.
+
+### `STALE_VERSION`
+
+**When:** the token's `ver` is lower than the held one (a rollback or a stale
+cache). **Fix:** none needed; publish a higher `ver` to change the rules.
+
+### `RULES_REFUSED`
+
+**When:** `rules` fail the restricted profile (`expression`, `keto`, `cors`...).
+The message lists the violations as in the sections above. **Fix:** correct the
+published document.
+
+### `STORE`
+
+**When:** the `PolicyStore` failed to read or write, or the stored copy no
+longer verifies against its saved key set. **Fix:** check the path or client;
+serving is unaffected, and the next accepted change rewrites the copy.

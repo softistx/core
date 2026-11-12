@@ -30,6 +30,7 @@ installs with either.
 | `@softistx/security/policy` | parse, compile, `evaluateRest` / `evaluateGraphql` |
 | `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions |
 | `@softistx/security/policy/coverage` | `coverage`, `graphqlOperations` — which operations the rules name; no Bun, runs in a browser or an edge runtime |
+| `@softistx/security/policy/remote` | `remotePolicy`, `filePolicyStore` — a `PolicySource` that pulls signed rules; the only subpath that loads `jose` |
 | `@softistx/security/integrations/hono` | `policyGuard` |
 | `@softistx/security/integrations/ory` | `claimsFromOryPrincipal` — the one mapper |
 | `@softistx/security/integrations/hono/ory` | `oryRelations()` for REST — the `relations` and `keto` backend |
@@ -369,7 +370,52 @@ function replace(raw: unknown) {
 }
 ```
 
-Nothing consumes a source yet: remote rules build on it in the next releases.
+Nothing consumes a source yet: the guards accept one in the next release.
+
+## Remote rules (`@softistx/security/policy/remote`)
+
+`remotePolicy()` is a `PolicySource` that pulls the rules from a URL as a signed
+compact JWS, verifies them with the publisher's public keys and keeps the last
+good copy. The guards accept a source in the next release; until then you can
+read `current()` and `subscribe()` yourself. Only this subpath loads `jose`.
+
+```ts
+import { remotePolicy, filePolicyStore } from '@softistx/security/policy/remote';
+
+const policy = remotePolicy({
+  url: 'https://policy.example.com/tenants/acme/rules',
+  audience: 'billing-api',
+  typ: 'rules+jwt',
+  issuer: 'https://policy.example.com', // or jwksUri: '.../jwks'
+  token: () => process.env.POLICY_TOKEN ?? '',
+  store: filePolicyStore('/var/lib/billing/policy.json'),
+  onError: (e) => console.warn(e.code, e.message),
+});
+
+await policy.ready; // a policy is held: from the store or the network
+policy.current(); // CompiledPolicy | null
+policy.subscribe((next) => {}); // on every change
+```
+
+| Option | Meaning |
+| --- | --- |
+| `url`, `audience`, `typ` | where to pull, the required `aud`, the required `typ` header |
+| `jwksUri` / `issuer` | exactly one. `issuer` discovers `jwks_uri` from `/.well-known/openid-configuration` once and requires `iss` to match |
+| `token` | a string, or a function called on each pull, sent as `Authorization: Bearer` |
+| `intervalMs` | poll period, default `60000` |
+| `store` | a `PolicyStore` (`read`, `write`) that survives restarts; `filePolicyStore(path)` writes atomically |
+| `logger` | `{ info, warn, error }` |
+| `onChange`, `onError` | `({ ver, previousVer })` after the subscribers; `(RemotePolicyError)` on every failed pull |
+| `fetch`, `now` | injectable, for tests |
+
+The result adds `ready` (never rejects), `refresh()` (true when the rules
+changed), `stop()`, `age()` (ms since last verified or confirmed by a 304, or
+`null`) and `version()`. Every failure keeps the last good rules and reaches
+`onError` with a `code`: `FETCH_FAILED`, `HTTP_STATUS`, `SIGNATURE`, `CLAIMS`,
+`STALE_VERSION`, `RULES_REFUSED` or `STORE`. The token must be signed with
+RS256, PS256, ES256 or EdDSA, carry `ver`, `iat` and `rules`, and its rules
+pass the restricted profile. A Redis store is your own `PolicyStore` over your
+client. More in the [remote policy guide](./docs/guide/remote-policy.md).
 
 ## GraphQL wrapper (`@softistx/security/policy/graphql`)
 

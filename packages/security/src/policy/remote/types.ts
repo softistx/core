@@ -1,0 +1,68 @@
+import type { JSONWebKeySet } from 'jose';
+import type { PolicySource } from '../source';
+
+export type RemotePolicyErrorCode =
+	| 'FETCH_FAILED'
+	| 'HTTP_STATUS'
+	| 'SIGNATURE'
+	| 'CLAIMS'
+	| 'STALE_VERSION'
+	| 'RULES_REFUSED'
+	| 'STORE';
+
+/** A signed policy and the key set that verified it, as kept by a `PolicyStore`. */
+export interface StoredPolicy {
+	jws: string;
+	jwks: JSONWebKeySet;
+	etag?: string;
+}
+
+/** Where the last accepted policy survives a restart. Opt-in. */
+export interface PolicyStore {
+	read(): Promise<StoredPolicy | null>;
+	write(value: StoredPolicy): Promise<void>;
+}
+
+export interface RemotePolicyLogger {
+	info(message: string, data?: Record<string, unknown>): void;
+	warn(message: string, data?: Record<string, unknown>): void;
+	error(message: string, data?: Record<string, unknown>): void;
+}
+
+export interface RemotePolicyOptions {
+	/** Where the signed rules (a compact JWS) are pulled from. */
+	url: string;
+	/** Required `aud` of the token. */
+	audience: string;
+	/** Required `typ` header of the token. */
+	typ: string;
+	/** The key set's URL. Give this or `issuer`, not both. */
+	jwksUri?: string;
+	/** Required `iss`; `jwks_uri` is discovered from its OpenID configuration. */
+	issuer?: string;
+	/** Sent as `Authorization: Bearer`; a function is called on every pull. */
+	token?: string | (() => string | Promise<string>);
+	/** Poll period. Default 60_000. */
+	intervalMs?: number;
+	store?: PolicyStore;
+	logger?: RemotePolicyLogger;
+	/** Called after the subscribers, when the held rules changed. */
+	onChange?: (info: { ver: number; previousVer: number | null }) => void;
+	/** Called on every failed pull; the last known good rules keep serving. */
+	onError?: (error: import('./errors').RemotePolicyError) => void;
+	fetch?: typeof fetch;
+	/** Milliseconds since the epoch. */
+	now?: () => number;
+}
+
+export interface RemotePolicy extends PolicySource {
+	/** Resolves once a policy is held (store or network); never rejects. */
+	readonly ready: Promise<void>;
+	/** Forces a pull. True when the held rules changed. Never throws. */
+	refresh(): Promise<boolean>;
+	/** Clears the timer. */
+	stop(): void;
+	/** Milliseconds since the held copy was verified or confirmed by a 304. */
+	age(): number | null;
+	version(): number | null;
+}
