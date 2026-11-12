@@ -34,6 +34,11 @@
 			"import": "./dist/policy/coverage/index.js",
 			"default": "./dist/policy/coverage/index.js"
 		},
+		"./policy/remote": {
+			"types": "./dist/policy/remote/index.d.ts",
+			"import": "./dist/policy/remote/index.js",
+			"default": "./dist/policy/remote/index.js"
+		},
 		"./integrations/hono": {
 			"types": "./dist/integrations/hono/index.d.ts",
 			"import": "./dist/integrations/hono/index.js",
@@ -92,6 +97,7 @@
 			"src/policy/index.ts",
 			"src/policy/graphql/index.ts",
 			"src/policy/coverage/index.ts",
+			"src/policy/remote/index.ts",
 			"src/integrations/ory/index.ts",
 			"src/integrations/hono/index.ts",
 			"src/integrations/hono/ory.ts",
@@ -108,6 +114,7 @@
 		"@softistx/shared-logging": "workspace:^",
 		"graphql": "^17.0.2",
 		"hono": "^4.13.4",
+		"jose": "^6.2.12",
 		"path-to-regexp": "^8.4.2",
 		"yaml": "^2.9.0",
 		"zod": "^4.4.3"

@@ -10,8 +10,10 @@ import type {
 	PolicySubject,
 	RelationChecker,
 } from '../../policy';
-import { evaluateRest, parseRules } from '../../policy';
+import { evaluateRest } from '../../policy';
 import { lazyKetoDeps } from '../../policy/keto-rungs';
+import { asPolicySource } from '../../policy/source/as-policy-source';
+import { OUTAGE_MESSAGE, outageReporter } from '../../policy/source/outage';
 import { readPolicyRequest } from './policy-request';
 
 /**
@@ -68,7 +70,11 @@ export interface PolicyGuardOptions {
  *
  * `rawRules` is a raw/unvalidated rules document (e.g. a static YAML import,
  * or `loadRawRulesFromEnv`'s output) — validated and compiled internally via
- * `parseRules`, once, when `policyGuard(...)` is called, not per request.
+ * `parseRules`, once, when `policyGuard(...)` is called, not per request. It
+ * may instead be a `PolicySource` (`remotePolicy()`): each request is then
+ * evaluated against `source.current()`, so the rules swap without a restart,
+ * and while the source holds none the guard answers 503 (fail closed, never
+ * allow). The outage is logged once per withdrawal, not per request.
  *
  * @example
  * ```ts
@@ -82,8 +88,17 @@ export function policyGuard(
 	rawRules: unknown,
 	options: PolicyGuardOptions = {},
 ): MiddlewareHandler {
-	const compiledPolicy = parseRules(rawRules);
+	const source = asPolicySource(rawRules);
+	const noteOutage = outageReporter(() => logger.error(OUTAGE_MESSAGE));
 	return createMiddleware(async (ctx, next) => {
+		const compiledPolicy = source.current();
+		noteOutage(compiledPolicy);
+		if (!compiledPolicy) {
+			throw CustomException.serviceUnavailable({
+				message: 'errors.service-unavailable',
+				debugMessage: 'the policy source holds no policy',
+			});
+		}
 		const claims: PolicyClaims = ctx.get(USER_HEADERS.CLAIMS) ?? ({} as any);
 		const req = await readPolicyRequest(ctx);
 
@@ -143,7 +158,7 @@ export function policyGuard(
 /**
  * Who to name in a decision log.
  *
- * `username` first so oauth-api's logs read exactly as they always have, then
+ * `username` first so existing logs read exactly as they always have, then
  * `sub` — which every caller has, and which an Ory one has INSTEAD of a
  * username. Reading only `username` meant every Ory-native policy decision was
  * logged against "anonymous", authenticated or not, which is the log line you

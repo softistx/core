@@ -28,9 +28,10 @@ installs with either.
 | --- | --- |
 | `@softistx/security` | re-exports `./policy` — `import { evaluateRest } from '@softistx/security'` is the same as `…/policy` |
 | `@softistx/security/policy` | parse, compile, `evaluateRest` / `evaluateGraphql` |
-| `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions |
+| `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions; takes raw rules or a `PolicySource` |
 | `@softistx/security/policy/coverage` | `coverage`, `graphqlOperations` — which operations the rules name; no Bun, runs in a browser or an edge runtime |
-| `@softistx/security/integrations/hono` | `policyGuard` |
+| `@softistx/security/policy/remote` | `remotePolicy`, `filePolicyStore`, `RemotePolicyError`, `RemotePolicyConfigError`, `PolicyStore`, `StoredPolicy` and the option types — a `PolicySource` that pulls signed rules; the only subpath that loads `jose` |
+| `@softistx/security/integrations/hono` | `policyGuard` — takes raw rules or a `PolicySource` |
 | `@softistx/security/integrations/ory` | `claimsFromOryPrincipal` — the one mapper |
 | `@softistx/security/integrations/hono/ory` | `oryRelations()` for REST — the `relations` and `keto` backend |
 | `@softistx/security/integrations/graphql/ory` | `oryRelations()` for GraphQL |
@@ -308,6 +309,176 @@ a document names its root fields, not the whole schema. Before 4.6.0
 [Coverage](#coverage-softistxsecuritypolicycoverage) for how to know the file
 names every root field.
 
+### Restricted profile and `PolicySource`
+
+A rules document that arrives from elsewhere must not carry code or configure
+the service. `parseRules(raw, { profile: 'restricted' })` (options type
+`ParseRulesOptions`) accepts only `public`, `authenticated`, `permissions` and
+`relations` (with `onDeny` / `message`) and forces `global.unmatched` to
+`deny`. It refuses `expression`, `authorities`, `keto` (use `relations`),
+`cors`, `rateLimit`, `global.providers`, reserved names (`__proto__`,
+`constructor`, `prototype`) and any unknown key. Every refusal, and every
+schema failure, is one `RestrictedRulesError` whose `violations` lists them:
+
+```ts
+import { parseRules, RestrictedRulesError } from '@softistx/security/policy';
+
+try {
+  parseRules(raw, { profile: 'restricted' });
+} catch (e) {
+  if (e instanceof RestrictedRulesError) console.error(e.violations);
+  else throw e;
+}
+```
+
+`RestrictedRulesSchema` is the same grammar as a Zod schema (`RestrictedRules`
+its type); `assertRestrictedRules(raw)` runs only the refusal pass. More in the
+[restricted profile guide](./docs/guide/restricted-profile.md).
+
+A `PolicySource` is where a guard reads its compiled policy from:
+
+- `current()` returns the `CompiledPolicy`, or `null` before the first policy.
+- `subscribe(listener)` calls `listener(policy)` with each new `CompiledPolicy`,
+  and with `null` when the source withdraws its policy; it returns an
+  unsubscribe function. `current()` is authoritative.
+- `isPolicySource(value)` tells a source from raw rules.
+- `staticPolicySource(raw, options?)` is the fixed one (`StaticPolicySourceOptions`:
+  `{ profile?: 'restricted' }`); `subscribe` never fires.
+- `policySource(impl)` brands your own implementation.
+
+```ts
+import { parseRules, policySource, staticPolicySource } from '@softistx/security/policy';
+import type { CompiledPolicy } from '@softistx/security/policy';
+
+const fixed = staticPolicySource(
+  { rest: { '/me': { GET: { authenticated: true } } } },
+  { profile: 'restricted' },
+);
+
+// A custom source: a policy you replace yourself.
+let policy: CompiledPolicy | null = null;
+const listeners = new Set<(p: CompiledPolicy | null) => void>();
+const custom = policySource({
+  current: () => policy,
+  subscribe(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+});
+function replace(raw: unknown) {
+  policy = parseRules(raw, { profile: 'restricted' });
+  for (const l of listeners) l(policy);
+}
+```
+
+`policyGuard` and `applyGraphqlPolicy` accept a source in place of raw rules (see
+[Remote rules](#remote-rules-softistxsecuritypolicyremote)).
+
+## Remote rules (`@softistx/security/policy/remote`)
+
+`remotePolicy()` is a `PolicySource` that pulls the rules from a URL as a signed
+compact JWS, verifies them with the publisher's public keys and keeps the last
+good copy; hand it straight to the guards (below). Only this subpath loads `jose`.
+It exports `remotePolicy`, `filePolicyStore`, `RemotePolicyError`, `RemotePolicyConfigError` (a `TypeError` thrown at construction for a bad option) and the types
+`RemotePolicy`, `RemotePolicyOptions`, `RemotePolicyErrorCode`, `RemotePolicyLogger`,
+`PolicyStore` and `StoredPolicy`.
+
+```ts
+import { remotePolicy, filePolicyStore } from '@softistx/security/policy/remote';
+
+// `log` stands for your own logger.
+const policy = remotePolicy({
+  url: 'https://policy.example.com/tenants/acme/rules',
+  audience: 'billing-api',
+  typ: 'rules+jwt',
+  issuer: 'https://policy.example.com', // or jwksUri: '.../jwks'
+  token: () => process.env.POLICY_TOKEN ?? '',
+  store: filePolicyStore('/var/lib/billing/policy.json'),
+  onChange: ({ ver, previousVer }) => log.info('rules', { ver, previousVer }),
+  onError: (e) => log.warn('policy pull failed', { code: e.code, message: e.message }),
+});
+
+policy.current(); // CompiledPolicy | null, null until a policy is held
+policy.subscribe((next) => {}); // on every change; null when withdrawn
+policy.age(); // ms since the held copy was last verified or confirmed, or null
+```
+
+`ready` resolves once a policy is held and **never rejects**, but on a first
+boot with nothing valid to hold it never resolves: wrap it in a timeout (see
+the [guide](./docs/guide/remote-policy.md#startup)).
+
+| Option | Meaning |
+| --- | --- |
+| `url`, `audience`, `typ` | where to pull (https; http only for localhost, 127.0.0.1, ::1), the required `aud`, the required `typ` header |
+| `jwksUri` / `issuer` | at least one; a discovered `jwks_uri` must be https too. `iss` must equal `issuer` whenever it is given. Without `jwksUri`, `jwks_uri` is discovered once from `/.well-known/openid-configuration`, whose `issuer` must match |
+| `token` | a string, or a function called on each pull, sent as `Authorization: Bearer` |
+| `intervalMs` | poll period, default `60000`; an integer up to 2147483647 |
+| `timeoutMs` | aborts a pull, a `token()` call, discovery or a key set fetch that takes longer, and bounds the start-up `store.read()`; default `10000`, an integer up to 2147483647. A policy, key set or discovery response over 1 MiB is refused as `TOO_LARGE` |
+| `store` | a `PolicyStore` (`read`, `write`) that survives restarts; `filePolicyStore(path)` writes atomically. Trust it like the code |
+| `trustedKeys` | JWK thumbprints a stored key set may hold; any other key and the stored copy is ignored |
+| `maxStaleMs` | how long past `exp` a stored copy is still served, default 24 h; `Infinity` never refuses |
+| `logger` | `{ info, warn, error }` |
+| `onChange`, `onError` | `({ ver, previousVer })` after the subscribers; `(RemotePolicyError)` on every failed pull |
+| `fetch`, `now` | injectable, for tests |
+
+The result adds `ready`, `refresh()` (true when the rules changed), `stop()`
+(aborts the in-flight pull; a store write already started still lands), `age()` and `version()`. Every failed pull
+reaches `onError` with a `code`: `FETCH_FAILED`, `HTTP_STATUS`, `SIGNATURE`,
+`CLAIMS`, `STALE_VERSION`, `RULES_REFUSED`, `STORE`, `EXPIRED` or `TOO_LARGE`.
+A failed pull keeps the last good rules serving; `EXPIRED` (past `exp +
+maxStaleMs`) and a restored copy the live keys refuse withdraw them. The token must be signed with RS256, PS256, ES256 or EdDSA and carry
+`ver`, `iat`, `exp` and `rules`; its rules pass the restricted profile. A Redis
+store is your own `PolicyStore` over your client. More in the
+[remote policy guide](./docs/guide/remote-policy.md).
+
+### Guards over a remote policy
+
+`policyGuard` (REST) and `applyGraphqlPolicy` (GraphQL) take the source where
+they took raw rules. Each request is decided against `policy.current()`, so a
+new `ver` applies without a restart. While the source holds none (before the
+first pull, after a withdrawal, beyond `maxStaleMs`) the guards **fail closed**:
+REST answers 503 and GraphQL returns an error with `extensions.code`
+`SERVICE_UNAVAILABLE` and `extensions.http.status` 503. Each withdrawal is logged
+once. A refused subscription stream stays open and only its events are refused.
+One operation may see two policy versions across its fields while a new `ver`
+swaps in. An object that looks like a source (has `current` or `subscribe`) but
+was not built with `policySource()` throws at wrap time instead of being read
+as rules. Nothing is ever allowed for lack of a policy.
+
+```ts
+import { remotePolicy } from '@softistx/security/policy/remote';
+import { policyGuard } from '@softistx/security/integrations/hono';
+
+const policy = remotePolicy({
+  url: 'https://policy.example.com/tenants/acme/rules',
+  audience: 'billing-api',
+  typ: 'rules+jwt',
+  issuer: 'https://policy.example.com',
+});
+
+app.use('/api/*', bearerAuth(), policyGuard(policy)); // 503 until a policy is held
+```
+
+```ts
+import type { PolicyClaims } from '@softistx/security/policy';
+import { applyGraphqlPolicy } from '@softistx/security/policy/graphql';
+
+// Every field is wrapped (and every subscription's `subscribe`), because the
+// rules can change; an unnamed field costs a lookup, no promise.
+const schema = applyGraphqlPolicy(rawSchema, policy, {
+  getClaims: (context) => (context as { claims: PolicyClaims }).claims,
+});
+```
+
+Introspection (`__schema`, `__type`) stays open even while the source holds
+none: it describes the schema, not data. Source mode replaces every field's
+`resolve`, so a server with an execution-level `fieldResolver` (or
+`subscribeFieldResolver`) must pass the same one in the options.
+
+Under `unmatched: deny` the uncovered root fields are denied. The `strict`
+non-null check cannot run at wrap time in this mode, since the rules are not
+known yet. Raw rules behave exactly as before.
+
 ## GraphQL wrapper (`@softistx/security/policy/graphql`)
 
 Not re-exported from `@softistx/security/policy` — importing it pulls in `graphql`
@@ -357,7 +528,9 @@ GraphQL expressions see `claims`, `args`, `source` (the parent value) and
 nearest nullable ancestor and can wipe unrelated siblings. `applyGraphqlPolicy`
 defaults to `strict: true`: it throws `NonNullRuleFieldError` at wrap time for
 any rule-covered field whose type is non-null. Mark the field nullable, or pass
-`strict: false` to acknowledge the cascade.
+`strict: false` to acknowledge the cascade. With a `PolicySource`, `strict` is
+skipped (the rules can change after wrap time) and a warning is logged if you
+pass `strict: true`.
 
 **Since 3.0.0 it honours every decision.** It used to branch on `DENY` alone,
 so a field under a rule the REST guard answers 401 for let an anonymous caller
@@ -480,8 +653,9 @@ const rawRules = await loadRawRulesFromEnv({ envVar: 'RULES_FILE', fallbackPath:
 app.use('/api/*', bearerAuth(), policyGuard(rawRules));
 ```
 
-Accepts a raw document only; compiles internally, once, when `policyGuard(...)`
-is called. If a service also needs a `CompiledPolicy` for direct
+Accepts a raw document, compiled internally once when `policyGuard(...)` is
+called, or a `PolicySource` such as `remotePolicy()` (503 while it holds
+none; see [Remote rules](#remote-rules-softistxsecuritypolicyremote)). If a service also needs a `CompiledPolicy` for direct
 `evaluateRest` calls, load the raw document once and derive both:
 `const rawRules = await loadRawRulesFromEnv(...); const policy = compilePolicy(rawRules);`.
 

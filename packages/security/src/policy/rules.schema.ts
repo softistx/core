@@ -41,7 +41,7 @@ export const zGlobalConfig = z.object({
 				'the point is that forgetting one then fails loudly instead of ' +
 				'silently leaving it open. On GraphQL it covers every root field of ' +
 				'Query, Mutation and Subscription that no rule names (and the ' +
-				'subscribe step of a subscription) when the document has a ' +
+				'subscribe step of a subscription), with or without a ' +
 				'`graphql:` block; fields of other types are never touched.',
 		),
 

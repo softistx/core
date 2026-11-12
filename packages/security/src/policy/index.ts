@@ -9,4 +9,6 @@ export * from './rest/coverage';
 export * from './rest/evaluator';
 export * from './rest/permission-paths';
 export * from './rest/schema';
+export * from './restricted';
 export * from './rules.schema';
+export * from './source';
