@@ -172,16 +172,20 @@ case; `current()` is `null` only until the first success.
 
 ### `FETCH_FAILED`
 
-**When:** the network failed, the token function threw, or discovery of
-`jwks_uri` failed. **Fix:** check `url`, the `token` function and, with
-`issuer`, `${issuer}/.well-known/openid-configuration`. It retries on the next
-tick.
+**When:** the network failed, a pull took longer than `timeoutMs`, the
+`token` function threw or hung, the key set fetch timed out or was malformed,
+or discovery of `jwks_uri` failed (including a discovered `jwks_uri` that is
+plain http, or a document naming another `issuer`). **Fix:** check `url`, the
+`token` function (it must settle within `timeoutMs`) and, with `issuer`,
+`${issuer}/.well-known/openid-configuration`; raise `timeoutMs` for a slow
+publisher. It retries on the next tick.
 
 ### `HTTP_STATUS`
 
 **When:** the publisher answered something other than 200 or 304 (`401` for a
-bad token, `404` for a wrong `url`, `5xx` for an outage). **Fix:** correct the
-`token` or `url`; the message names the status.
+bad token, `404` for a wrong `url`, `5xx` for an outage), or answered 304 to a
+request that sent no `If-None-Match`; a 304 then confirms nothing. **Fix:**
+correct the `token` or `url`; the message names the status.
 
 ### `SIGNATURE`
 
@@ -193,7 +197,8 @@ key published at `jwksUri`.
 ### `CLAIMS`
 
 **When:** `typ`, `aud` or `iss` differ from your options, the token is
-expired or not yet valid, or `ver`, `iat` or `rules` is missing or malformed.
+expired or not yet valid, or `ver`, `iat`, `exp` or `rules` is missing or
+malformed, or an equal `ver` arrives with different rules (bump `ver`).
 **Fix:** align `typ`, `audience` and `issuer` with the publisher; check both
 clocks.
 
@@ -210,19 +215,17 @@ published document.
 
 ### `STORE`
 
-The stored copy is also dropped here when the live keys refuse it, and a hung
-`store.read()` is reported here after `timeoutMs`. A 304 to a request that sent
-no `If-None-Match` is `HTTP_STATUS`.
-
-
-**When:** the `PolicyStore` failed to read or write; the stored copy no longer
-verifies, is not yet valid (`nbf`), holds a key outside `trustedKeys`, or is
+**When:** the `PolicyStore` failed to read or write, or hung past `timeoutMs`;
+the stored copy no longer verifies, is refused by the live keys once they load
+(it is then dropped and subscribers hear `null`), is not yet valid (`nbf`), holds a key outside `trustedKeys`, or is
 further past its expiry than `maxStaleMs`; or the store file is malformed. A
 malformed `filePolicyStore` file reads `<path> is not a stored policy`, or the
 JSON parse error. **Fix:** check the path or client and the file's content
 (delete it to start clean); raise `maxStaleMs` if an outage legitimately
-outlasts it. Serving is unaffected, and the next accepted change rewrites the
-copy.
+outlasts it. A store failure leaves the serving copy alone; a copy dropped
+for the live keys or for `maxStaleMs` (also checked while serving) is gone, and
+`current()` is `null` until a pull succeeds. The next accepted change rewrites
+the stored copy.
 
 ### `remotePolicy: give jwksUri, issuer, or both`
 

@@ -24,6 +24,9 @@ export interface Restored {
 	verifiedAt: number;
 }
 
+/** Clock skew allowed between the publisher and this machine. */
+const FUTURE_TOLERANCE_MS = 60_000;
+
 const storeError = (message: string, cause?: unknown) =>
 	new RemotePolicyError('STORE', message, { cause });
 
@@ -81,7 +84,7 @@ export async function loadStored(
 				...(options.issuer ? { issuer: options.issuer } : {}),
 			},
 		);
-		if (verified.iat * 1000 > now) {
+		if (verified.iat * 1000 > now + FUTURE_TOLERANCE_MS) {
 			throw storeError('the stored policy was issued in the future');
 		}
 		const pastMs = now - (verified.exp ?? verified.iat) * 1000;

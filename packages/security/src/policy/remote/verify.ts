@@ -31,6 +31,8 @@ export interface Verified {
 	/** `exp` in seconds, when the token has one. */
 	exp?: number;
 	expired: boolean;
+	/** The rules in canonical JSON, to tell a re-signing from other rules. */
+	fingerprint: string;
 	policy: CompiledPolicy;
 }
 
@@ -42,14 +44,30 @@ function mapJoseError(error: unknown): RemotePolicyError {
 	) {
 		return new RemotePolicyError('CLAIMS', message, { cause: error });
 	}
+	// Only a refusal of the token itself is SIGNATURE. A malformed or
+	// ambiguous key set, a timeout or anything else is not the token's fault.
 	if (
-		error instanceof errors.JOSEError &&
-		error.code !== 'ERR_JOSE_GENERIC' &&
-		error.code !== 'ERR_JWKS_TIMEOUT'
+		error instanceof errors.JWSSignatureVerificationFailed ||
+		error instanceof errors.JWKSNoMatchingKey ||
+		error instanceof errors.JWSInvalid ||
+		error instanceof errors.JWTInvalid ||
+		error instanceof errors.JOSEAlgNotAllowed
 	) {
 		return new RemotePolicyError('SIGNATURE', message, { cause: error });
 	}
 	return new RemotePolicyError('FETCH_FAILED', message, { cause: error });
+}
+
+/** JSON with sorted keys, so equal rules give equal text. */
+function canonical(value: unknown): string {
+	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+	if (typeof value === 'object' && value !== null) {
+		const entries = Object.entries(value as Record<string, unknown>)
+			.sort(([a], [b]) => (a < b ? -1 : 1))
+			.map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`);
+		return `{${entries.join(',')}}`;
+	}
+	return JSON.stringify(value) ?? 'null';
 }
 
 function claims(payload: JWTPayload): {
@@ -114,6 +132,7 @@ export async function verifyPolicyToken(
 		ver,
 		iat,
 		policy,
+		fingerprint: canonical(rules),
 		expired:
 			typeof payload.exp === 'number' && payload.exp * 1000 <= options.now,
 		...(typeof payload.exp === 'number' ? { exp: payload.exp } : {}),

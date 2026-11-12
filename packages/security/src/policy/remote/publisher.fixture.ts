@@ -38,6 +38,10 @@ export interface PublisherState {
 	conditional: (string | null)[];
 	/** Answers 304 whatever the request carried. */
 	always304: boolean;
+	/** Served instead of the key set when set. */
+	jwksOverride: unknown;
+	/** Every URL asked of the fake. */
+	requested: string[];
 }
 
 export interface Signer {
@@ -103,9 +107,10 @@ function serveRules(state: PublisherState, headers: Headers) {
 function makeFetch(state: PublisherState, jwks: JSONWebKeySet): typeof fetch {
 	return (async (input: RequestInfo | URL, init?: RequestInit) => {
 		const url = String(input);
+		state.requested.push(url);
 		if (url === URL_JWKS) {
 			state.calls.jwks++;
-			return Response.json(jwks);
+			return Response.json(state.jwksOverride ?? jwks);
 		}
 		if (url === `${ISSUER}/.well-known/openid-configuration`) {
 			state.calls.discovery++;
@@ -143,6 +148,8 @@ export async function createPublisher(alg: 'ES256' | 'HS256' = 'ES256') {
 		auth: [],
 		conditional: [],
 		always304: false,
+		jwksOverride: undefined,
+		requested: [],
 	};
 	return {
 		sign: (claims: Parameters<typeof signToken>[1], options?: SignOptions) =>

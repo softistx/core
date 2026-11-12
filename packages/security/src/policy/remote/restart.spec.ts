@@ -142,6 +142,9 @@ describe('a restored copy and the live keys', () => {
 		await bad.policy.refresh();
 		expect(bad.codes()).toEqual(['SIGNATURE']);
 		expect(bad.policy.version()).toBe(3);
+		await publisher.publish(2);
+		await bad.policy.refresh();
+		expect(bad.codes()).toEqual(['SIGNATURE', 'STALE_VERSION']);
 
 		await publisher.publish(4, '/a', { aud: 'someone-else' });
 		const claims = boot(publisher, { store });
@@ -149,6 +152,9 @@ describe('a restored copy and the live keys', () => {
 		await claims.policy.refresh();
 		expect(claims.codes()).toEqual(['CLAIMS']);
 		expect(claims.policy.version()).toBe(3);
+		await publisher.publish(2);
+		await claims.policy.refresh();
+		expect(claims.codes()).toEqual(['CLAIMS', 'STALE_VERSION']);
 	});
 
 	it('drops a forged copy once the live keys load', async () => {
@@ -161,9 +167,12 @@ describe('a restored copy and the live keys', () => {
 			jwks: attacker.jwks,
 		});
 		const { policy, codes } = boot(real, { store });
+		const heard: unknown[] = [];
+		policy.subscribe((next) => heard.push(next));
 		await policy.ready;
 		await policy.refresh();
 		expect(policy.current()).toBeNull();
+		expect(heard.at(-1)).toBeNull();
 		expect(codes()).toContain('STORE');
 		expect(codes()).toContain('FETCH_FAILED');
 	});
@@ -201,7 +210,7 @@ describe('discovery', () => {
 		const publisher = await createPublisher();
 		await publisher.publish(1);
 		publisher.state.discoveryJwksUri = 'http://evil.test/jwks';
-		const { policy, codes } = (() => {
+		const { policy, codes, errors } = (() => {
 			const errors: RemotePolicyError[] = [];
 			const instance = remotePolicy({
 				url: URL_RULES,
@@ -214,10 +223,61 @@ describe('discovery', () => {
 				onError: (e) => errors.push(e),
 			});
 			live.push(instance);
-			return { policy: instance, codes: () => errors.map((e) => e.code) };
+			return {
+				policy: instance,
+				errors,
+				codes: () => errors.map((e) => e.code),
+			};
 		})();
 		await policy.refresh();
 		expect(codes()).toEqual(['FETCH_FAILED']);
+		expect(errors[0]?.message).toContain('discovered jwks_uri');
+		expect(publisher.state.requested).not.toContain('http://evil.test/jwks');
 		expect(policy.current()).toBeNull();
+	});
+});
+
+describe('a key set the library cannot read', () => {
+	it('is FETCH_FAILED and keeps the stored copy provisional', async () => {
+		const publisher = await createPublisher();
+		await publisher.publish(3);
+		const store = memoryStore({
+			jws: publisher.state.body,
+			jwks: publisher.jwks,
+		});
+		publisher.state.jwksOverride = {};
+		const { policy, codes } = boot(publisher, { store });
+		await policy.ready;
+		await policy.refresh();
+		expect(codes()).toEqual(['FETCH_FAILED']);
+		expect(policy.version()).toBe(3);
+	});
+});
+
+describe('maxStaleMs at serve time', () => {
+	it('withdraws a copy that crosses the bound while the publisher is away', async () => {
+		const publisher = await createPublisher();
+		await publisher.publish(1, '/a', { exp: sec(T0) + 60 });
+		const store = memoryStore({
+			jws: publisher.state.body,
+			jwks: publisher.jwks,
+		});
+		const clock = { t: T0 + 60_000 + 23 * HOUR };
+		const unreachable = (async () => {
+			throw new TypeError('network down');
+		}) as unknown as typeof fetch;
+		const { policy, codes } = boot(publisher, {
+			store,
+			fetch: unreachable,
+			now: () => clock.t,
+		});
+		const heard: unknown[] = [];
+		policy.subscribe((next) => heard.push(next));
+		await policy.ready;
+		expect(policy.current()).not.toBeNull();
+		clock.t += 2 * HOUR;
+		expect(policy.current()).toBeNull();
+		expect(heard.at(-1)).toBeNull();
+		expect(codes()).toContain('STORE');
 	});
 });

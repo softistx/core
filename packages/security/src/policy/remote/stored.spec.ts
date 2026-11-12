@@ -20,8 +20,10 @@ afterEach(() => {
 	for (const p of live.splice(0)) p.stop();
 });
 
-const memoryStore = (): PolicyStore & { value: StoredPolicy | null } => ({
-	value: null,
+const memoryStore = (
+	value: StoredPolicy | null = null,
+): PolicyStore & { value: StoredPolicy | null } => ({
+	value,
 	async read() {
 		return this.value;
 	},
@@ -75,7 +77,7 @@ describe('remotePolicy: the store', () => {
 		expect(publisher.state.calls.rules - before).toBeLessThanOrEqual(1);
 	});
 
-	it('sends the stored etag once the live keys have verified the stored copy', async () => {
+	it('pulls unconditionally after a restart, then sends the live etag', async () => {
 		const publisher = await createPublisher();
 		await publisher.publish(2);
 		const store = memoryStore();
@@ -83,8 +85,25 @@ describe('remotePolicy: the store', () => {
 		const second = boot(publisher, store);
 		await second.ready;
 		await second.refresh();
-		expect(publisher.state.conditional.at(-1)).toBe('"v2"');
+		expect(publisher.state.conditional.at(-1)).toBeNull();
 		expect(second.version()).toBe(2);
+		await second.refresh();
+		expect(publisher.state.conditional.at(-1)).toBe('"v2"');
+	});
+
+	it('does not let a stored etag hide a newer policy', async () => {
+		const publisher = await createPublisher();
+		await publisher.publish(3);
+		const store = memoryStore({
+			jws: publisher.state.body,
+			jwks: publisher.jwks,
+			etag: '"v7"',
+		});
+		await publisher.publish(7);
+		const restarted = boot(publisher, store);
+		await restarted.ready;
+		await restarted.refresh();
+		expect(restarted.version()).toBe(7);
 	});
 
 	it('serves an expired stored copy as last known good, with a warning', async () => {
@@ -135,39 +154,51 @@ describe('remotePolicy: the store', () => {
 	});
 });
 
+// The machine's temp folder stalls for seconds under load (measured: 2.9 s for
+// a handful of calls), so these file tests get a generous timeout.
+const SLOW_FS = { timeout: 30_000 };
+
 describe('filePolicyStore', () => {
 	let root = '';
 	beforeAll(async () => {
 		root = await mkdtemp(join(tmpdir(), 'remote-policy-'));
-	});
+	}, SLOW_FS.timeout);
 	afterAll(async () => {
 		await rm(root, { recursive: true, force: true });
-	});
+	}, SLOW_FS.timeout);
 
-	it('reads null when absent, writes atomically and round-trips', async () => {
-		const dir = join(root, 'round-trip');
-		const path = join(dir, 'nested', 'policy.json');
-		const store = filePolicyStore(path);
-		expect(await store.read()).toBeNull();
-		const value: StoredPolicy = {
-			jws: 'a.b.c',
-			jwks: { keys: [] },
-			etag: '"1"',
-		};
-		await store.write(value);
-		await store.write({ ...value, etag: '"2"' });
-		expect((await store.read())?.etag).toBe('"2"');
-		expect(await readdir(join(dir, 'nested'))).toEqual(['policy.json']);
-		expect(JSON.parse(await readFile(path, 'utf8')).jws).toBe('a.b.c');
-	});
+	it(
+		'reads null when absent, writes atomically and round-trips',
+		async () => {
+			const dir = join(root, 'round-trip');
+			const path = join(dir, 'nested', 'policy.json');
+			const store = filePolicyStore(path);
+			expect(await store.read()).toBeNull();
+			const value: StoredPolicy = {
+				jws: 'a.b.c',
+				jwks: { keys: [] },
+				etag: '"1"',
+			};
+			await store.write(value);
+			await store.write({ ...value, etag: '"2"' });
+			expect((await store.read())?.etag).toBe('"2"');
+			expect(await readdir(join(dir, 'nested'))).toEqual(['policy.json']);
+			expect(JSON.parse(await readFile(path, 'utf8')).jws).toBe('a.b.c');
+		},
+		SLOW_FS.timeout,
+	);
 
-	it('throws on a file that is not a stored policy', async () => {
-		const dir = join(root, 'malformed');
-		await mkdir(dir, { recursive: true });
-		const path = join(dir, 'p.json');
-		await Bun.write(path, '{"x":1}');
-		await expect(filePolicyStore(path).read()).rejects.toThrow(
-			'not a stored policy',
-		);
-	});
+	it(
+		'throws on a file that is not a stored policy',
+		async () => {
+			const dir = join(root, 'malformed');
+			await mkdir(dir, { recursive: true });
+			const path = join(dir, 'p.json');
+			await Bun.write(path, '{"x":1}');
+			await expect(filePolicyStore(path).read()).rejects.toThrow(
+				'not a stored policy',
+			);
+		},
+		SLOW_FS.timeout,
+	);
 });

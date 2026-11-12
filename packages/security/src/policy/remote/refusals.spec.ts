@@ -102,9 +102,9 @@ describe('remotePolicy: refusals keep the last known good', () => {
 			p.state.down = true;
 		}, 'FETCH_FAILED'));
 
-	it('an equal ver is a no-op', async () => {
+	it('an equal ver with other rules is CLAIMS and keeps the held rules', async () => {
 		const changes: number[] = [];
-		const { policy, publisher } = await make({
+		const { policy, publisher, errors } = await make({
 			onChange: (i: { ver: number }) => changes.push(i.ver),
 		});
 		track(policy);
@@ -113,6 +113,7 @@ describe('remotePolicy: refusals keep the last known good', () => {
 		publisher.state.etag = '"other"';
 		expect(await policy.refresh()).toBe(false);
 		expect(changes).toEqual([1]);
+		expect(codes(errors)).toEqual(['CLAIMS']);
 		const patterns = policy
 			.current()
 			?.restRoutesByMethod.get('GET')

@@ -28,15 +28,20 @@ accepted only for `localhost`, `127.0.0.1` and `::1`.
 ## Polling and the last good copy
 
 A pull sends `If-None-Match` with the held ETag. A 304 keeps the rules and
-resets `age()`. A `ver` lower than the held one is refused; an equal one keeps
-the held rules and only refreshes the ETag and `age()`. Any failure keeps
+resets `age()`. A `ver` lower than the held one is refused (`STALE_VERSION`).
+An equal `ver` keeps the held rules: with identical rules (a re-signing) it
+refreshes the held token, ETag and `age()`; with different rules it is refused
+as `CLAIMS`. Any failure keeps
 serving the last good rules, calls `onError` and logs; the timer never throws
 and is `unref()`ed. A pull that takes longer than `timeoutMs` (default 10 s) is
-aborted as `FETCH_FAILED`, as is a hung `token()` function or key set fetch (`timeoutMs` is also the key set fetch timeout) and retried on the next tick. `stop()` clears the
+aborted as `FETCH_FAILED`, as is a hung `token()` function or key set fetch
+(`timeoutMs` is also the key set fetch timeout), and retried on the next tick.
+`stop()` clears the
 timer and aborts the in-flight pull: nothing new is held, notified or
 written afterwards (a store write already in progress still lands).
 
 ```ts
+// `log` and `metrics` stand for your own logger and metrics client.
 const policy = remotePolicy({
   /* ... */
   onChange: ({ ver, previousVer }) => log.info('rules changed', { ver, previousVer }),
@@ -83,15 +88,18 @@ bounds the damage:
 - a restored copy is **provisional**: it serves, but sets no version floor and
   is never confirmed by a 304. As soon as the live keys load, it is verified
   against them. If they accept it, it is promoted: its `ver` becomes the floor
-  (so a replayed lower `ver` is `STALE_VERSION`) and its ETag is sent. If they
+  (so a replayed lower `ver` is `STALE_VERSION`). Its stored ETag is forgotten,
+  so the first pull after a restart is unconditional. If they
   refuse it, it is dropped (`STORE`) and serving waits for the live token,
   whatever its `ver`;
 - until the live keys are reachable, nothing but `trustedKeys` limits a forged
   store: the copy serves unverified. `trustedKeys` (JWK thumbprints) pins which
   keys a stored key set may hold; a stored copy with any other key is ignored
   (`STORE`). Set it when you know the publisher's keys;
-- `maxStaleMs` (default 24 h) bounds how far past `exp` a stored copy is
-  served. Up to the bound an expired copy is accepted as last known good and
+- `maxStaleMs` (default 24 h) bounds how far past `exp` a copy is
+  served, checked at start and again on every `current()` and failed pull: a
+  copy that crosses the bound while the publisher is away is withdrawn
+  (`STORE`, subscribers hear `null`) and `current()` is `null`. Up to the bound an expired copy is accepted as last known good and
   logged as a warning, since a publisher outage must not take the service
   down; beyond it the copy is refused (`STORE`) and the service fails closed.
   `Infinity` never refuses. `age()` of a restored copy counts from its `iat`,

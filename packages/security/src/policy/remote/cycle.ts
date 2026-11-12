@@ -68,9 +68,10 @@ async function settleProvisional(ctx: CycleContext, getKey: JWTVerifyGetKey) {
 		});
 		ctx.holder.promote();
 	} catch (error) {
+		// Only a real refusal drops the copy; any other fault keeps it provisional.
 		if (
 			!(error instanceof RemotePolicyError) ||
-			error.code === 'FETCH_FAILED'
+			!['SIGNATURE', 'CLAIMS', 'RULES_REFUSED'].includes(error.code)
 		) {
 			throw error;
 		}
@@ -144,10 +145,12 @@ export async function pullOnce(ctx: CycleContext): Promise<boolean> {
 				ctx.fail,
 			);
 		}
-		const changed = result.changed;
-		return changed;
+		return result.changed;
 	} catch (error) {
-		if (!ctx.signal.aborted) ctx.fail(wrap(error));
+		if (!ctx.signal.aborted) {
+			ctx.fail(wrap(error));
+			ctx.holder.expire();
+		}
 		return false;
 	} finally {
 		timeout.clear();

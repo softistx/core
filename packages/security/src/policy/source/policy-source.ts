@@ -10,7 +10,12 @@ const POLICY_SOURCE = Symbol.for('@softistx/security.PolicySource');
 export interface PolicySource {
 	readonly [POLICY_SOURCE]: true;
 	current(): CompiledPolicy | null;
-	subscribe(listener: (policy: CompiledPolicy) => void): () => void;
+	/**
+	 * `listener(policy)` fires with each new policy, and with `null` when the
+	 * source withdraws its policy (a remote one that expired or was refused).
+	 * `current()` is authoritative: a guard that cannot wait for a notice reads it.
+	 */
+	subscribe(listener: (policy: CompiledPolicy | null) => void): () => void;
 }
 
 /** Brands an implementation as a `PolicySource`, so it can be told from raw rules. */

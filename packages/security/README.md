@@ -338,8 +338,9 @@ its type); `assertRestrictedRules(raw)` runs only the refusal pass. More in the
 A `PolicySource` is where a guard will read its compiled policy from:
 
 - `current()` returns the `CompiledPolicy`, or `null` before the first policy.
-- `subscribe(listener)` calls `listener(policy)` with each new `CompiledPolicy`
-  and returns an unsubscribe function.
+- `subscribe(listener)` calls `listener(policy)` with each new `CompiledPolicy`,
+  and with `null` when the source withdraws its policy; it returns an
+  unsubscribe function. `current()` is authoritative.
 - `isPolicySource(value)` tells a source from raw rules.
 - `staticPolicySource(raw, options?)` is the fixed one (`StaticPolicySourceOptions`:
   `{ profile?: 'restricted' }`); `subscribe` never fires.
@@ -356,7 +357,7 @@ const fixed = staticPolicySource(
 
 // A custom source: a policy you replace yourself.
 let policy: CompiledPolicy | null = null;
-const listeners = new Set<(p: CompiledPolicy) => void>();
+const listeners = new Set<(p: CompiledPolicy | null) => void>();
 const custom = policySource({
   current: () => policy,
   subscribe(listener) {
@@ -385,6 +386,7 @@ It exports `remotePolicy`, `filePolicyStore`, `RemotePolicyError` and the types
 ```ts
 import { remotePolicy, filePolicyStore } from '@softistx/security/policy/remote';
 
+// `log` stands for your own logger.
 const policy = remotePolicy({
   url: 'https://policy.example.com/tenants/acme/rules',
   audience: 'billing-api',
@@ -397,7 +399,7 @@ const policy = remotePolicy({
 });
 
 policy.current(); // CompiledPolicy | null, null until a policy is held
-policy.subscribe((next) => {}); // on every change
+policy.subscribe((next) => {}); // on every change; null when withdrawn
 policy.age(); // ms since the held copy was last verified or confirmed, or null
 ```
 

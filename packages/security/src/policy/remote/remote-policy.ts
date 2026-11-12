@@ -25,12 +25,14 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 	const logger = options.logger ?? NOOP_LOGGER;
 	const timeoutMs = options.timeoutMs ?? 10_000;
 	const issuer = options.issuer ? { issuer: options.issuer } : {};
+	const fail = createReporter(options, logger);
 	const holder = createHolder({
 		now,
 		logger,
+		maxStaleMs: options.maxStaleMs ?? 86_400_000,
+		onExpired: fail,
 		...(options.onChange ? { onChange: options.onChange } : {}),
 	});
-	const fail = createReporter(options, logger);
 	const stopper = new AbortController();
 	const restored = restoreFromStore(options, {
 		holder,
@@ -74,7 +76,10 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 	timer.unref();
 
 	const source = policySource({
-		current: () => holder.get()?.verified.policy ?? null,
+		current: () => {
+			holder.expire();
+			return holder.get()?.verified.policy ?? null;
+		},
 		subscribe: holder.subscribe,
 	});
 	return Object.assign(source, {
