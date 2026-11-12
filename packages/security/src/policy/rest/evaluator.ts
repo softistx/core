@@ -2,10 +2,15 @@ import type { PolicyClaims } from '../claims.types';
 import type { CompiledPolicy, CompiledRestRoute } from '../compile';
 import {
 	checkAuthorities,
+	checkPermissions,
 	isAuthenticated,
 	runCompiledExpression,
 } from '../evaluation.utils';
-import { evaluateKetoRungs, type KetoDeps } from '../keto-rungs';
+import {
+	evaluateKetoRungs,
+	evaluateRelationsTerm,
+	type KetoDeps,
+} from '../keto-rungs';
 import { objectsOfTerm } from './permission-paths';
 import { ruleSetsForMethod } from './routes';
 
@@ -210,6 +215,14 @@ async function evaluateRoute(
 		};
 	}
 
+	// Permission check (DNF over scope and the permissions claim)
+	if (!checkPermissions(route.rule, input.claims)) {
+		return {
+			decision: 'DENY',
+			reason: `Insufficient permissions for ${method} ${input.path}`,
+		};
+	}
+
 	// Expression check
 	if (route.compiledExpression) {
 		const exprResult = runCompiledExpression(
@@ -233,6 +246,16 @@ async function evaluateRoute(
 		`${method} ${input.path}`,
 	);
 	if (refusal) return refusal;
+
+	// Relation rungs: the neutral term, one batched checker call per rung.
+	const relationRefusal = await evaluateRelationsTerm(
+		route.rule.relations,
+		deps,
+		(term) => objectsOfTerm(term, req),
+		`${method} ${route.pattern}`,
+		`${method} ${input.path}`,
+	);
+	if (relationRefusal) return relationRefusal;
 
 	return {
 		decision: 'ALLOW',

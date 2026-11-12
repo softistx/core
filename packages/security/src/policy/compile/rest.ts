@@ -30,6 +30,14 @@ export function compileRestRoute(
 	// terms is vacuously true, so it would admit EVERYONE) and an `id`
 	// that is not a readable path — at parse time, with a message that
 	// names the offending key.
+	if (rule.public && rule.relations?.length) {
+		throw new Error(
+			`Invalid rule for ${method} ${pattern}: \`public\` and \`relations\` are ` +
+				'contradictory — a relation check asks what the caller may do to ' +
+				'an object, and a public rule admits callers there is nothing to ask ' +
+				'about.',
+		);
+	}
 	if (rule.public && rule.keto?.length) {
 		throw new Error(
 			`Invalid rule for ${method} ${pattern}: \`public\` and \`keto\` are ` +
@@ -44,7 +52,12 @@ export function compileRestRoute(
 			check.permissions.some((group) =>
 				group.some((term) => term.id.startsWith('json.')),
 			),
-		),
+		) ||
+			rule.relations?.some((check) =>
+				check.require.some((group) =>
+					group.some((term) => term.id.startsWith('json.')),
+				),
+			),
 	);
 
 	const hasDomainPlaceholder = Boolean(

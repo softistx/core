@@ -2,10 +2,15 @@ import type { PolicyClaims } from '../claims.types';
 import type { CompiledPolicy } from '../compile';
 import {
 	checkAuthorities,
+	checkPermissions,
 	isAuthenticated,
 	runCompiledExpression,
 } from '../evaluation.utils';
-import { evaluateKetoRungs, type KetoDeps } from '../keto-rungs';
+import {
+	evaluateKetoRungs,
+	evaluateRelationsTerm,
+	type KetoDeps,
+} from '../keto-rungs';
 import type { EvaluateResult } from '../rest/evaluator';
 import { objectsOfGraphqlTerm } from './permission-paths';
 
@@ -117,6 +122,14 @@ export async function evaluateGraphql(
 		};
 	}
 
+	// Permission check (DNF over scope and the permissions claim)
+	if (!checkPermissions(entry.rule, input.claims)) {
+		return {
+			decision: 'DENY',
+			reason: `Insufficient permissions for ${input.operationType}.${input.field}`,
+		};
+	}
+
 	// Expression check
 	if (entry.compiledExpression) {
 		const exprResult = runCompiledExpression(
@@ -141,6 +154,16 @@ export async function evaluateGraphql(
 		`${input.operationType}.${input.field}`,
 	);
 	if (refusal) return refusal;
+
+	// Relation rungs: the neutral term, one batched checker call per rung.
+	const relationRefusal = await evaluateRelationsTerm(
+		entry.rule.relations,
+		deps,
+		(term) => objectsOfGraphqlTerm(term, input),
+		`${input.operationType}.${input.field}`,
+		`${input.operationType}.${input.field}`,
+	);
+	if (relationRefusal) return relationRefusal;
 
 	return {
 		decision: 'ALLOW',

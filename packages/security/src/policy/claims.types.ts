@@ -113,7 +113,11 @@ export interface PolicyClaims {
 	/** @deprecated oauth-api vocabulary. Unioned with `authorities`. */
 	roles?: string[];
 
-	/** @deprecated oauth-api vocabulary. Read by no application that uses this package. */
+	/**
+	 * The permissions the caller still holds. Read by a rule's `permissions`
+	 * term: a permission holds only when it is in `scope` AND, when this list
+	 * is present, in it too. Absent means "no narrowing", not "none".
+	 */
 	permissions?: string[];
 
 	/** @deprecated oauth-api vocabulary. A duplicate of `sub`. */

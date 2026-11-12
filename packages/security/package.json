@@ -39,6 +39,16 @@
 			"import": "./dist/integrations/ory/index.js",
 			"default": "./dist/integrations/ory/index.js"
 		},
+		"./integrations/hono/ory": {
+			"types": "./dist/integrations/hono/ory.d.ts",
+			"import": "./dist/integrations/hono/ory.js",
+			"default": "./dist/integrations/hono/ory.js"
+		},
+		"./integrations/graphql/ory": {
+			"types": "./dist/integrations/graphql/ory.d.ts",
+			"import": "./dist/integrations/graphql/ory.js",
+			"default": "./dist/integrations/graphql/ory.js"
+		},
 		"./integrations/hono/keto": {
 			"types": "./dist/integrations/hono/keto.d.ts",
 			"import": "./dist/integrations/hono/keto.js",
@@ -78,6 +88,8 @@
 			"src/policy/graphql/index.ts",
 			"src/integrations/ory/index.ts",
 			"src/integrations/hono/index.ts",
+			"src/integrations/hono/ory.ts",
+			"src/integrations/graphql/ory.ts",
 			"src/integrations/hono/keto.ts",
 			"src/integrations/graphql/keto.ts",
 			"src/gateway/index.ts"

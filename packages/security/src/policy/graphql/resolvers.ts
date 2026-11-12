@@ -4,7 +4,11 @@ import { defaultFieldResolver, GraphQLError, isNonNullType } from 'graphql';
 import type { PolicyClaims } from '../claims.types';
 import { lazyKetoDeps } from '../keto-rungs';
 import { parseRules } from '../load-rules';
-import type { PermissionEvaluator, PolicySubject } from '../permissions.types';
+import type {
+	PermissionEvaluator,
+	PolicySubject,
+	RelationChecker,
+} from '../permissions.types';
 import { evaluateGraphql } from './evaluator';
 
 export interface ApplyGraphqlPolicyOptions {
@@ -17,9 +21,9 @@ export interface ApplyGraphqlPolicyOptions {
 	getClaims: (context: unknown) => PolicyClaims;
 
 	/**
-	 * Supplies the caller and the Keto evaluator for fields whose rule carries
-	 * `keto`. Use `ketoPermissions()` from
-	 * `@softistx/security/integrations/graphql/keto`, on a server whose context
+	 * Supplies the caller and the relation backend for fields whose rule carries
+	 * `keto` or `relations`. Use `oryRelations()` from
+	 * `@softistx/security/integrations/graphql/ory`, on a server whose context
 	 * carries what `useOryAuth(ory)` and `useKetoChecks(ory)` publish. Rules
 	 * with no `keto` term need nothing, and it is called only when the
 	 * field's rule reaches a `keto` rung — once per resolution.
@@ -30,7 +34,8 @@ export interface ApplyGraphqlPolicyOptions {
 	 */
 	permissions?: (context: unknown) => {
 		subject: PolicySubject | null | undefined;
-		evaluatePermissions: PermissionEvaluator;
+		evaluatePermissions?: PermissionEvaluator;
+		checkRelations?: RelationChecker;
 	};
 
 	/**

@@ -161,6 +161,30 @@ export const zRuleEntry = z.object({
 		),
 
 	/**
+	 * Named permissions as alternatives, in disjunctive normal form.
+	 *
+	 * Outer array = OR — one alternative must hold. Inner array = AND — every
+	 * permission of that alternative must hold. A permission holds when it is
+	 * one of the space-separated tokens of `claims.scope` AND, when the caller
+	 * carries a `claims.permissions` list, also in that list.
+	 *
+	 * @example [["users:read"], ["users:write", "audit:read"]]
+	 */
+	permissions: z
+		.array(z.array(z.string().min(1)).min(1))
+		.min(1)
+		.nullish()
+		.describe(
+			'Permission requirement in disjunctive normal form: the OUTER list is ' +
+				'OR, the INNER list is AND — [["a"], ["b", "c"]] reads "a or (b and ' +
+				'c)". A permission holds when it is in claims.scope AND, when the ' +
+				'caller carries a claims.permissions list, also in that list. NOTE ' +
+				'the nesting is the OPPOSITE of `authorities` (outer-AND / ' +
+				'inner-OR) and the SAME as `relations`. An empty list or an empty ' +
+				'alternative is refused: neither can admit anybody sensibly.',
+		),
+
+	/**
 	 * Optional JavaScript expression evaluated against the request context.
 	 * Must return a truthy value for the rule to allow the request.
 	 *

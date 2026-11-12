@@ -116,6 +116,26 @@
 									}
 								]
 							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
 							"expression": {
 								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
 								"type": "object",
@@ -249,6 +269,65 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -275,6 +354,26 @@
 									}
 								]
 							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
 							"expression": {
 								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
 								"type": "object",
@@ -408,6 +507,65 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -434,6 +592,26 @@
 									}
 								]
 							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
 							"expression": {
 								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
 								"type": "object",
@@ -567,6 +745,65 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -593,6 +830,26 @@
 									}
 								]
 							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
 							"expression": {
 								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
 								"type": "object",
@@ -726,6 +983,65 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -752,6 +1068,26 @@
 									}
 								]
 							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
 							"expression": {
 								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
 								"type": "object",
@@ -885,6 +1221,65 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -911,6 +1306,26 @@
 									}
 								]
 							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
 							"expression": {
 								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
 								"type": "object",
@@ -1044,6 +1459,65 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -1070,6 +1544,26 @@
 									}
 								]
 							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
 							"expression": {
 								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
 								"type": "object",
@@ -1203,6 +1697,65 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -1229,6 +1782,26 @@
 									}
 								]
 							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
 							"expression": {
 								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
 								"type": "object",
@@ -1362,6 +1935,65 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -1388,157 +2020,18 @@
 									}
 								]
 							},
-							"expression": {
-								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
-								"type": "object",
-								"properties": {
-									"value": {
-										"type": "string",
-										"description": "JavaScript expression source evaluated at request time; must return a truthy value for the rule to allow the request. REST rules see `claims` and `req` (body, params, query, headers, cookies) in scope; GraphQL rules see `claims`, `args`, `source` (the resolver's parent/source value — useful for ownership checks like `source.id === claims.sub`), and `info` (the GraphQLResolveInfo). Example: \"args.input.username.toLowerCase() !== 'admin'\".",
-										"examples": [
-											"req.body.username.toLowerCase() !== 'admin'",
-											"req.method === 'GET' || claims.roles?.includes('ADMIN')",
-											"req.params.id === claims.sub",
-											"args.input.username.toLowerCase() !== 'admin'",
-											"source.id === claims.sub",
-											"info.fieldName !== 'ssn' || claims.roles?.includes('ADMIN')"
-										]
-									},
-									"message": {
-										"description": "Custom error message surfaced when the expression returns falsy. Defaults to \"Expression check failed\".",
-										"type": "string"
-									}
-								},
-								"required": ["value"],
-								"additionalProperties": false
-							},
-							"authenticated": {
-								"description": "Declares that this route needs a signed-in caller and no particular authority. Documentary — every matched rule already requires one — but far clearer than an empty `authorities` list or an expression on `claims.sub`. Cannot be combined with `public: true`.",
-								"type": ["boolean", "null"]
-							},
-							"public": {
-								"description": "Lets anonymous callers reach this rule instead of being answered 401. Only for routes that carry their own credential (e.g. a share-link token the service validates). Cannot be combined with `authenticated: true`.",
-								"type": ["boolean", "null"]
-							},
-							"cors": {
-								"description": "Per-rule CORS override. Reserved for future use — not currently enforced by the policy evaluators in this package.",
-								"type": "object",
-								"properties": {
-									"origins": {
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
 										"type": "array",
 										"items": {
-											"type": "string"
-										},
-										"description": "Allowed CORS origins."
-									},
-									"methods": {
-										"type": "array",
-										"items": {
-											"type": "string"
-										},
-										"description": "Allowed CORS HTTP methods."
-									},
-									"allowedHeaders": {
-										"type": "array",
-										"items": {
-											"type": "string"
-										},
-										"description": "Allowed CORS request headers."
-									}
-								},
-								"required": ["origins", "methods", "allowedHeaders"],
-								"additionalProperties": false
-							},
-							"rateLimit": {
-								"description": "Per-rule rate-limit override. Reserved for future use — not currently enforced by the policy evaluators in this package.",
-								"type": "object",
-								"properties": {
-									"windowMs": {
-										"type": "number",
-										"description": "Rate-limit window size, in milliseconds."
-									},
-									"limit": {
-										"type": "number",
-										"description": "Maximum number of requests allowed per window."
-									}
-								},
-								"required": ["windowMs", "limit"],
-								"additionalProperties": false
-							},
-							"keto": {
-								"description": "Per-object permission checks answered by Keto, evaluated in order after `authorities` and `expression`. Each entry is one check with its own denial: list `view` (NOT_FOUND) then `edit` (FORBIDDEN) to get the 404-then-403 ladder. Requires the guard to be given a permission evaluator — a rule that asks for one without it throws rather than denying.",
-								"type": "array",
-								"items": {
-									"type": "object",
-									"properties": {
-										"permissions": {
 											"minItems": 1,
 											"type": "array",
 											"items": {
-												"minItems": 1,
-												"type": "array",
-												"items": {
-													"type": "object",
-													"properties": {
-														"namespace": {
-															"type": "string",
-															"minLength": 1,
-															"description": "Keto namespace of the object, e.g. \"Bookmark\". Named here rather than in a URL, so no Keto address ever appears in a rules file."
-														},
-														"permit": {
-															"type": "string",
-															"minLength": 1,
-															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
-														},
-														"id": {
-															"default": "param.id",
-															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the permit on every element; a path resolving to nothing is a wiring mistake and throws — it is never an allow. Defaults to \"param.id\".",
-															"examples": [
-																"param.id",
-																"param.subjectId",
-																"query.projectId",
-																"json.bookmarkId"
-															],
-															"type": "string",
-															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
-														}
-													},
-													"required": ["namespace", "permit", "id"],
-													"additionalProperties": false
-												}
-											},
-											"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". NOTE this is the OPPOSITE nesting to `authorities`, which is outer-AND / inner-OR. It is deliberate: this is the same grammar as the `@check` directive and `ketoCheck()`, so one permission reads identically wherever it is declared. The two are not confusable in practice — an authority is a string, a permission term is an object."
-										},
-										"onDeny": {
-											"default": "NOT_FOUND",
-											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed, so ids cannot be probed. FORBIDDEN is for a second check on an object the caller can already see.",
-											"type": "string",
-											"enum": ["NOT_FOUND", "FORBIDDEN"]
-										},
-										"message": {
-											"description": "The i18n key the denial carries, e.g. \"bookmarks.errors.not-found\". Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\" — the same fallbacks as `ketoCheck()` and the `@check` directive, because rails that refuse the same thing must say it with the same words.",
-											"type": "string"
-										}
-									},
-									"required": ["permissions", "onDeny"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"additionalProperties": false
-					},
-					"QUERY": {
-						"type": "object",
-						"properties": {
-							"authorities": {
-								"description": "Authority groups checked against the union of claims.authorities, claims.roles, and space-separated claims.scope tokens. Outer array is AND (every group must be satisfied), inner array is OR (at least one authority in the group must match). Omit, or use an empty/null value, to require only that the caller is authenticated. Example: [[\"ADMIN\", \"users:read\"]] means ADMIN OR users:read; [[\"ADMIN\"], [\"users:read\"]] means ADMIN AND users:read.",
-								"anyOf": [
-									{
-										"type": "array",
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "string"
+												"type": "string",
+												"minLength": 1
 											}
 										}
 									},
@@ -1680,6 +2173,303 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"additionalProperties": false
+					},
+					"QUERY": {
+						"type": "object",
+						"properties": {
+							"authorities": {
+								"description": "Authority groups checked against the union of claims.authorities, claims.roles, and space-separated claims.scope tokens. Outer array is AND (every group must be satisfied), inner array is OR (at least one authority in the group must match). Omit, or use an empty/null value, to require only that the caller is authenticated. Example: [[\"ADMIN\", \"users:read\"]] means ADMIN OR users:read; [[\"ADMIN\"], [\"users:read\"]] means ADMIN AND users:read.",
+								"anyOf": [
+									{
+										"type": "array",
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"expression": {
+								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
+								"type": "object",
+								"properties": {
+									"value": {
+										"type": "string",
+										"description": "JavaScript expression source evaluated at request time; must return a truthy value for the rule to allow the request. REST rules see `claims` and `req` (body, params, query, headers, cookies) in scope; GraphQL rules see `claims`, `args`, `source` (the resolver's parent/source value — useful for ownership checks like `source.id === claims.sub`), and `info` (the GraphQLResolveInfo). Example: \"args.input.username.toLowerCase() !== 'admin'\".",
+										"examples": [
+											"req.body.username.toLowerCase() !== 'admin'",
+											"req.method === 'GET' || claims.roles?.includes('ADMIN')",
+											"req.params.id === claims.sub",
+											"args.input.username.toLowerCase() !== 'admin'",
+											"source.id === claims.sub",
+											"info.fieldName !== 'ssn' || claims.roles?.includes('ADMIN')"
+										]
+									},
+									"message": {
+										"description": "Custom error message surfaced when the expression returns falsy. Defaults to \"Expression check failed\".",
+										"type": "string"
+									}
+								},
+								"required": ["value"],
+								"additionalProperties": false
+							},
+							"authenticated": {
+								"description": "Declares that this route needs a signed-in caller and no particular authority. Documentary — every matched rule already requires one — but far clearer than an empty `authorities` list or an expression on `claims.sub`. Cannot be combined with `public: true`.",
+								"type": ["boolean", "null"]
+							},
+							"public": {
+								"description": "Lets anonymous callers reach this rule instead of being answered 401. Only for routes that carry their own credential (e.g. a share-link token the service validates). Cannot be combined with `authenticated: true`.",
+								"type": ["boolean", "null"]
+							},
+							"cors": {
+								"description": "Per-rule CORS override. Reserved for future use — not currently enforced by the policy evaluators in this package.",
+								"type": "object",
+								"properties": {
+									"origins": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"description": "Allowed CORS origins."
+									},
+									"methods": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"description": "Allowed CORS HTTP methods."
+									},
+									"allowedHeaders": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"description": "Allowed CORS request headers."
+									}
+								},
+								"required": ["origins", "methods", "allowedHeaders"],
+								"additionalProperties": false
+							},
+							"rateLimit": {
+								"description": "Per-rule rate-limit override. Reserved for future use — not currently enforced by the policy evaluators in this package.",
+								"type": "object",
+								"properties": {
+									"windowMs": {
+										"type": "number",
+										"description": "Rate-limit window size, in milliseconds."
+									},
+									"limit": {
+										"type": "number",
+										"description": "Maximum number of requests allowed per window."
+									}
+								},
+								"required": ["windowMs", "limit"],
+								"additionalProperties": false
+							},
+							"keto": {
+								"description": "Per-object permission checks answered by Keto, evaluated in order after `authorities` and `expression`. Each entry is one check with its own denial: list `view` (NOT_FOUND) then `edit` (FORBIDDEN) to get the 404-then-403 ladder. Requires the guard to be given a permission evaluator — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"permissions": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Keto namespace of the object, e.g. \"Bookmark\". Named here rather than in a URL, so no Keto address ever appears in a rules file."
+														},
+														"permit": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the permit on every element; a path resolving to nothing is a wiring mistake and throws — it is never an allow. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "permit", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". NOTE this is the OPPOSITE nesting to `authorities`, which is outer-AND / inner-OR. It is deliberate: this is the same grammar as the `@check` directive and `ketoCheck()`, so one permission reads identically wherever it is declared. The two are not confusable in practice — an authority is a string, a permission term is an object."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed, so ids cannot be probed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries, e.g. \"bookmarks.errors.not-found\". Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\" — the same fallbacks as `ketoCheck()` and the `@check` directive, because rails that refuse the same thing must say it with the same words.",
+											"type": "string"
+										}
+									},
+									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "param.id",
+															"description": "Where the object id is read from: \"param.<name>\", \"query.<name>\" or \"json.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"param.id\".",
+															"examples": [
+																"param.id",
+																"param.subjectId",
+																"query.projectId",
+																"json.bookmarkId"
+															],
+															"type": "string",
+															"pattern": "^(param|query|json)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -1721,6 +2511,26 @@
 									}
 								]
 							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
 							"expression": {
 								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
 								"type": "object",
@@ -1854,6 +2664,65 @@
 										}
 									},
 									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "args.id",
+															"description": "Where the object id is read from: \"args.<path>\" or \"source.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"args.id\".",
+															"examples": [
+																"args.id",
+																"args.ids",
+																"args.input.noteId",
+																"source.id"
+															],
+															"type": "string",
+															"pattern": "^(args|source)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
 									"additionalProperties": false
 								}
 							}
@@ -1887,164 +2756,18 @@
 									}
 								]
 							},
-							"expression": {
-								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
-								"type": "object",
-								"properties": {
-									"value": {
-										"type": "string",
-										"description": "JavaScript expression source evaluated at request time; must return a truthy value for the rule to allow the request. REST rules see `claims` and `req` (body, params, query, headers, cookies) in scope; GraphQL rules see `claims`, `args`, `source` (the resolver's parent/source value — useful for ownership checks like `source.id === claims.sub`), and `info` (the GraphQLResolveInfo). Example: \"args.input.username.toLowerCase() !== 'admin'\".",
-										"examples": [
-											"req.body.username.toLowerCase() !== 'admin'",
-											"req.method === 'GET' || claims.roles?.includes('ADMIN')",
-											"req.params.id === claims.sub",
-											"args.input.username.toLowerCase() !== 'admin'",
-											"source.id === claims.sub",
-											"info.fieldName !== 'ssn' || claims.roles?.includes('ADMIN')"
-										]
-									},
-									"message": {
-										"description": "Custom error message surfaced when the expression returns falsy. Defaults to \"Expression check failed\".",
-										"type": "string"
-									}
-								},
-								"required": ["value"],
-								"additionalProperties": false
-							},
-							"authenticated": {
-								"description": "Declares that this route needs a signed-in caller and no particular authority. Documentary — every matched rule already requires one — but far clearer than an empty `authorities` list or an expression on `claims.sub`. Cannot be combined with `public: true`.",
-								"type": ["boolean", "null"]
-							},
-							"public": {
-								"description": "Lets anonymous callers reach this rule instead of being answered 401. Only for routes that carry their own credential (e.g. a share-link token the service validates). Cannot be combined with `authenticated: true`.",
-								"type": ["boolean", "null"]
-							},
-							"cors": {
-								"description": "Per-rule CORS override. Reserved for future use — not currently enforced by the policy evaluators in this package.",
-								"type": "object",
-								"properties": {
-									"origins": {
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
 										"type": "array",
 										"items": {
-											"type": "string"
-										},
-										"description": "Allowed CORS origins."
-									},
-									"methods": {
-										"type": "array",
-										"items": {
-											"type": "string"
-										},
-										"description": "Allowed CORS HTTP methods."
-									},
-									"allowedHeaders": {
-										"type": "array",
-										"items": {
-											"type": "string"
-										},
-										"description": "Allowed CORS request headers."
-									}
-								},
-								"required": ["origins", "methods", "allowedHeaders"],
-								"additionalProperties": false
-							},
-							"rateLimit": {
-								"description": "Per-rule rate-limit override. Reserved for future use — not currently enforced by the policy evaluators in this package.",
-								"type": "object",
-								"properties": {
-									"windowMs": {
-										"type": "number",
-										"description": "Rate-limit window size, in milliseconds."
-									},
-									"limit": {
-										"type": "number",
-										"description": "Maximum number of requests allowed per window."
-									}
-								},
-								"required": ["windowMs", "limit"],
-								"additionalProperties": false
-							},
-							"keto": {
-								"description": "Per-object permission checks answered by Keto, evaluated in order after `authorities` and `expression`. Each entry is one check with its own denial: list `view` (NOT_FOUND) then `edit` (FORBIDDEN) to get the 404-then-403 ladder. Ids are read from `args.<path>` or `source.<path>`. Requires `applyGraphqlPolicy` to be given a permission evaluator — a rule that asks for one without it throws rather than denying. NOT for a field that answers a LIST: that is a Keto query folded into the read, not a check.",
-								"type": "array",
-								"items": {
-									"type": "object",
-									"properties": {
-										"permissions": {
 											"minItems": 1,
 											"type": "array",
 											"items": {
-												"minItems": 1,
-												"type": "array",
-												"items": {
-													"type": "object",
-													"properties": {
-														"namespace": {
-															"type": "string",
-															"minLength": 1,
-															"description": "Keto namespace of the object, e.g. \"Bookmark\". Named here rather than in a URL, so no Keto address ever appears in a rules file."
-														},
-														"permit": {
-															"type": "string",
-															"minLength": 1,
-															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
-														},
-														"id": {
-															"default": "args.id",
-															"description": "Where the object id is read from: \"args.<path>\" or \"source.<path>\" (dotted). A path resolving to a LIST requires the permit on every element; a path resolving to nothing is a wiring mistake and throws — it is never an allow. Defaults to \"args.id\".",
-															"examples": [
-																"args.id",
-																"args.ids",
-																"args.input.noteId",
-																"source.id"
-															],
-															"type": "string",
-															"pattern": "^(args|source)(\\.[A-Za-z0-9_]+)+$"
-														}
-													},
-													"required": ["namespace", "permit", "id"],
-													"additionalProperties": false
-												}
-											},
-											"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". NOTE this is the OPPOSITE nesting to `authorities`, which is outer-AND / inner-OR. It is deliberate: this is the same grammar as the `@check` directive and `ketoCheck()`, so one permission reads identically wherever it is declared. The two are not confusable in practice — an authority is a string, a permission term is an object."
-										},
-										"onDeny": {
-											"default": "NOT_FOUND",
-											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed, so ids cannot be probed. FORBIDDEN is for a second check on an object the caller can already see.",
-											"type": "string",
-											"enum": ["NOT_FOUND", "FORBIDDEN"]
-										},
-										"message": {
-											"description": "The i18n key the denial carries, e.g. \"bookmarks.errors.not-found\". Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\" — the same fallbacks as `ketoCheck()` and the `@check` directive, because rails that refuse the same thing must say it with the same words.",
-											"type": "string"
-										}
-									},
-									"required": ["permissions", "onDeny"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"additionalProperties": false
-					}
-				},
-				"Subscription": {
-					"type": "object",
-					"propertyNames": {
-						"type": "string",
-						"description": "Field name on this GraphQL type, e.g. \"createUser\"."
-					},
-					"additionalProperties": {
-						"type": "object",
-						"properties": {
-							"authorities": {
-								"description": "Authority groups checked against the union of claims.authorities, claims.roles, and space-separated claims.scope tokens. Outer array is AND (every group must be satisfied), inner array is OR (at least one authority in the group must match). Omit, or use an empty/null value, to require only that the caller is authenticated. Example: [[\"ADMIN\", \"users:read\"]] means ADMIN OR users:read; [[\"ADMIN\"], [\"users:read\"]] means ADMIN AND users:read.",
-								"anyOf": [
-									{
-										"type": "array",
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "string"
+												"type": "string",
+												"minLength": 1
 											}
 										}
 									},
@@ -2188,6 +2911,310 @@
 									"required": ["permissions", "onDeny"],
 									"additionalProperties": false
 								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "args.id",
+															"description": "Where the object id is read from: \"args.<path>\" or \"source.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"args.id\".",
+															"examples": [
+																"args.id",
+																"args.ids",
+																"args.input.noteId",
+																"source.id"
+															],
+															"type": "string",
+															"pattern": "^(args|source)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"additionalProperties": false
+					}
+				},
+				"Subscription": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string",
+						"description": "Field name on this GraphQL type, e.g. \"createUser\"."
+					},
+					"additionalProperties": {
+						"type": "object",
+						"properties": {
+							"authorities": {
+								"description": "Authority groups checked against the union of claims.authorities, claims.roles, and space-separated claims.scope tokens. Outer array is AND (every group must be satisfied), inner array is OR (at least one authority in the group must match). Omit, or use an empty/null value, to require only that the caller is authenticated. Example: [[\"ADMIN\", \"users:read\"]] means ADMIN OR users:read; [[\"ADMIN\"], [\"users:read\"]] means ADMIN AND users:read.",
+								"anyOf": [
+									{
+										"type": "array",
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"permissions": {
+								"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+								"anyOf": [
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "string",
+												"minLength": 1
+											}
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"expression": {
+								"description": "Optional JavaScript expression check evaluated in addition to (and after) the authorities check.",
+								"type": "object",
+								"properties": {
+									"value": {
+										"type": "string",
+										"description": "JavaScript expression source evaluated at request time; must return a truthy value for the rule to allow the request. REST rules see `claims` and `req` (body, params, query, headers, cookies) in scope; GraphQL rules see `claims`, `args`, `source` (the resolver's parent/source value — useful for ownership checks like `source.id === claims.sub`), and `info` (the GraphQLResolveInfo). Example: \"args.input.username.toLowerCase() !== 'admin'\".",
+										"examples": [
+											"req.body.username.toLowerCase() !== 'admin'",
+											"req.method === 'GET' || claims.roles?.includes('ADMIN')",
+											"req.params.id === claims.sub",
+											"args.input.username.toLowerCase() !== 'admin'",
+											"source.id === claims.sub",
+											"info.fieldName !== 'ssn' || claims.roles?.includes('ADMIN')"
+										]
+									},
+									"message": {
+										"description": "Custom error message surfaced when the expression returns falsy. Defaults to \"Expression check failed\".",
+										"type": "string"
+									}
+								},
+								"required": ["value"],
+								"additionalProperties": false
+							},
+							"authenticated": {
+								"description": "Declares that this route needs a signed-in caller and no particular authority. Documentary — every matched rule already requires one — but far clearer than an empty `authorities` list or an expression on `claims.sub`. Cannot be combined with `public: true`.",
+								"type": ["boolean", "null"]
+							},
+							"public": {
+								"description": "Lets anonymous callers reach this rule instead of being answered 401. Only for routes that carry their own credential (e.g. a share-link token the service validates). Cannot be combined with `authenticated: true`.",
+								"type": ["boolean", "null"]
+							},
+							"cors": {
+								"description": "Per-rule CORS override. Reserved for future use — not currently enforced by the policy evaluators in this package.",
+								"type": "object",
+								"properties": {
+									"origins": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"description": "Allowed CORS origins."
+									},
+									"methods": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"description": "Allowed CORS HTTP methods."
+									},
+									"allowedHeaders": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"description": "Allowed CORS request headers."
+									}
+								},
+								"required": ["origins", "methods", "allowedHeaders"],
+								"additionalProperties": false
+							},
+							"rateLimit": {
+								"description": "Per-rule rate-limit override. Reserved for future use — not currently enforced by the policy evaluators in this package.",
+								"type": "object",
+								"properties": {
+									"windowMs": {
+										"type": "number",
+										"description": "Rate-limit window size, in milliseconds."
+									},
+									"limit": {
+										"type": "number",
+										"description": "Maximum number of requests allowed per window."
+									}
+								},
+								"required": ["windowMs", "limit"],
+								"additionalProperties": false
+							},
+							"keto": {
+								"description": "Per-object permission checks answered by Keto, evaluated in order after `authorities` and `expression`. Each entry is one check with its own denial: list `view` (NOT_FOUND) then `edit` (FORBIDDEN) to get the 404-then-403 ladder. Ids are read from `args.<path>` or `source.<path>`. Requires `applyGraphqlPolicy` to be given a permission evaluator — a rule that asks for one without it throws rather than denying. NOT for a field that answers a LIST: that is a Keto query folded into the read, not a check.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"permissions": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Keto namespace of the object, e.g. \"Bookmark\". Named here rather than in a URL, so no Keto address ever appears in a rules file."
+														},
+														"permit": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "args.id",
+															"description": "Where the object id is read from: \"args.<path>\" or \"source.<path>\" (dotted). A path resolving to a LIST requires the permit on every element; a path resolving to nothing is a wiring mistake and throws — it is never an allow. Defaults to \"args.id\".",
+															"examples": [
+																"args.id",
+																"args.ids",
+																"args.input.noteId",
+																"source.id"
+															],
+															"type": "string",
+															"pattern": "^(args|source)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "permit", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". NOTE this is the OPPOSITE nesting to `authorities`, which is outer-AND / inner-OR. It is deliberate: this is the same grammar as the `@check` directive and `ketoCheck()`, so one permission reads identically wherever it is declared. The two are not confusable in practice — an authority is a string, a permission term is an object."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed, so ids cannot be probed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries, e.g. \"bookmarks.errors.not-found\". Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\" — the same fallbacks as `ketoCheck()` and the `@check` directive, because rails that refuse the same thing must say it with the same words.",
+											"type": "string"
+										}
+									},
+									"required": ["permissions", "onDeny"],
+									"additionalProperties": false
+								}
+							},
+							"relations": {
+								"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"require": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"minItems": 1,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"namespace": {
+															"type": "string",
+															"minLength": 1,
+															"description": "Namespace of the object, e.g. \"Bookmark\"."
+														},
+														"relation": {
+															"type": "string",
+															"minLength": 1,
+															"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+														},
+														"id": {
+															"default": "args.id",
+															"description": "Where the object id is read from: \"args.<path>\" or \"source.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"args.id\".",
+															"examples": [
+																"args.id",
+																"args.ids",
+																"args.input.noteId",
+																"source.id"
+															],
+															"type": "string",
+															"pattern": "^(args|source)(\\.[A-Za-z0-9_]+)+$"
+														}
+													},
+													"required": ["namespace", "relation", "id"],
+													"additionalProperties": false
+												}
+											},
+											"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+										},
+										"onDeny": {
+											"default": "NOT_FOUND",
+											"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+											"type": "string",
+											"enum": ["NOT_FOUND", "FORBIDDEN"]
+										},
+										"message": {
+											"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+											"type": "string"
+										}
+									},
+									"required": ["require", "onDeny"],
+									"additionalProperties": false
+								}
 							}
 						},
 						"additionalProperties": false
@@ -2212,6 +3239,26 @@
 										"type": "array",
 										"items": {
 											"type": "string"
+										}
+									}
+								},
+								{
+									"type": "null"
+								}
+							]
+						},
+						"permissions": {
+							"description": "Permission requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[\"a\"], [\"b\", \"c\"]] reads \"a or (b and c)\". A permission holds when it is in claims.scope AND, when the caller carries a claims.permissions list, also in that list. NOTE the nesting is the OPPOSITE of `authorities` (outer-AND / inner-OR) and the SAME as `relations`. An empty list or an empty alternative is refused: neither can admit anybody sensibly.",
+							"anyOf": [
+								{
+									"minItems": 1,
+									"type": "array",
+									"items": {
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"minLength": 1
 										}
 									}
 								},
@@ -2353,6 +3400,65 @@
 									}
 								},
 								"required": ["permissions", "onDeny"],
+								"additionalProperties": false
+							}
+						},
+						"relations": {
+							"description": "Per-object relation checks answered by the relation checker, evaluated in order after `authorities`, `permissions`, `expression` and `keto`. Same grammar, denials and ladder as `keto`, with `require`/`relation` in place of `permissions`/`permit`. Requires a relation checker (`oryRelations()`) — a rule that asks for one without it throws rather than denying.",
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"require": {
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"minItems": 1,
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"namespace": {
+														"type": "string",
+														"minLength": 1,
+														"description": "Namespace of the object, e.g. \"Bookmark\"."
+													},
+													"relation": {
+														"type": "string",
+														"minLength": 1,
+														"description": "The relation the caller must hold on the object, e.g. \"view\" or \"edit\"."
+													},
+													"id": {
+														"default": "args.id",
+														"description": "Where the object id is read from: \"args.<path>\" or \"source.<path>\" (dotted). A path resolving to a LIST requires the relation on every element; a path resolving to nothing is a wiring mistake and throws. Defaults to \"args.id\".",
+														"examples": [
+															"args.id",
+															"args.ids",
+															"args.input.noteId",
+															"source.id"
+														],
+														"type": "string",
+														"pattern": "^(args|source)(\\.[A-Za-z0-9_]+)+$"
+													}
+												},
+												"required": ["namespace", "relation", "id"],
+												"additionalProperties": false
+											}
+										},
+										"description": "Requirement in disjunctive normal form: the OUTER list is OR, the INNER list is AND — [[A, B], [C]] reads \"(A and B) or C\". All the queries of one check go to the relation checker in a single call."
+									},
+									"onDeny": {
+										"default": "NOT_FOUND",
+										"description": "How a failure of THIS check is answered. NOT_FOUND (the default) is the same answer as for an id that never existed. FORBIDDEN is for a second check on an object the caller can already see.",
+										"type": "string",
+										"enum": ["NOT_FOUND", "FORBIDDEN"]
+									},
+									"message": {
+										"description": "The i18n key the denial carries. Defaults to \"errors.not-found\" / \"errors.insufficient-permissions\".",
+										"type": "string"
+									}
+								},
+								"required": ["require", "onDeny"],
 								"additionalProperties": false
 							}
 						}

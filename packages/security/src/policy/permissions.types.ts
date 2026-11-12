@@ -51,3 +51,33 @@ export type PermissionEvaluator = (
 	objectsOf: (term: PermissionTerm) => string[],
 	subject: PolicySubject,
 ) => Promise<boolean>;
+
+// ---------------------------------------------------------------------------
+// Relations — the backend-neutral vocabulary
+// ---------------------------------------------------------------------------
+
+/** One term of a `relations` requirement: "the caller holds `relation` on `namespace`:<the id at `id`>". */
+export interface RelationTerm {
+	namespace: string;
+	relation: string;
+	/** Where the object id is read from — same grammar as a `keto` term's `id`. */
+	id: string;
+}
+
+/** One fully resolved question for the relation backend. */
+export interface RelationQuery {
+	namespace: string;
+	object: string;
+	relation: string;
+	subject: PolicySubject;
+}
+
+/**
+ * The port a relation backend implements: answer every query, in order.
+ *
+ * The evaluator calls it **once per rung** with every query of every
+ * alternative of that rung, so a backend can batch them into one round trip.
+ * It must return one boolean per query, in the same order; a different length
+ * is a wiring mistake and throws.
+ */
+export type RelationChecker = (queries: RelationQuery[]) => Promise<boolean[]>;

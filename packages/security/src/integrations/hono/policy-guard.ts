@@ -8,6 +8,7 @@ import type {
 	PermissionEvaluator,
 	PolicyClaims,
 	PolicySubject,
+	RelationChecker,
 } from '../../policy';
 import { evaluateRest, parseRules } from '../../policy';
 import { lazyKetoDeps } from '../../policy/keto-rungs';
@@ -18,12 +19,13 @@ import { readPolicyRequest } from './policy-request';
  *
  * Declared here rather than imported from `./keto` on purpose: that module
  * imports `stx-sdk`, and this one must not — a service whose rules file has no
- * Keto term should never resolve it. `ketoPermissions()` satisfies this shape
+ * Keto term should never resolve it. `oryRelations()` satisfies this shape
  * structurally.
  */
 export interface PolicyPermissions {
 	subject: PolicySubject | null | undefined;
-	evaluatePermissions: PermissionEvaluator;
+	evaluatePermissions?: PermissionEvaluator;
+	checkRelations?: RelationChecker;
 }
 
 export type PermissionsProvider = (ctx: Context) => PolicyPermissions;
@@ -31,7 +33,7 @@ export type PermissionsProvider = (ctx: Context) => PolicyPermissions;
 export interface PolicyGuardOptions {
 	/**
 	 * Supplies the caller and the Keto evaluator for rules that carry `keto`.
-	 * Use `ketoPermissions()` from `@softistx/security/integrations/hono/keto`,
+	 * Use `oryRelations()` from `@softistx/security/integrations/hono/ory`,
 	 * mounted after `oryChecks(ory)`. Rules with no `keto` term need nothing,
 	 * and the provider is called only for a request whose matched rule
 	 * reaches a `keto` rung — once, however many rungs it has.

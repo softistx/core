@@ -3,7 +3,9 @@ import type {
 	PermissionRequirement,
 	PermissionTerm,
 	PolicySubject,
+	RelationChecker,
 } from './permissions.types';
+import { evaluateRelationRungs, type RelationRung } from './relation-rungs';
 import type { EvaluateResult } from './rest/evaluator';
 
 /** One declared check: a requirement, and how ITS failure is answered. */
@@ -21,6 +23,11 @@ export interface KetoDeps {
 	 * takes it rather than importing one.
 	 */
 	evaluatePermissions?: PermissionEvaluator | undefined;
+	/**
+	 * The batched relation port, called once per rung. Serves the `relations`
+	 * term, and the `keto` alias when `evaluatePermissions` is absent.
+	 */
+	checkRelations?: RelationChecker | undefined;
 	/** The Keto subject. In an Ory-native app this is `claims.sub`. */
 	subject?: PolicySubject | null | undefined;
 }
@@ -46,6 +53,9 @@ export function lazyKetoDeps(resolve: () => KetoDeps | undefined): KetoDeps {
 	return {
 		get evaluatePermissions() {
 			return deps()?.evaluatePermissions;
+		},
+		get checkRelations() {
+			return deps()?.checkRelations;
 		},
 		get subject() {
 			return deps()?.subject;
@@ -76,6 +86,21 @@ export async function evaluateKetoRungs(
 	if (!rungs?.length) return undefined;
 
 	for (const rung of rungs) {
+		if (!deps.evaluatePermissions && deps.checkRelations) {
+			// The alias path: a `keto` rung is a `relations` rung whose
+			// relation is called `permit`. Same walk, same denials.
+			if (!deps.subject) return noSubject(where);
+			const refusal = await evaluateRelationRungs(
+				[ketoToRelationRung(rung)],
+				deps.checkRelations,
+				deps.subject,
+				objectsOf,
+				'Keto',
+				describeWhere,
+			);
+			if (refusal) return refusal;
+			continue;
+		}
 		if (!deps.evaluatePermissions) {
 			throw new Error(
 				`Policy: ${where} declares a \`keto\` check, but no permission ` +
@@ -92,10 +117,7 @@ export async function evaluateKetoRungs(
 			// `useOryAuth()`, say. There is nobody to ask Keto about, so this
 			// fails closed. (A `public` rule would land here too, which is why
 			// compilePolicy refuses to pair it with `keto`.)
-			return {
-				decision: 'UNAUTHENTICATED',
-				reason: `${where} needs a subject to ask Keto about`,
-			};
+			return noSubject(where);
 		}
 
 		const allowed = await deps.evaluatePermissions(
@@ -130,4 +152,65 @@ function describe(requirement: PermissionRequirement): string {
 			group.map((term) => `${term.namespace}#${term.permit}`).join(' and '),
 		)
 		.join(' or ');
+}
+
+function noSubject(where: string): EvaluateResult {
+	return {
+		decision: 'UNAUTHENTICATED',
+		reason: `${where} needs a subject to ask Keto about`,
+	};
+}
+
+/** The neutral form of a `keto` rung: `permit` becomes `relation`. */
+export function ketoToRelationRung(rung: KetoRung): RelationRung {
+	return {
+		require: rung.permissions.map((group) =>
+			group.map((term) => ({
+				namespace: term.namespace,
+				relation: term.permit,
+				id: term.id,
+			})),
+		),
+		onDeny: rung.onDeny,
+		message: rung.message,
+	};
+}
+
+/**
+ * Walk a rule's `relations` rungs: one `checkRelations` call per rung, the
+ * same ladder and denials as `keto`. Throws, rather than allowing, when no
+ * relation checker was supplied.
+ */
+export async function evaluateRelationsTerm(
+	rungs: RelationRung[] | undefined,
+	deps: KetoDeps,
+	objectsOf: (term: PermissionTerm) => string[],
+	where: string,
+	describeWhere: string,
+): Promise<EvaluateResult | undefined> {
+	if (!rungs?.length) return undefined;
+	if (!deps.checkRelations) {
+		throw new Error(
+			`Policy: ${where} declares a \`relations\` check, but no relation ` +
+				'checker was supplied. Pass one — `oryRelations()` from ' +
+				'`@softistx/security/integrations/hono/ory` or ' +
+				'`@softistx/security/integrations/graphql/ory`, or your own ' +
+				'`checkRelations` — mounted after the middleware or plugin that ' +
+				'publishes the per-request relation loader.',
+		);
+	}
+	if (!deps.subject) {
+		return {
+			decision: 'UNAUTHENTICATED',
+			reason: `${where} needs a subject to ask the relation backend about`,
+		};
+	}
+	return evaluateRelationRungs(
+		rungs,
+		deps.checkRelations,
+		deps.subject,
+		objectsOf,
+		'Relations',
+		describeWhere,
+	);
 }

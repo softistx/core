@@ -47,6 +47,39 @@ export function checkAuthorities(
 }
 
 /**
+ * Evaluate a rule's `permissions` alternatives (DNF) against the claims.
+ *
+ * Outer list OR, inner list AND. A permission holds when it is a token of
+ * `claims.scope` AND, when the caller carries a `claims.permissions` array,
+ * also in that array — the scope is what the token was granted, the claim what
+ * the caller still holds, and both must agree.
+ *
+ * Returns `true` when `rule.permissions` is null / undefined (no constraint).
+ * An empty list or an empty alternative holds for nobody: the schema refuses
+ * both, and failing closed here keeps a hand-built rule from admitting all.
+ */
+export function checkPermissions(
+	rule: Pick<RuleEntry, 'permissions'>,
+	claims: PolicyClaims,
+): boolean {
+	const alternatives = rule.permissions;
+	if (!alternatives) return true;
+
+	const scope = new Set(
+		claims.scope ? claims.scope.split(' ').filter(Boolean) : [],
+	);
+	const held = Array.isArray(claims.permissions)
+		? new Set(claims.permissions)
+		: undefined;
+	const holds = (permission: string) =>
+		scope.has(permission) && (held === undefined || held.has(permission));
+
+	return alternatives.some(
+		(alternative) => alternative.length > 0 && alternative.every(holds),
+	);
+}
+
+/**
  * Whether the token named a caller at all — a user (`sub`) or a confidential
  * client (`clientId`). The Hono guard hands `{}` through when no claims were
  * resolved, which is exactly the anonymous case.
