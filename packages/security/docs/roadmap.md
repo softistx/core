@@ -4,7 +4,7 @@ A direction, not a commitment: no dates, and the version an entry shipped in is 
 
 ## Now
 
-- **Permissions and relations terms** — a rule can require named permissions as alternatives (`permissions`, a list of alternatives that must each hold in full), and a backend-neutral `relations` term checked through a `RelationChecker` port, batched once per rung, with `oryRelations()` for Ory; existing `keto` rules keep working as an alias (4.5.0). [Guide](./guide/permissions-and-relations.md). [#362](https://github.com/softistx/nxgt-core/issues/362)
+Nothing in progress.
 
 ## Next
 
@@ -24,4 +24,6 @@ Nothing yet.
 
 ## Shipped
 
-Nothing recorded here yet; see [CHANGELOG.md](../CHANGELOG.md).
+- **Permissions and relations terms** — a rule can require named permissions as alternatives (`permissions`, a list of alternatives that must each hold in full), and a backend-neutral `relations` term checked through a `RelationChecker` port, batched once per rung, with `oryRelations()` for Ory; existing `keto` rules keep working as an alias (4.5.0). [Guide](./guide/permissions-and-relations.md). [#362](https://github.com/softistx/nxgt-core/issues/362)
+
+Earlier changes: see [CHANGELOG.md](../CHANGELOG.md).
