@@ -454,6 +454,7 @@ app.use('/api/*', bearerAuth(), policyGuard(policy)); // 503 until a policy is h
 ```
 
 ```ts
+import type { PolicyClaims } from '@softistx/security/policy';
 import { applyGraphqlPolicy } from '@softistx/security/policy/graphql';
 
 // Every field is wrapped (and every subscription's `subscribe`), because the
@@ -462,6 +463,11 @@ const schema = applyGraphqlPolicy(rawSchema, policy, {
   getClaims: (context) => (context as { claims: PolicyClaims }).claims,
 });
 ```
+
+Introspection (`__schema`, `__type`) stays open even while the source holds
+none: it describes the schema, not data. Source mode replaces every field's
+`resolve`, so a server with an execution-level `fieldResolver` (or
+`subscribeFieldResolver`) must pass the same one in the options.
 
 Under `unmatched: deny` the uncovered root fields are denied. The `strict`
 non-null check cannot run at wrap time in this mode, since the rules are not
@@ -640,8 +646,8 @@ app.use('/api/*', bearerAuth(), policyGuard(rawRules));
 ```
 
 Accepts a raw document, compiled internally once when `policyGuard(...)` is
-called, or a `PolicySource` such as `remotePolicy()` (503 while it holds none;
-see [Remote rules](#remote-rules-softistxsecuritypolicyremote)). If a service also needs a `CompiledPolicy` for direct
+called, or a `PolicySource` such as `remotePolicy()` (503 while it holds
+none; see [Remote rules](#remote-rules-softistxsecuritypolicyremote)). If a service also needs a `CompiledPolicy` for direct
 `evaluateRest` calls, load the raw document once and derive both:
 `const rawRules = await loadRawRulesFromEnv(...); const policy = compilePolicy(rawRules);`.
 

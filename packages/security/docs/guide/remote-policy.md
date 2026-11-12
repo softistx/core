@@ -70,6 +70,7 @@ if (!held) throw new Error('no policy within 15 s'); // fail closed
 
 ```ts
 import { policyGuard } from '@softistx/security/integrations/hono';
+import type { PolicyClaims } from '@softistx/security/policy';
 import { applyGraphqlPolicy } from '@softistx/security/policy/graphql';
 import { remotePolicy } from '@softistx/security/policy/remote';
 
@@ -93,16 +94,25 @@ const schema = applyGraphqlPolicy(rawSchema, policy, {
   withdrawal, past `maxStaleMs`) REST answers **503** (`errors.service-unavailable`)
   and GraphQL returns an error with `extensions.code` **`UNAVAILABLE`**, whatever
   the path or field, even one a rule would have left open. The handler or
-  resolver never runs. The guards never fall back to allow.
+  resolver never runs. The guards never fall back to allow. GraphQL
+  introspection (`__schema`, `__type`) stays open: it describes the schema, not
+  data.
+- **Execution-level resolvers.** Source mode replaces every field's `resolve`,
+  so a server that uses a custom `fieldResolver` (or `subscribeFieldResolver`)
+  must pass the same one in the options of `applyGraphqlPolicy`.
+- **Open subscriptions** are checked again on each event, so a swap or a
+  withdrawal stops an open stream (FORBIDDEN, UNAVAILABLE).
 - **GraphQL wraps every field** in this mode, and every subscription's
   `subscribe`, since a rule can appear later. A field no rule names calls its
   resolver directly (a lookup, no promise); under `unmatched: deny` the
   uncovered `Query`, `Mutation` and `Subscription` root fields are denied. The
   `strict` non-null check needs the rules at wrap time, so it is skipped: a
   denied non-null field cascades to its nearest nullable ancestor.
-- **Overhead.** A spec resolves a 10 000-node list (30 000 field resolutions)
-  and asserts the guarded run stays within 3x the unguarded one (measured about
-  1.2x); the budget is relative so a busy machine does not flip it.
+- **Overhead.** A benchmark resolves a 10 000-node list (30 000 field
+  resolutions) through a live `remotePolicy()` and asserts the guarded run stays
+  within 3x the unguarded one (measured about 1.2x); the budget is relative so a
+  busy machine does not flip it. It is skipped by `bun test src`; run it with
+  `SECURITY_BENCH=1 bun test src/policy/graphql/source-guard.bench.spec.ts`.
 - Raw rules keep their old behaviour: compiled once at call time, nothing wrapped
   that no rule names.
 

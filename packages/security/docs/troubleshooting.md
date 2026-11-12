@@ -169,11 +169,14 @@ handles one error type.
 **When:** a guard was given a `PolicySource` (`remotePolicy()`) that holds no
 policy: before its first successful pull, after the held copy passed
 `exp + maxStaleMs`, or after the live keys refused a restored copy. Every path
-and field is refused, including ones a rule would leave open.
+and field is refused, including ones a rule would leave open (GraphQL
+introspection stays open: it describes the schema, not data).
 **Why:** the guards fail closed; they never allow for lack of a policy.
 **Fix:** look at `onError` for the `code` of the failing pull
 ([Remote policy errors](#remote-policy-errors)), restore the publisher or its
 keys, or give the instance a `store` so a restart serves the last good copy.
+If GraphQL fields stop using your own `fieldResolver` after switching to a
+source, pass it in the options: source mode replaces every field's `resolve`.
 `policy.current()` is `null` while it lasts; the guards recover on their own
 with the next accepted pull.
 

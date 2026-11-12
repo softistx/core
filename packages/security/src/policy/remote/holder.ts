@@ -85,6 +85,32 @@ function refreshEqual(
 	return { changed: false, store: resigned };
 }
 
+/** The highest live-verified `ver` and the fingerprint of the rules that set it. */
+interface Floor {
+	ver: number;
+	fingerprint: string | null;
+}
+
+function raiseFloor(floor: Floor, verified: Verified) {
+	if (verified.ver < floor.ver) return;
+	floor.ver = verified.ver;
+	floor.fingerprint = verified.fingerprint;
+}
+
+/** After a withdrawal, a token at the floor's `ver` must carry the floor's rules. */
+function assertFloorRules(floor: Floor, verified: Verified) {
+	if (
+		floor.ver > 0 &&
+		verified.ver === floor.ver &&
+		verified.fingerprint !== floor.fingerprint
+	) {
+		throw new RemotePolicyError(
+			'CLAIMS',
+			`ver ${verified.ver} was held with different rules before its withdrawal: the publisher must bump ver`,
+		);
+	}
+}
+
 function newHeld(verified: Verified, meta: HoldMeta, now: number): Held {
 	return {
 		verified,
@@ -125,17 +151,10 @@ function announce(
 export function createHolder(options: HolderOptions) {
 	const listeners = new Set<Listener>();
 	let held: Held | null = null;
-	// The highest `ver` a live-verified token has had. It survives a withdrawal,
-	// so an older token cannot roll the rules back; a refused copy never sets it.
-	let floor = 0;
-	// The rules fingerprint of the token that set the floor: after a withdrawal,
-	// a live token at an equal `ver` must carry the same rules.
-	let floorFingerprint: string | null = null;
-	const raiseFloor = (verified: Verified) => {
-		if (verified.ver < floor) return;
-		floor = verified.ver;
-		floorFingerprint = verified.fingerprint;
-	};
+	// The highest `ver` a live-verified token has had, with its rules. It
+	// survives a withdrawal, so an older token cannot roll the rules back; a
+	// refused copy never sets it.
+	const floor: Floor = { ver: 0, fingerprint: null };
 	let markReady!: () => void;
 	const ready = new Promise<void>((resolve) => {
 		markReady = resolve;
@@ -161,20 +180,11 @@ export function createHolder(options: HolderOptions) {
 			if (previous && !previous.provisional && previousVer === verified.ver) {
 				return refreshEqual(previous, verified, meta, options.now());
 			}
-			if (
-				!previous &&
-				meta.provisional !== true &&
-				floor > 0 &&
-				verified.ver === floor &&
-				verified.fingerprint !== floorFingerprint
-			) {
-				throw new RemotePolicyError(
-					'CLAIMS',
-					`ver ${verified.ver} was held with different rules before its withdrawal: the publisher must bump ver`,
-				);
+			if (!previous && meta.provisional !== true) {
+				assertFloorRules(floor, verified);
 			}
 			held = newHeld(verified, meta, options.now());
-			if (!held.provisional) raiseFloor(verified);
+			if (!held.provisional) raiseFloor(floor, verified);
 			markReady();
 			if (previous?.provisional && previous.jws === meta.jws) {
 				return { changed: false, store: true };
@@ -189,7 +199,7 @@ export function createHolder(options: HolderOptions) {
 		promote() {
 			if (!held) return;
 			held.provisional = false;
-			raiseFloor(held.verified);
+			raiseFloor(floor, held.verified);
 			delete held.etag;
 		},
 		/** Withdraws a provisional copy that the live keys refuse; subscribers hear `null`. */
@@ -208,7 +218,7 @@ export function createHolder(options: HolderOptions) {
 			return true;
 		},
 		/** The `ver` below which a pulled token is refused as a rollback. */
-		floor: () => floor,
+		floor: () => floor.ver,
 		confirm() {
 			if (held) held.verifiedAt = options.now();
 		},

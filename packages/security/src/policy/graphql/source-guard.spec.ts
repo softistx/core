@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { parse, subscribe } from 'graphql';
+import {
+	GraphQLNonNull,
+	GraphQLObjectType,
+	GraphQLSchema,
+	GraphQLString,
+	parse,
+	subscribe,
+} from 'graphql';
 import { mutableSource } from '../source/mutable-source.fixture';
 import { applyGraphqlPolicy } from './resolvers';
 import { buildCountingSchema, run } from './source-guard.fixture';
@@ -102,6 +109,7 @@ describe('applyGraphqlPolicy over a PolicySource', () => {
 		// No rule yet: the subscription is not named, so it runs.
 		const stream = await open();
 		expect('next' in stream).toBe(true);
+		if ('return' in stream) await stream.return(undefined);
 		expect(calls.subscribed).toEqual(['open']);
 
 		held.set({
@@ -117,6 +125,117 @@ describe('applyGraphqlPolicy over a PolicySource', () => {
 			'UNAVAILABLE',
 		);
 		expect(calls.subscribed).toEqual(['open']);
+	});
+});
+
+describe('applyGraphqlPolicy over a PolicySource: open streams', () => {
+	const eventOf = async (stream: AsyncIterableIterator<unknown>) =>
+		(await stream.next()) as IteratorResult<{
+			data?: Record<string, string>;
+			errors?: { extensions?: unknown }[];
+		}>;
+
+	it('refuses an open stream per event after a swap, then after a withdrawal', async () => {
+		const { schema } = buildCountingSchema();
+		const held = mutableSource({});
+		const guarded = applyGraphqlPolicy(schema, held.source, {
+			getClaims: signedIn,
+		});
+		const stream = (await subscribe({
+			schema: guarded,
+			document: parse('subscription { open }'),
+			contextValue: {},
+		})) as AsyncIterableIterator<unknown>;
+		try {
+			const first = await eventOf(stream);
+			expect(first.value.data).toEqual({ open: 'event-0' });
+
+			held.set({
+				graphql: { Subscription: { open: { authorities: [['ADMIN']] } } },
+			});
+			const swapped = await eventOf(stream);
+			expect(code({ errors: swapped.value.errors ?? [] })).toBe('FORBIDDEN');
+
+			held.set(null);
+			const withdrawn = await eventOf(stream);
+			expect(code({ errors: withdrawn.value.errors ?? [] })).toBe(
+				'UNAVAILABLE',
+			);
+		} finally {
+			await stream.return?.();
+		}
+	});
+});
+
+describe('applyGraphqlPolicy over a PolicySource: nested and non-null fields', () => {
+	it('refuses a nested field a rule names after wrapping, and resolves its parent', async () => {
+		const { schema } = buildCountingSchema();
+		const held = mutableSource({
+			graphql: { Query: { note: { public: true } } },
+		});
+		const guarded = applyGraphqlPolicy(schema, held.source, {
+			getClaims: signedIn,
+		});
+		expect((await run(guarded, '{ note { title } }')).errors).toBeUndefined();
+		held.set({
+			graphql: {
+				Query: { note: { public: true } },
+				Note: { title: { authorities: [['ADMIN']] } },
+			},
+		});
+		const result = await run(guarded, '{ note { title } }');
+		expect(code(result)).toBe('FORBIDDEN');
+		expect(result.data).toEqual({ note: { title: null } });
+	});
+
+	it('resolves an unnamed nested field under unmatched: deny', async () => {
+		const { schema } = buildCountingSchema();
+		const guarded = applyGraphqlPolicy(
+			schema,
+			mutableSource({
+				global: { unmatched: 'deny' },
+				graphql: { Query: { note: { public: true } } },
+			}).source,
+			{ getClaims: signedIn },
+		);
+		const result = await run(guarded, '{ note { title } }');
+		expect(result.errors).toBeUndefined();
+		expect(result.data).toEqual({ note: { title: 'a title' } });
+	});
+
+	it('answers UNAUTHENTICATED to an anonymous caller under unmatched: deny', async () => {
+		const { schema } = buildCountingSchema();
+		const guarded = applyGraphqlPolicy(
+			schema,
+			mutableSource(denyUnmatched).source,
+			{ getClaims: () => ({ sub: '' }) },
+		);
+		expect(code(await run(guarded, '{ open }'))).toBe('UNAUTHENTICATED');
+	});
+
+	it('does not throw NonNullRuleFieldError at wrap time, and nulls the parent on a denial', async () => {
+		const nonNull = new GraphQLSchema({
+			query: new GraphQLObjectType({
+				name: 'Query',
+				fields: {
+					secret: {
+						type: new GraphQLNonNull(GraphQLString),
+						resolve: () => 'x',
+					},
+				},
+			}),
+		});
+		const rules = {
+			graphql: { Query: { secret: { authorities: [['ADMIN']] } } },
+		};
+		const wrap = () =>
+			applyGraphqlPolicy(nonNull, mutableSource(rules).source, {
+				getClaims: signedIn,
+			});
+		expect(wrap).not.toThrow();
+		const result = await run(wrap(), '{ secret }');
+		expect(code(result)).toBe('FORBIDDEN');
+		expect(result.data).toBeNull();
 	});
 });
 

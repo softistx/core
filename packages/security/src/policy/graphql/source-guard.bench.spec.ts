@@ -6,12 +6,18 @@ import {
 	GraphQLSchema,
 	GraphQLString,
 } from 'graphql';
-import { mutableSource } from '../source/mutable-source.fixture';
+import { boot } from '../remote/boot.fixture';
+import { createPublisher } from '../remote/publisher.fixture';
 import { applyGraphqlPolicy } from './resolvers';
 import { run } from './source-guard.fixture';
 
 /**
- * Benchmark gate for source mode, which wraps every field.
+ * Benchmark gate for source mode, which wraps every field. It runs only with
+ * `SECURITY_BENCH=1 bun test src/policy/graphql/source-guard.bench.spec.ts`,
+ * so timing never flakes the unit suite.
+ *
+ * The source is a real `remotePolicy()` booted from the fixture publisher, so
+ * each field pays for `current()` as production does (expiry check included).
  *
  * A 10 000-node list (3 fields each, so 30 000 wrapped field resolutions) is
  * resolved bare and through the source guard, 7 rounds each, interleaved; the
@@ -57,12 +63,21 @@ async function timed(target: GraphQLSchema) {
 	return elapsed;
 }
 
-describe('source mode wrapping overhead', () => {
+const bench = process.env['SECURITY_BENCH'] === '1' ? describe : describe.skip;
+
+bench('source mode wrapping overhead', () => {
 	it(`stays within ${BUDGET}x of the unguarded schema on a ${NODES}-node list`, async () => {
-		const held = mutableSource({
-			graphql: { Query: { items: { authenticated: true } } },
+		const publisher = await createPublisher();
+		const jws = await publisher.sign({
+			ver: 1,
+			rules: { graphql: { Query: { items: { authenticated: true } } } },
 		});
-		const guarded = applyGraphqlPolicy(schema, held.source, {
+		publisher.state.body = jws;
+		publisher.state.etag = '"v1"';
+		const { policy } = boot(publisher, {});
+		await policy.ready;
+		expect(policy.current()).not.toBeNull();
+		const guarded = applyGraphqlPolicy(schema, policy, {
 			getClaims: () => ({ sub: 'u', authorities: [] }),
 		});
 		await timed(schema);

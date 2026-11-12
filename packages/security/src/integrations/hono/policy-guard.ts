@@ -12,7 +12,7 @@ import type {
 } from '../../policy';
 import { evaluateRest } from '../../policy';
 import { lazyKetoDeps } from '../../policy/keto-rungs';
-import { asPolicySource } from '../../policy/source';
+import { asPolicySource } from '../../policy/source/as-policy-source';
 import { readPolicyRequest } from './policy-request';
 
 /**
@@ -158,7 +158,7 @@ export function policyGuard(
 /**
  * Who to name in a decision log.
  *
- * `username` first so oauth-api's logs read exactly as they always have, then
+ * `username` first so existing logs read exactly as they always have, then
  * `sub` — which every caller has, and which an Ory one has INSTEAD of a
  * username. Reading only `username` meant every Ory-native policy decision was
  * logged against "anonymous", authenticated or not, which is the log line you

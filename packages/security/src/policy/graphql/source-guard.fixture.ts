@@ -20,7 +20,7 @@ export function buildCountingSchema() {
 		subscribe: () => {
 			calls.subscribed.push(name);
 			return (async function* () {
-				yield { [name]: 'event' };
+				for (let i = 0; i < 5; i++) yield { [name]: `event-${i}` };
 			})();
 		},
 	});
