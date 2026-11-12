@@ -14,9 +14,15 @@ app.onError(createErrorHandler(translate));
 
 | thrown | status | `message` | `debugMessage`, only in development and test |
 | --- | --- | --- | --- |
+| a `@softistx/security` 5.0 `PolicyRefusal` | its `status` | `translate(messageKey)` | its `debugMessage` |
 | `CustomException` | its `code` | `translate(message, options)` | its `debugMessage` |
 | `HTTPException` | its `status` | its `message`, as is | its stack |
 | any other `Error` | 500 | `translate('errors.internal-server-error')` | its `message` |
+
+A policy refusal is recognised by its registered brand symbol, with no import
+of `@softistx/security`: a refusal with `status: 403` and
+`messageKey: 'errors.forbidden'` answers `403` with
+`{ status: 403, message: translate('errors.forbidden'), timestamp }`.
 
 Every body also carries `status`, the same number as the response's, and
 `timestamp`.
