@@ -334,7 +334,7 @@ describe('evaluateRest — what a Keto term costs, and when', () => {
 	});
 
 	it('throws, rather than allowing, when no permission evaluator was supplied', async () => {
-		expect(
+		await expect(
 			evaluateRest(compilePolicy(LADDER), {
 				type: 'rest',
 				method: 'GET',
@@ -469,7 +469,7 @@ describe('evaluateRest — where an object id comes from', () => {
 	it('throws rather than denying when the path resolves no id', async () => {
 		// A term naming no object is a wiring mistake. Answering `false` would
 		// dress it up as a policy decision.
-		expect(run('query.missing', { query: {} })).rejects.toThrow(
+		await expect(run('query.missing', { query: {} })).rejects.toThrow(
 			/resolved no object id/,
 		);
 	});
@@ -546,17 +546,14 @@ describe('evaluateRest — `global.unmatched`', () => {
 		expect(result.decision).toBe('DENY');
 	});
 
-	it('refuses to compile beside a `graphql:` block, rather than doing nothing there', async () => {
-		// `applyGraphqlPolicy` never wraps a field no rule names, so no default
-		// could reach it. Accepting the flag would say "closed" and mean
-		// "open on half the document".
+	it('compiles beside a `graphql:` block: GraphQL root fields are denied by applyGraphqlPolicy', () => {
 		expect(() =>
 			compilePolicy({
 				global: { unmatched: 'deny' },
 				rest: named,
 				graphql: { Query: { thing: { authenticated: true } } },
 			} as Rules),
-		).toThrow(/REST-only/);
+		).not.toThrow();
 	});
 });
 

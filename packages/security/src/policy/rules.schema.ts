@@ -20,7 +20,7 @@ export const zGlobalConfig = z.object({
 			'Prefix prepended to every REST path pattern before matching, e.g. "/api".',
 		),
 	/**
-	 * What a REST path no rule names is answered.
+	 * What a REST path, or a GraphQL root field, no rule names is answered.
 	 *
 	 * `allow` — the default, and what every document did before this field
 	 * existed. `deny` closes the door and makes the rules file the exhaustive
@@ -30,7 +30,7 @@ export const zGlobalConfig = z.object({
 		.enum(['allow', 'deny'])
 		.default('allow')
 		.describe(
-			'What a REST request no rule matches is answered. "allow" (the ' +
+			'What a REST request, or a GraphQL root field, no rule matches is answered. "allow" (the ' +
 				'default, and the behaviour of every document written before this ' +
 				'field existed) lets it through — the rules file adds protections ' +
 				'to the paths it names and says nothing about the others. "deny" ' +
@@ -39,8 +39,10 @@ export const zGlobalConfig = z.object({
 				'and 403 otherwise, exactly as a matched rule would refuse them. ' +
 				'Turn it on only once every published operation has an entry — ' +
 				'the point is that forgetting one then fails loudly instead of ' +
-				'silently leaving it open. REST ONLY: see the note in the ' +
-				'package README on why GraphQL has no equivalent.',
+				'silently leaving it open. On GraphQL it covers every root field of ' +
+				'Query, Mutation and Subscription that no rule names (and the ' +
+				'subscribe step of a subscription) when the document has a ' +
+				'`graphql:` block; fields of other types are never touched.',
 		),
 
 	rateLimit: zRateLimitConfig

@@ -67,3 +67,31 @@ permission holds when it is in `scope` and, when the claim is an array, also in
 it. A malformed claim (a string, an object) holds nothing.
 
 **Fix:** grant the permission in the claim, or drop the claim.
+
+## `coverage: operation "<x>" is neither "METHOD /path" nor "Type.field"`
+
+**When:** an operation passed to `coverage()` has another shape, such as
+`/things` with no method or `Query:me`.
+
+**Fix:** write REST operations as `GET /things/{id}` (a method, a space, a path
+starting with `/`) and GraphQL ones as `Query.me`. `graphqlOperations()` returns
+GraphQL ones. `openapiOperations()` (from `@softistx/security/policy`) returns
+`OperationRef[]`, so map it:
+
+```ts
+const operations = openapiOperations(doc.paths).map((o) => `${o.method} ${o.path}`);
+```
+
+## No rule matched Type.field, and `global.unmatched` is deny
+
+**When:** a request to a `Query`, `Mutation` or `Subscription` field answers
+`FORBIDDEN` (or `UNAUTHENTICATED` for an anonymous caller) with this message.
+Typically right after turning on `global.unmatched: deny`. A subscription gets
+it as `errors` from `subscribe()` with no async iterator: it is refused before
+anything is subscribed to.
+
+**Why:** since 4.6.0 `deny` applies to every root field no rule names, with or
+without a `graphql:` block. Before, a document with both failed to compile.
+
+**Fix:** name the field under `graphql:`, or run `coverage()` over
+`graphqlOperations(schema)` to list every field the file leaves out.
