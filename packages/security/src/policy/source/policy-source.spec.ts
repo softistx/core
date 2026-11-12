@@ -50,3 +50,11 @@ describe('isPolicySource', () => {
 		expect(isPolicySource(null)).toBe(false);
 	});
 });
+
+describe('isPolicySource shape', () => {
+	it('requires current and subscribe to be functions', () => {
+		const ok = policySource({ current: () => null, subscribe: () => () => {} });
+		expect(isPolicySource({ ...ok, current: 1 })).toBe(false);
+		expect(isPolicySource({ ...ok, subscribe: undefined })).toBe(false);
+	});
+});

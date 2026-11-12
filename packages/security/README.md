@@ -311,29 +311,65 @@ names every root field.
 ### Restricted profile and `PolicySource` (building block for remote rules)
 
 A rules document that arrives from elsewhere must not carry code or configure
-the service. `parseRules(raw, { profile: 'restricted' })` accepts only
-`public`, `authenticated`, `permissions` and `relations` (with their
-`onDeny` / `message` options) and forces `global.unmatched` to `deny`. It
-refuses `expression`, `authorities`, `keto` (use `relations`), `cors`,
-`rateLimit`, `global.providers` and any unknown key, naming each one:
-``Rule GET /x: `expression` is not allowed in the restricted profile``.
-`RestrictedRulesSchema` is the same grammar as a Zod schema.
-
-A `PolicySource` is where a guard will read its compiled policy from
-(`current()`, `subscribe()`); `isPolicySource` tells one from raw rules.
-`staticPolicySource` is the fixed one. Nothing consumes a source yet: remote
-rules build on it in the next releases.
+the service. `parseRules(raw, { profile: 'restricted' })` (options type
+`ParseRulesOptions`) accepts only `public`, `authenticated`, `permissions` and
+`relations` (with `onDeny` / `message`) and forces `global.unmatched` to
+`deny`. It refuses `expression`, `authorities`, `keto` (use `relations`),
+`cors`, `rateLimit`, `global.providers`, reserved names (`__proto__`,
+`constructor`, `prototype`) and any unknown key. Every refusal, and every
+schema failure, is one `RestrictedRulesError` whose `violations` lists them:
 
 ```ts
-import { isPolicySource, staticPolicySource } from '@softistx/security/policy';
+import { parseRules, RestrictedRulesError } from '@softistx/security/policy';
 
-const source = staticPolicySource(
+try {
+  parseRules(raw, { profile: 'restricted' });
+} catch (e) {
+  if (e instanceof RestrictedRulesError) console.error(e.violations);
+  else throw e;
+}
+```
+
+`RestrictedRulesSchema` is the same grammar as a Zod schema (`RestrictedRules`
+its type); `assertRestrictedRules(raw)` runs only the refusal pass. More in the
+[restricted profile guide](./docs/guide/restricted-profile.md).
+
+A `PolicySource` is where a guard will read its compiled policy from:
+
+- `current()` returns the `CompiledPolicy`, or `null` before the first policy.
+- `subscribe(listener)` calls `listener(policy)` with each new `CompiledPolicy`
+  and returns an unsubscribe function.
+- `isPolicySource(value)` tells a source from raw rules.
+- `staticPolicySource(raw, options?)` is the fixed one (`StaticPolicySourceOptions`:
+  `{ profile?: 'restricted' }`); `subscribe` never fires.
+- `policySource(impl)` brands your own implementation.
+
+```ts
+import { parseRules, policySource, staticPolicySource } from '@softistx/security/policy';
+import type { CompiledPolicy } from '@softistx/security/policy';
+
+const fixed = staticPolicySource(
   { rest: { '/me': { GET: { authenticated: true } } } },
   { profile: 'restricted' },
 );
-source.current(); // the CompiledPolicy; subscribe() never fires
-isPolicySource(source); // true
+
+// A custom source: a policy you replace yourself.
+let policy: CompiledPolicy | null = null;
+const listeners = new Set<(p: CompiledPolicy) => void>();
+const custom = policySource({
+  current: () => policy,
+  subscribe(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+});
+function replace(raw: unknown) {
+  policy = parseRules(raw, { profile: 'restricted' });
+  for (const l of listeners) l(policy);
+}
 ```
+
+Nothing consumes a source yet: remote rules build on it in the next releases.
 
 ## GraphQL wrapper (`@softistx/security/policy/graphql`)
 

@@ -96,34 +96,70 @@ without a `graphql:` block. Before, a document with both failed to compile.
 **Fix:** name the field under `graphql:`, or run `coverage()` over
 `graphqlOperations(schema)` to list every field the file leaves out.
 
-## ``Rule <METHOD path | Type.field>: `<term>` is not allowed in the restricted profile``
+## ``Rule GET /x: `expression` is not allowed in the restricted profile``
 
 **When:** `parseRules(raw, { profile: 'restricted' })` or
 `staticPolicySource(raw, { profile: 'restricted' })` met a rule term other than
-`public`, `authenticated`, `permissions` and `relations`. All refusals are
-listed, one per line, in a `RestrictedRulesError` (`violations`).
+`public`, `authenticated`, `permissions` and `relations`. The path reads
+`Rule GET /x` for REST and `Rule Query.me` for GraphQL; the term may be
+`expression`, `authorities`, `keto`, `cors`, `rateLimit` or an unknown key.
+All refusals are listed, one per line, in a `RestrictedRulesError`
+(`violations`).
 
 **Why:** `expression` runs code, `authorities` and `keto` are the older
-spellings, and `cors` / `rateLimit` configure infrastructure; a restricted
-document may carry none of them.
+spellings, and `cors` / `rateLimit` configure infrastructure.
 
-**Fix:** express the rule with `permissions` or `relations` (the replacement of
-`keto`), or parse the document with the default profile if you trust it.
+**Fix:** use `permissions` or `relations`, or parse with the default profile if
+you trust the document.
 
-## `global.<key> is not allowed in the restricted profile` / `Section `<key>` is not allowed ...`
+## ``Rule GET /x: `relations[0].expression` is not allowed in the restricted profile``
 
-**When:** the same call met `global.providers`, `global.cors`,
-`global.rateLimit`, another `global` key, or a top-level key other than
-`global`, `rest` and `graphql`.
+**When:** a `relations` check, or a term of its `require`, carries a key other
+than `require`, `onDeny`, `message` (check) or `namespace`, `relation`, `id`
+(term).
 
-**Fix:** remove it from the document; configure it in the service instead.
+**Fix:** remove the key.
 
-## `global.unmatched: only `deny` is allowed in the restricted profile`
+## ``global.cors is not allowed in the restricted profile``
 
-**When:** the document says `global.unmatched: allow` under the restricted
-profile.
+**When:** `global` carries `providers`, `cors`, `rateLimit` or another key than
+`basePath` and `unmatched` (the message names it: `global.providers ...`).
+
+**Fix:** remove it; configure it in the service instead.
+
+## ``Section `extra` is not allowed in the restricted profile``
+
+**When:** the document has a top-level key other than `global`, `rest` and
+`graphql`.
+
+**Fix:** remove it.
+
+## ``global.unmatched: only `deny` is allowed in the restricted profile (it is forced to `deny` when absent)``
+
+**When:** the document says `global.unmatched: allow`.
 
 **Why:** a restricted document is exhaustive; what it does not name is refused.
-An absent value becomes `deny`.
 
 **Fix:** drop the line, or set `deny`.
+
+## ``rest: `__proto__` is a reserved name and is not allowed in the restricted profile``
+
+**When:** a path, method, GraphQL type or field, term or section is named
+`__proto__`, `constructor` or `prototype` (the prefix names where: `Document`,
+`rest`, `rest /x`, `graphql Query`, `global`, `Rule GET /x`).
+
+**Why:** such a key is silently dropped by object handling, so the rule would
+vanish without a trace.
+
+**Fix:** rename the path or field; none of them is a real route or field name.
+
+## ``rest./x.GET.permissions: <message>``
+
+**When:** the document passed the refusal pass but fails the schema: an
+unknown HTTP method, or a malformed value for an allowed term. Each line is
+`<dotted path>: <schema message>`, `(document)` for the root, in a
+`RestrictedRulesError`.
+
+**Fix:** correct the value at that path. The default profile throws a
+`ZodError` for the same mistake; the restricted one maps it so a caller
+handles one error type.

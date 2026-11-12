@@ -1,6 +1,9 @@
 import { parse as parseYaml } from 'yaml';
 import { type CompiledPolicy, compilePolicy } from './compile';
-import { assertRestrictedRules } from './restricted/restricted-check';
+import {
+	assertRestrictedRules,
+	restrictedSchemaError,
+} from './restricted/restricted-check';
 import { RestrictedRulesSchema } from './restricted/restricted-rules.schema';
 import { type Rules, RulesSchema } from './rules.schema';
 
@@ -25,7 +28,9 @@ export function parseRules(
 ): CompiledPolicy {
 	if (options?.profile === 'restricted') {
 		assertRestrictedRules(raw);
-		return compilePolicy(RestrictedRulesSchema.parse(raw) as Rules);
+		const parsed = RestrictedRulesSchema.safeParse(raw);
+		if (!parsed.success) throw restrictedSchemaError(parsed.error);
+		return compilePolicy(parsed.data);
 	}
 	return compilePolicy(RulesSchema.parse(raw));
 }

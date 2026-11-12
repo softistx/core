@@ -128,3 +128,83 @@ describe('restricted profile: accepted', () => {
 		expect(r.decision).toBe('NOT_APPLICABLE');
 	});
 });
+
+describe('restricted profile: hardening', () => {
+	const json = (s: string) => JSON.parse(s) as unknown;
+
+	it('refuses __proto__ at the top level, as a path, a method and a field', () => {
+		expect(message(json('{"__proto__":{}}'))).toContain('`__proto__`');
+		expect(
+			message(json('{"rest":{"__proto__":{"GET":{"public":true}}}}')),
+		).toContain('`__proto__`');
+		expect(message(json('{"rest":{"/x":{"__proto__":{}}}}'))).toContain(
+			'`__proto__`',
+		);
+		expect(
+			message(json('{"graphql":{"Query":{"__proto__":{"public":true}}}}')),
+		).toContain('`__proto__`');
+		expect(message(json('{"graphql":{"__proto__":{}}}'))).toContain(
+			'`__proto__`',
+		);
+	});
+
+	it('refuses __proto__ and constructor as a term', () => {
+		expect(message(rest(json('{"__proto__":{"x":1}}')))).toContain(
+			'Rule GET /x: `__proto__`',
+		);
+		expect(message(rest(json('{"constructor":{}}')))).toContain(
+			'Rule GET /x: `constructor`',
+		);
+	});
+
+	it('refuses expression nested in permissions and relations', () => {
+		expect(
+			message(rest({ permissions: [[{ expression: { value: 'x' } }]] })),
+		).toContain('permissions');
+		const m = message(
+			rest({
+				relations: [
+					{
+						expression: { value: 'x' },
+						require: [[{ namespace: 'D', relation: 'v', expression: 'y' }]],
+					},
+				],
+			}),
+		);
+		expect(m).toContain('relations[0].expression');
+		expect(m).toContain('relations[0].require.expression');
+	});
+
+	it.each([
+		['document null', null],
+		['document array', []],
+		['global array', { global: [] }],
+		['global null', { global: null }],
+		['rest array', { rest: [] }],
+		['rest null', { rest: null }],
+		['path array', { rest: { '/x': [] } }],
+		['entry null', rest(null)],
+		['entry array', rest([])],
+		['graphql array', { graphql: [] }],
+	])('maps a malformed shape (%s) to RestrictedRulesError', (_n, raw) => {
+		expect(() => restricted(raw)).toThrow(RestrictedRulesError);
+	});
+
+	it('maps schema issues to path: message violations', () => {
+		for (const raw of [
+			rest({ permissions: 'a' }),
+			{ rest: { '/x': { GTE: {} } } },
+		]) {
+			try {
+				restricted(raw);
+				throw new Error('expected a refusal');
+			} catch (e) {
+				expect(e).toBeInstanceOf(RestrictedRulesError);
+				expect((e as RestrictedRulesError).violations[0]).toMatch(/^[^:]+: .+/);
+			}
+		}
+		expect(message(rest({ permissions: 'a' }))).toContain(
+			'rest./x.GET.permissions: ',
+		);
+	});
+});

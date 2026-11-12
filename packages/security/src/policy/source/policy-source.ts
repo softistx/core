@@ -25,6 +25,8 @@ export function isPolicySource(value: unknown): value is PolicySource {
 	return (
 		typeof value === 'object' &&
 		value !== null &&
-		(value as Record<symbol, unknown>)[POLICY_SOURCE] === true
+		(value as Record<symbol, unknown>)[POLICY_SOURCE] === true &&
+		typeof (value as PolicySource).current === 'function' &&
+		typeof (value as PolicySource).subscribe === 'function'
 	);
 }
