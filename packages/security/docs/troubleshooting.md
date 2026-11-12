@@ -164,6 +164,19 @@ unknown HTTP method, or a malformed value for an allowed term. Each line is
 `ZodError` for the same mistake; the restricted one maps it so a caller
 handles one error type.
 
+## A request answers 503 `errors.service-unavailable`, or GraphQL says `UNAVAILABLE`
+
+**When:** a guard was given a `PolicySource` (`remotePolicy()`) that holds no
+policy: before its first successful pull, after the held copy passed
+`exp + maxStaleMs`, or after the live keys refused a restored copy. Every path
+and field is refused, including ones a rule would leave open.
+**Why:** the guards fail closed; they never allow for lack of a policy.
+**Fix:** look at `onError` for the `code` of the failing pull
+([Remote policy errors](#remote-policy-errors)), restore the publisher or its
+keys, or give the instance a `store` so a restart serves the last good copy.
+`policy.current()` is `null` while it lasts; the guards recover on their own
+with the next accepted pull.
+
 ## Remote policy errors
 
 `remotePolicy()` reports every failure through `onError` as a
@@ -200,7 +213,8 @@ key published at `jwksUri`.
 
 **When:** `typ`, `aud` or `iss` differ from your options, the token is
 expired or not yet valid, or `ver`, `iat`, `exp` or `rules` is missing or
-malformed, or an equal `ver` arrives with different rules (bump `ver`).
+malformed, or an equal `ver` arrives with different rules, also right after a withdrawal
+(bump `ver`).
 **Fix:** align `typ`, `audience` and `issuer` with the publisher; check both
 clocks.
 

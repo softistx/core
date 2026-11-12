@@ -10,8 +10,9 @@ import type {
 	PolicySubject,
 	RelationChecker,
 } from '../../policy';
-import { evaluateRest, parseRules } from '../../policy';
+import { evaluateRest } from '../../policy';
 import { lazyKetoDeps } from '../../policy/keto-rungs';
+import { asPolicySource } from '../../policy/source';
 import { readPolicyRequest } from './policy-request';
 
 /**
@@ -68,7 +69,11 @@ export interface PolicyGuardOptions {
  *
  * `rawRules` is a raw/unvalidated rules document (e.g. a static YAML import,
  * or `loadRawRulesFromEnv`'s output) — validated and compiled internally via
- * `parseRules`, once, when `policyGuard(...)` is called, not per request.
+ * `parseRules`, once, when `policyGuard(...)` is called, not per request. It
+ * may instead be a `PolicySource` (`remotePolicy()`): each request is then
+ * evaluated against `source.current()`, so the rules swap without a restart,
+ * and while the source holds none the guard answers 503 (fail closed, never
+ * allow).
  *
  * @example
  * ```ts
@@ -82,8 +87,18 @@ export function policyGuard(
 	rawRules: unknown,
 	options: PolicyGuardOptions = {},
 ): MiddlewareHandler {
-	const compiledPolicy = parseRules(rawRules);
+	const source = asPolicySource(rawRules);
 	return createMiddleware(async (ctx, next) => {
+		const compiledPolicy = source.current();
+		if (!compiledPolicy) {
+			logger.error(
+				`Policy UNAVAILABLE: ${ctx.req.method} ${ctx.req.path}, the policy source holds no policy`,
+			);
+			throw CustomException.serviceUnavailable({
+				message: 'errors.service-unavailable',
+				debugMessage: 'the policy source holds no policy',
+			});
+		}
 		const claims: PolicyClaims = ctx.get(USER_HEADERS.CLAIMS) ?? ({} as any);
 		const req = await readPolicyRequest(ctx);
 

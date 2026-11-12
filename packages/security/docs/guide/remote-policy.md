@@ -1,9 +1,8 @@
 # Remote policy
 
 `remotePolicy()` from `@softistx/security/policy/remote` is a
-[`PolicySource`](./restricted-profile.md) that pulls signed rules. The guards
-accept a source in the next release; until then read `current()` and
-`subscribe()` yourself.
+[`PolicySource`](./restricted-profile.md) that pulls signed rules, and the
+guards take it directly ([Using it in the guards](#using-it-in-the-guards)).
 
 ## The token
 
@@ -67,6 +66,49 @@ const held = await Promise.race([
 if (!held) throw new Error('no policy within 15 s'); // fail closed
 ```
 
+## Using it in the guards
+
+```ts
+import { policyGuard } from '@softistx/security/integrations/hono';
+import { applyGraphqlPolicy } from '@softistx/security/policy/graphql';
+import { remotePolicy } from '@softistx/security/policy/remote';
+
+const policy = remotePolicy({
+  url: 'https://policy.example.com/tenants/acme/rules',
+  audience: 'billing-api',
+  typ: 'rules+jwt',
+  issuer: 'https://policy.example.com',
+});
+
+app.use('/api/*', bearerAuth(), policyGuard(policy));
+const schema = applyGraphqlPolicy(rawSchema, policy, {
+  getClaims: (context) => (context as { claims: PolicyClaims }).claims,
+});
+```
+
+- **Hot swap.** Each request reads `policy.current()`, an already compiled
+  policy: nothing is compiled per request, and a new `ver` applies to the next
+  request with no restart.
+- **Fail closed.** While `current()` is `null` (before the first pull, after a
+  withdrawal, past `maxStaleMs`) REST answers **503** (`errors.service-unavailable`)
+  and GraphQL returns an error with `extensions.code` **`UNAVAILABLE`**, whatever
+  the path or field, even one a rule would have left open. The handler or
+  resolver never runs. The guards never fall back to allow.
+- **GraphQL wraps every field** in this mode, and every subscription's
+  `subscribe`, since a rule can appear later. A field no rule names calls its
+  resolver directly (a lookup, no promise); under `unmatched: deny` the
+  uncovered `Query`, `Mutation` and `Subscription` root fields are denied. The
+  `strict` non-null check needs the rules at wrap time, so it is skipped: a
+  denied non-null field cascades to its nearest nullable ancestor.
+- **Overhead.** A spec resolves a 10 000-node list (30 000 field resolutions)
+  and asserts the guarded run stays within 3x the unguarded one (measured about
+  1.2x); the budget is relative so a busy machine does not flip it.
+- Raw rules keep their old behaviour: compiled once at call time, nothing wrapped
+  that no rule names.
+
+Bound the first pull if you would rather refuse to start than answer 503 (see
+[Startup](#startup)).
+
 ## Surviving a restart
 
 ```ts
@@ -113,6 +155,10 @@ A re-signed token with the same `ver` (a later `exp`) keeps the served rules
 but replaces the stored token, so the copy on disk does not expire while the
 rules stay unchanged. `store.read()` is bounded by `timeoutMs`; a hung store is
 reported as `STORE` and the pull goes on without a copy.
+
+After a withdrawal, a live token at the held floor's `ver` must carry the same
+rules as the token that set the floor; other rules at an equal `ver` are refused
+as `CLAIMS` (the publisher must bump `ver`).
 
 A stored copy whose token is not yet valid (`nbf`) or no longer verifies is
 ignored. Store failures arrive as `STORE` and never stop serving.

@@ -128,6 +128,14 @@ export function createHolder(options: HolderOptions) {
 	// The highest `ver` a live-verified token has had. It survives a withdrawal,
 	// so an older token cannot roll the rules back; a refused copy never sets it.
 	let floor = 0;
+	// The rules fingerprint of the token that set the floor: after a withdrawal,
+	// a live token at an equal `ver` must carry the same rules.
+	let floorFingerprint: string | null = null;
+	const raiseFloor = (verified: Verified) => {
+		if (verified.ver < floor) return;
+		floor = verified.ver;
+		floorFingerprint = verified.fingerprint;
+	};
 	let markReady!: () => void;
 	const ready = new Promise<void>((resolve) => {
 		markReady = resolve;
@@ -153,8 +161,20 @@ export function createHolder(options: HolderOptions) {
 			if (previous && !previous.provisional && previousVer === verified.ver) {
 				return refreshEqual(previous, verified, meta, options.now());
 			}
+			if (
+				!previous &&
+				meta.provisional !== true &&
+				floor > 0 &&
+				verified.ver === floor &&
+				verified.fingerprint !== floorFingerprint
+			) {
+				throw new RemotePolicyError(
+					'CLAIMS',
+					`ver ${verified.ver} was held with different rules before its withdrawal: the publisher must bump ver`,
+				);
+			}
 			held = newHeld(verified, meta, options.now());
-			if (!held.provisional) floor = Math.max(floor, verified.ver);
+			if (!held.provisional) raiseFloor(verified);
 			markReady();
 			if (previous?.provisional && previous.jws === meta.jws) {
 				return { changed: false, store: true };
@@ -169,7 +189,7 @@ export function createHolder(options: HolderOptions) {
 		promote() {
 			if (!held) return;
 			held.provisional = false;
-			floor = Math.max(floor, held.verified.ver);
+			raiseFloor(held.verified);
 			delete held.etag;
 		},
 		/** Withdraws a provisional copy that the live keys refuse; subscribers hear `null`. */

@@ -1,7 +1,7 @@
 # Restricted profile and `PolicySource`
 
-The building block for rules that arrive from elsewhere. Nothing consumes a
-`PolicySource` yet: the guards accept one in the next release, and
+The building block for rules that arrive from elsewhere. `policyGuard` and
+`applyGraphqlPolicy` accept a `PolicySource`, and
 [`remotePolicy()`](./remote-policy.md) is a source that pulls signed rules.
 
 ## What the profile accepts
