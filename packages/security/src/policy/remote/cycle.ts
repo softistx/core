@@ -123,10 +123,11 @@ export async function pullOnce(ctx: CycleContext): Promise<boolean> {
 			...(ctx.issuer ? { issuer: ctx.issuer } : {}),
 		});
 		if (ctx.signal.aborted) return false;
-		if (held && !held.provisional && verified.ver < held.verified.ver) {
+		const floor = ctx.holder.floor();
+		if (verified.ver < floor) {
 			throw new RemotePolicyError(
 				'STALE_VERSION',
-				`ver ${verified.ver} is lower than the held ver ${held.verified.ver}`,
+				`ver ${verified.ver} is lower than the held ver ${floor}`,
 			);
 		}
 		const result = ctx.holder.hold(verified, {
@@ -147,12 +148,11 @@ export async function pullOnce(ctx: CycleContext): Promise<boolean> {
 		}
 		return result.changed;
 	} catch (error) {
-		if (!ctx.signal.aborted) {
-			ctx.fail(wrap(error));
-			ctx.holder.expire();
-		}
+		if (!ctx.signal.aborted) ctx.fail(wrap(error));
 		return false;
 	} finally {
 		timeout.clear();
+		// Whatever the outcome, a copy past `maxStaleMs` stops serving.
+		if (!ctx.signal.aborted) ctx.holder.expire();
 	}
 }

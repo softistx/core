@@ -191,7 +191,9 @@ correct the `token` or `url`; the message names the status.
 
 **When:** the body is not a valid compact JWS, the signature does not verify,
 the key is not in the key set, or the `alg` is not RS256, PS256, ES256 or
-EdDSA (HS256 is refused). **Fix:** make the publisher sign with an asymmetric
+EdDSA (HS256 is refused). A token without `kid` against a key set with several fitting keys (a
+rotation) is tried against each key; it is `SIGNATURE` only when none verifies,
+so put a `kid` on the publisher's tokens. **Fix:** make the publisher sign with an asymmetric
 key published at `jwksUri`.
 
 ### `CLAIMS`

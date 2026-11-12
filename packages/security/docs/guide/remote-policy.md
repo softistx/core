@@ -105,6 +105,10 @@ bounds the damage:
   `Infinity` never refuses. `age()` of a restored copy counts from its `iat`,
   and a stored `iat` in the future is refused.
 
+The `ver` floor comes only from live-verified tokens and survives a withdrawal:
+after a copy expires past `maxStaleMs`, an older, still-unexpired token is
+refused as `STALE_VERSION`. A stored copy the live keys refused never sets it.
+
 A re-signed token with the same `ver` (a later `exp`) keeps the served rules
 but replaces the stored token, so the copy on disk does not expire while the
 rules stay unchanged. `store.read()` is bounded by `timeoutMs`; a hung store is

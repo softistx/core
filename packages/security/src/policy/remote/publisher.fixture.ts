@@ -24,6 +24,8 @@ export interface SignOptions {
 	/** Seconds; `null` leaves it out. Default: an hour after `T0`. */
 	exp?: number | null;
 	nbf?: number;
+	/** Header `kid`; `null` leaves it out. Default `k1`. */
+	kid?: string | null;
 }
 
 export interface PublisherState {
@@ -59,7 +61,7 @@ async function signToken(
 		.setProtectedHeader({
 			alg: signer.alg,
 			typ: options.typ ?? TYP,
-			kid: 'k1',
+			...(options.kid === null ? {} : { kid: options.kid ?? 'k1' }),
 		})
 		.setAudience(options.aud ?? AUDIENCE)
 		.setIssuer(options.iss ?? ISSUER);

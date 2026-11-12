@@ -3,6 +3,7 @@ import {
 	errors,
 	type JWTPayload,
 	type JWTVerifyGetKey,
+	type JWTVerifyOptions,
 	jwtVerify,
 } from 'jose';
 import type { CompiledPolicy } from '../compile';
@@ -58,6 +59,32 @@ function mapJoseError(error: unknown): RemotePolicyError {
 	return new RemotePolicyError('FETCH_FAILED', message, { cause: error });
 }
 
+/**
+ * `jwtVerify`, trying each candidate key when the token has no `kid` and
+ * several keys fit (normal while a key rotates): SIGNATURE when none verifies.
+ */
+async function verifyAgainst(
+	jws: string,
+	getKey: JWTVerifyGetKey,
+	verifyOptions: JWTVerifyOptions,
+) {
+	try {
+		return await jwtVerify(jws, getKey, verifyOptions);
+	} catch (error) {
+		if (!(error instanceof errors.JWKSMultipleMatchingKeys)) throw error;
+		for await (const key of error) {
+			try {
+				return await jwtVerify(jws, key, verifyOptions);
+			} catch (candidate) {
+				if (candidate instanceof errors.JWSSignatureVerificationFailed)
+					continue;
+				throw candidate;
+			}
+		}
+		throw new errors.JWSSignatureVerificationFailed();
+	}
+}
+
 /** JSON with sorted keys, so equal rules give equal text. */
 function canonical(value: unknown): string {
 	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
@@ -108,7 +135,7 @@ export async function verifyPolicyToken(
 	}
 	let payload: JWTPayload;
 	try {
-		({ payload } = await jwtVerify(jws, getKey, {
+		({ payload } = await verifyAgainst(jws, getKey, {
 			algorithms: ALGORITHMS,
 			typ: options.typ,
 			audience: options.audience,

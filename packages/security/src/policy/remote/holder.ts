@@ -85,28 +85,53 @@ function refreshEqual(
 	return { changed: false, store: resigned };
 }
 
+function newHeld(verified: Verified, meta: HoldMeta, now: number): Held {
+	return {
+		verified,
+		jws: meta.jws,
+		verifiedAt: meta.verifiedAt ?? now,
+		provisional: meta.provisional === true,
+		...(meta.etag ? { etag: meta.etag } : {}),
+	};
+}
+
+/** Seconds past `exp` of a held copy beyond `maxStaleMs`, or null while it still serves. */
+function pastBound(held: Held, options: HolderOptions): number | null {
+	const exp = held.verified.exp ?? held.verified.iat;
+	const past = options.now() - exp * 1000;
+	return past > options.maxStaleMs ? Math.round(past / 1000) : null;
+}
+
+function announce(
+	listeners: Set<Listener>,
+	options: HolderOptions,
+	verified: Verified,
+	previousVer: number | null,
+) {
+	const { logger } = options;
+	logger.info('remotePolicy: policy accepted', {
+		ver: verified.ver,
+		...(verified.schema ? { schema: verified.schema } : {}),
+	});
+	tell(listeners, verified.policy, logger);
+	try {
+		options.onChange?.({ ver: verified.ver, previousVer });
+	} catch (error) {
+		logger.error('remotePolicy: onChange threw', { error: String(error) });
+	}
+}
+
 /** The held policy, its subscribers and the `ready` latch. */
 export function createHolder(options: HolderOptions) {
 	const listeners = new Set<Listener>();
 	let held: Held | null = null;
+	// The highest `ver` a live-verified token has had. It survives a withdrawal,
+	// so an older token cannot roll the rules back; a refused copy never sets it.
+	let floor = 0;
 	let markReady!: () => void;
 	const ready = new Promise<void>((resolve) => {
 		markReady = resolve;
 	});
-
-	function notify(verified: Verified, previousVer: number | null) {
-		const { logger } = options;
-		logger.info('remotePolicy: policy accepted', {
-			ver: verified.ver,
-			...(verified.schema ? { schema: verified.schema } : {}),
-		});
-		tell(listeners, verified.policy, logger);
-		try {
-			options.onChange?.({ ver: verified.ver, previousVer });
-		} catch (error) {
-			logger.error('remotePolicy: onChange threw', { error: String(error) });
-		}
-	}
 
 	function withdraw() {
 		if (!held) return;
@@ -128,18 +153,13 @@ export function createHolder(options: HolderOptions) {
 			if (previous && !previous.provisional && previousVer === verified.ver) {
 				return refreshEqual(previous, verified, meta, options.now());
 			}
-			held = {
-				verified,
-				jws: meta.jws,
-				verifiedAt: meta.verifiedAt ?? options.now(),
-				provisional: meta.provisional === true,
-				...(meta.etag ? { etag: meta.etag } : {}),
-			};
+			held = newHeld(verified, meta, options.now());
+			if (!held.provisional) floor = Math.max(floor, verified.ver);
 			markReady();
 			if (previous?.provisional && previous.jws === meta.jws) {
 				return { changed: false, store: true };
 			}
-			notify(verified, previousVer);
+			announce(listeners, options, verified, previousVer);
 			return { changed: true, store: true };
 		},
 		/**
@@ -149,25 +169,26 @@ export function createHolder(options: HolderOptions) {
 		promote() {
 			if (!held) return;
 			held.provisional = false;
+			floor = Math.max(floor, held.verified.ver);
 			delete held.etag;
 		},
 		/** Withdraws a provisional copy that the live keys refuse; subscribers hear `null`. */
 		drop: withdraw,
 		/** Withdraws the held copy once it is past `exp + maxStaleMs`; true when it did. */
 		expire(): boolean {
-			if (!held) return false;
-			const exp = held.verified.exp ?? held.verified.iat;
-			const past = options.now() - exp * 1000;
-			if (past <= options.maxStaleMs) return false;
+			const past = held ? pastBound(held, options) : null;
+			if (past === null) return false;
 			withdraw();
 			options.onExpired?.(
 				new RemotePolicyError(
 					'STORE',
-					`the held policy is ${Math.round(past / 1000)}s past its expiry, beyond maxStaleMs: withdrawn`,
+					`the held policy is ${past}s past its expiry, beyond maxStaleMs: withdrawn`,
 				),
 			);
 			return true;
 		},
+		/** The `ver` below which a pulled token is refused as a rollback. */
+		floor: () => floor,
 		confirm() {
 			if (held) held.verifiedAt = options.now();
 		},

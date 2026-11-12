@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
+import { boot, DAY, HOUR, live, memoryStore, sec } from './boot.fixture';
 import type { RemotePolicyError } from './errors';
 import {
 	AUDIENCE,
@@ -7,57 +8,10 @@ import {
 	rulesFor,
 	T0,
 	TYP,
-	URL_JWKS,
 	URL_RULES,
 } from './publisher.fixture';
 import { remotePolicy } from './remote-policy';
-import type {
-	PolicyStore,
-	RemotePolicy,
-	RemotePolicyOptions,
-	StoredPolicy,
-} from './types';
-
-type Publisher = Awaited<ReturnType<typeof createPublisher>>;
-const live: RemotePolicy[] = [];
-afterEach(() => {
-	for (const p of live.splice(0)) p.stop();
-});
-
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
-const sec = (ms: number) => Math.floor(ms / 1000);
-
-const memoryStore = (value: StoredPolicy | null = null) => ({
-	value,
-	async read() {
-		return this.value;
-	},
-	async write(v: StoredPolicy) {
-		this.value = v;
-	},
-});
-
-function boot(
-	publisher: Publisher,
-	extra: Partial<RemotePolicyOptions>,
-	now = T0,
-) {
-	const errors: RemotePolicyError[] = [];
-	const policy = remotePolicy({
-		url: URL_RULES,
-		audience: AUDIENCE,
-		typ: TYP,
-		jwksUri: URL_JWKS,
-		intervalMs: 3_600_000,
-		fetch: publisher.fetch,
-		now: () => now,
-		onError: (e) => errors.push(e),
-		...extra,
-	});
-	live.push(policy);
-	return { policy, errors, codes: () => errors.map((e) => e.code) };
-}
+import type { PolicyStore, StoredPolicy } from './types';
 
 describe('a re-signed token with an equal ver', () => {
 	it('is stored, so a restart after the old exp is still served', async () => {
