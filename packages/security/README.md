@@ -371,14 +371,14 @@ function replace(raw: unknown) {
 }
 ```
 
-Nothing consumes a source yet: the guards accept one in the next release.
+`policyGuard` and `applyGraphqlPolicy` accept a source in place of raw rules (see
+[Remote rules](#remote-rules-softistxsecuritypolicyremote)).
 
 ## Remote rules (`@softistx/security/policy/remote`)
 
 `remotePolicy()` is a `PolicySource` that pulls the rules from a URL as a signed
 compact JWS, verifies them with the publisher's public keys and keeps the last
-good copy. The guards accept a source in the next release; until then you can
-read `current()` and `subscribe()` yourself. Only this subpath loads `jose`.
+good copy; hand it straight to the guards (below). Only this subpath loads `jose`.
 It exports `remotePolicy`, `filePolicyStore`, `RemotePolicyError` and the types
 `RemotePolicy`, `RemotePolicyOptions`, `RemotePolicyErrorCode`, `RemotePolicyLogger`,
 `PolicyStore` and `StoredPolicy`.
@@ -429,6 +429,49 @@ last good rules and reaches `onError` with a `code`: `FETCH_FAILED`,
 `ver`, `iat`, `exp` and `rules`; its rules pass the restricted profile. A Redis
 store is your own `PolicyStore` over your client. More in the
 [remote policy guide](./docs/guide/remote-policy.md).
+
+### Guards over a remote policy
+
+`policyGuard` (REST) and `applyGraphqlPolicy` (GraphQL) take the source where
+they took raw rules. Each request is decided against `policy.current()`, so a
+new `ver` applies without a restart. While the source holds none (before the
+first pull, after a withdrawal, beyond `maxStaleMs`) the guards **fail closed**:
+REST answers 503 and GraphQL returns an error with `extensions.code`
+`UNAVAILABLE`. Nothing is ever allowed for lack of a policy.
+
+```ts
+import { remotePolicy } from '@softistx/security/policy/remote';
+import { policyGuard } from '@softistx/security/integrations/hono';
+
+const policy = remotePolicy({
+  url: 'https://policy.example.com/tenants/acme/rules',
+  audience: 'billing-api',
+  typ: 'rules+jwt',
+  issuer: 'https://policy.example.com',
+});
+
+app.use('/api/*', bearerAuth(), policyGuard(policy)); // 503 until a policy is held
+```
+
+```ts
+import type { PolicyClaims } from '@softistx/security/policy';
+import { applyGraphqlPolicy } from '@softistx/security/policy/graphql';
+
+// Every field is wrapped (and every subscription's `subscribe`), because the
+// rules can change; an unnamed field costs a lookup, no promise.
+const schema = applyGraphqlPolicy(rawSchema, policy, {
+  getClaims: (context) => (context as { claims: PolicyClaims }).claims,
+});
+```
+
+Introspection (`__schema`, `__type`) stays open even while the source holds
+none: it describes the schema, not data. Source mode replaces every field's
+`resolve`, so a server with an execution-level `fieldResolver` (or
+`subscribeFieldResolver`) must pass the same one in the options.
+
+Under `unmatched: deny` the uncovered root fields are denied. The `strict`
+non-null check cannot run at wrap time in this mode, since the rules are not
+known yet. Raw rules behave exactly as before.
 
 ## GraphQL wrapper (`@softistx/security/policy/graphql`)
 
@@ -602,8 +645,9 @@ const rawRules = await loadRawRulesFromEnv({ envVar: 'RULES_FILE', fallbackPath:
 app.use('/api/*', bearerAuth(), policyGuard(rawRules));
 ```
 
-Accepts a raw document only; compiles internally, once, when `policyGuard(...)`
-is called. If a service also needs a `CompiledPolicy` for direct
+Accepts a raw document, compiled internally once when `policyGuard(...)` is
+called, or a `PolicySource` such as `remotePolicy()` (503 while it holds
+none; see [Remote rules](#remote-rules-softistxsecuritypolicyremote)). If a service also needs a `CompiledPolicy` for direct
 `evaluateRest` calls, load the raw document once and derive both:
 `const rawRules = await loadRawRulesFromEnv(...); const policy = compilePolicy(rawRules);`.
 

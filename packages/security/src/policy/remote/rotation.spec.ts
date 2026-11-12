@@ -36,6 +36,20 @@ describe('a key set with several candidate keys (rotation)', () => {
 		expect(codes()).toEqual(['STORE']);
 		expect(policy.version()).toBe(2);
 	});
+
+	it('refuses a forged live token that has no kid as SIGNATURE, holding nothing', async () => {
+		const real = await createPublisher();
+		const attacker = await createPublisher();
+		await attacker.publish(999, '/evil', { kid: null });
+		await rotating(real);
+		real.state.body = attacker.state.body;
+		real.state.etag = '"v999"';
+		const { policy, codes } = boot(real, {});
+		await policy.refresh();
+		expect(codes()).toContain('SIGNATURE');
+		expect(policy.current()).toBeNull();
+		expect(policy.version()).toBeNull();
+	});
 });
 
 describe('serve-time bound without a current() call', () => {
@@ -85,5 +99,36 @@ describe('the stored iat clock tolerance', () => {
 		const { policy } = boot(publisher, { store });
 		await policy.ready;
 		expect(policy.version()).toBe(1);
+	});
+});
+
+describe('the rules at the ver floor after a withdrawal', () => {
+	const withdrawn = async () => {
+		const publisher = await createPublisher();
+		await publisher.publish(5, '/a', { exp: sec(T0) + 60 });
+		const clock = { t: T0 };
+		const { policy, codes } = boot(publisher, { now: () => clock.t });
+		await policy.ready;
+		clock.t += 60_000 + 25 * HOUR;
+		publisher.state.down = true;
+		await policy.refresh();
+		expect(policy.current()).toBeNull();
+		publisher.state.down = false;
+		return { publisher, policy, codes, clock };
+	};
+
+	it('refuses other rules at an equal ver as CLAIMS', async () => {
+		const { publisher, policy, codes, clock } = await withdrawn();
+		await publisher.publish(5, '/other', { exp: sec(clock.t) + 3600 });
+		await policy.refresh();
+		expect(codes()).toContain('CLAIMS');
+		expect(policy.current()).toBeNull();
+	});
+
+	it('accepts the same rules re-signed at an equal ver', async () => {
+		const { publisher, policy, clock } = await withdrawn();
+		await publisher.publish(5, '/a', { exp: sec(clock.t) + 3600 });
+		await policy.refresh();
+		expect(policy.version()).toBe(5);
 	});
 });

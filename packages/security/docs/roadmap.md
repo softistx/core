@@ -4,13 +4,12 @@ A direction, not a commitment: no dates, and the version an entry shipped in is 
 
 ## Now
 
-Nothing yet.
+- **Remote policy** — `remotePolicy()` pulls the rules an authorization server publishes, verifies their signature against its JWKS, and hot-swaps them without a restart; the last good copy is kept through an outage and the service fails closed when it has none. `policyGuard` and `applyGraphqlPolicy` accept it directly. A `restricted` profile accepts only `public`, `authenticated`, `permissions` and `relations`. [Guide](./guide/remote-policy.md). [#364](https://github.com/softistx/nxgt-core/issues/364)
 
 ## Next
 
 In this order; each builds on the one before.
 
-- **Remote policy** — `remotePolicy()` pulls the rules an authorization server publishes, verifies their signature against its JWKS, and hot-swaps them without a restart; the last good copy is kept through an outage and the service fails closed when it has none. A `restricted` profile accepts only `public`, `authenticated`, `permissions` and `relations`. [#364](https://github.com/softistx/nxgt-core/issues/364)
 - **5.0.0: installs without registry credentials** — no dependency on the internal shared packages (a local claims key, a `PolicyRefusal` error that replaces the shared exception class, an optional `logger`), and a public npm publish. Breaking: code that catches the old exception type moves to `PolicyRefusal`. [#365](https://github.com/softistx/nxgt-core/issues/365)
 
 ## Later

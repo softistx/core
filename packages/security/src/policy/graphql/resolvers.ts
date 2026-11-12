@@ -1,20 +1,17 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
-import type {
-	GraphQLFieldConfig,
-	GraphQLFieldResolver,
-	GraphQLSchema,
-} from 'graphql';
-import { defaultFieldResolver, isNonNullType } from 'graphql';
+import type { GraphQLFieldResolver, GraphQLSchema } from 'graphql';
+import { isNonNullType } from 'graphql';
 import { graphqlEntry } from '../compile/lookup';
 import { parseRules } from '../load-rules';
-import type { EvaluateResult } from '../rest/evaluator';
+import { isPolicySource } from '../source';
+import { guardField } from './field-guard';
 import {
-	assertAllowed,
 	decideNamed,
 	decideUnmatched,
 	type FieldCall,
 	type GuardOptions,
 } from './guard';
+import { applySourcePolicy } from './source-guard';
 
 export interface ApplyGraphqlPolicyOptions extends GuardOptions {
 	/**
@@ -93,7 +90,12 @@ export class NonNullRuleFieldError extends Error {
  * `rawRules` is a raw/unvalidated rules document (e.g. a static YAML import,
  * or `loadRawRulesFromEnv`'s output) — validated and compiled internally via
  * `parseRules`, once, when `applyGraphqlPolicy(...)` is called, not per
- * request.
+ * request. It may instead be a `PolicySource` (`remotePolicy()`,
+ * `staticPolicySource()`): every field is then wrapped and each call is decided
+ * against `source.current()`, so the rules swap without a restart; while the
+ * source holds none, the call fails with the code `UNAVAILABLE`. The `strict`
+ * check on non-null fields cannot run then, since the rules are not known at
+ * wrap time.
  *
  * Call once at server startup, after building the executable schema, and
  * serve the returned schema instead of the original.
@@ -103,6 +105,9 @@ export function applyGraphqlPolicy(
 	rawRules: unknown,
 	options: ApplyGraphqlPolicyOptions,
 ): GraphQLSchema {
+	if (isPolicySource(rawRules)) {
+		return applySourcePolicy(schema, rawRules, options);
+	}
 	const policy = parseRules(rawRules);
 	const denyUnmatched = policy.global?.unmatched === 'deny';
 	// Nothing to guard: no rule names a field and no default would apply.
@@ -129,9 +134,7 @@ export function applyGraphqlPolicy(
 			) {
 				throw new NonNullRuleFieldError(typeName, fieldName);
 			}
-			const decide = (
-				call: FieldCall,
-			): Promise<EvaluateResult> | EvaluateResult =>
+			const decide = (call: FieldCall) =>
 				named
 					? decideNamed(policy, options, call)
 					: decideUnmatched(options, call);
@@ -141,49 +144,4 @@ export function applyGraphqlPolicy(
 			});
 		},
 	});
-}
-
-type Decide = (call: FieldCall) => Promise<EvaluateResult> | EvaluateResult;
-
-/**
- * The field with `resolve` wrapped, and `subscribe` too on a subscription
- * field. A denied subscription must be refused before its async iterator
- * exists: nothing is subscribed to, and `graphql.subscribe` answers with the
- * error instead of a stream. A field with no `subscribe` of its own is wrapped
- * too, around `options.subscribeFieldResolver`, because graphql-js would
- * otherwise reach its execution-level fallback with no check in front of it.
- */
-function guardField(
-	fieldConfig: GraphQLFieldConfig<unknown, unknown>,
-	typeName: string,
-	fieldName: string,
-	decide: Decide,
-	{
-		options,
-		subscription,
-	}: { options: ApplyGraphqlPolicyOptions; subscription: boolean },
-): GraphQLFieldConfig<unknown, unknown> {
-	const guard =
-		(original: GraphQLFieldResolver<unknown, unknown>) =>
-		async (...[source, args, context, info]: Parameters<typeof original>) => {
-			assertAllowed(
-				await decide({ typeName, fieldName, source, args, context, info }),
-			);
-			return original(source, args, context, info);
-		};
-	return {
-		...fieldConfig,
-		resolve: guard(
-			fieldConfig.resolve ?? options.fieldResolver ?? defaultFieldResolver,
-		),
-		...(subscription
-			? {
-					subscribe: guard(
-						fieldConfig.subscribe ??
-							options.subscribeFieldResolver ??
-							defaultFieldResolver,
-					),
-				}
-			: {}),
-	};
 }
