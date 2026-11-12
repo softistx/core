@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { zRestKetoCheck } from '../keto.schema';
 import { zRestRelationCheck } from '../relations.schema';
-import { zRestKetoCheck, zRuleEntry } from '../rule-entry.schema';
+import { zRuleEntry } from '../rule-entry.schema';
 
 // ---------------------------------------------------------------------------
 // REST rules  →  path pattern → HTTP method → rule entry

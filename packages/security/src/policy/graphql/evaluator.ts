@@ -6,11 +6,8 @@ import {
 	isAuthenticated,
 	runCompiledExpression,
 } from '../evaluation.utils';
-import {
-	evaluateKetoRungs,
-	evaluateRelationsTerm,
-	type KetoDeps,
-} from '../keto-rungs';
+import { evaluateKetoRungs, type KetoDeps } from '../keto-rungs';
+import { evaluateRelationsTerm } from '../relation-rungs';
 import type { EvaluateResult } from '../rest/evaluator';
 import { objectsOfGraphqlTerm } from './permission-paths';
 
@@ -77,11 +74,12 @@ export type GraphqlEvaluateDeps = KetoDeps;
  *   1. Caller authenticated? — UNAUTHENTICATED on failure, unless the rule is
  *      marked `public`
  *   2. Authority groups checked (AND outer / OR inner) — DENY on failure
- *   3. Expression evaluated with `{ claims, args, source, info }` in scope —
+ *   3. `permissions` (DNF over scope and the permissions claim) — DENY on failure
+ *   4. Expression evaluated with `{ claims, args, source, info }` in scope —
  *      DENY on failure
- *   4. Keto rungs, in order, each with its own denial — DENY on failure
+ *   5. `keto` rungs, then `relations` rungs, each with its own denial — DENY
  *
- * The Keto rungs come last on purpose: the three checks above them are local
+ * The relation-backed rungs come last on purpose: the three checks above them are local
  * and synchronous, and there is no reason to cross the network for a question
  * that is already answerable here.
  *

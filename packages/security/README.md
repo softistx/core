@@ -214,7 +214,10 @@ what the token was granted, the claim what the caller still holds. No
 `permissions` claim means the scope decides alone; an empty one holds nothing.
 `authorities` and `roles` are not read. It is checked right after
 `authorities`, by both evaluators, and `permissions: []` / `[[]]` are refused
-at parse time. See [the guide](./docs/guide/permissions-and-relations.md).
+at parse time. The check itself is `checkPermissions(rule, claims)`, exported
+from `@softistx/security/policy` beside `checkAuthorities`. It takes literal
+names: `$domain` is **not** substituted in `permissions`. See
+[the guide](./docs/guide/permissions-and-relations.md).
 
 ### Backend-neutral relations: `relations`
 
@@ -241,6 +244,9 @@ rung** with every query of that rung:
 type RelationChecker = (queries: RelationQuery[]) => Promise<boolean[]>;
 interface RelationQuery { namespace: string; object: string; relation: string; subject: PolicySubject }
 ```
+
+`RelationTerm`, `RelationQuery` and `RelationChecker` are exported from
+`@softistx/security/policy`.
 
 It returns one boolean per query, in order (a different count throws). A term
 whose `id` resolves to a list yields one query per element, all of which must
@@ -394,8 +400,10 @@ call this now.
 `PolicyClaims` is **Kratos/OIDC-shaped**: `sub`, `kind`, `email`,
 `email_verified`, `aal`, `aud`, `clientId`, `scope`, `iss`, `exp` (NumericDate
 — seconds, RFC 7519 §2). The legacy OAuth vocabulary (`username`, `authorities`,
-`roles`, `permissions`, `uid`, `user`) is still there and still checked by
-`checkAuthorities`, but it is marked `@deprecated`.
+`roles`, `uid`, `user`) is still there and still checked by
+`checkAuthorities`, but it is marked `@deprecated`. The `permissions` claim is
+not deprecated: the rule-level `permissions` term reads it (see
+`checkPermissions`).
 
 An Ory caller has **no** `authorities` and **no** `roles` — deliberately. Keto
 answers per object; the only way an `authorities:` group is satisfied is
@@ -460,8 +468,9 @@ app.use('/api/*', policyGuard(rawRules, { permissions: oryRelations() }));
 
 A `keto` rung still walks the sequential, short-circuiting
 `evaluateRequirement` of `@nxgt/ory-sdk`, so a `keto` rule asks exactly what it
-always asked; a `relations` rung asks all its alternatives at once. The
-decisions are the same.
+always asked; a `relations` rung batches its queries into one checker call. The
+decisions are the same, including where an id cannot be read: a term throws
+only when a sequential walk would have reached it.
 
 ### `ketoPermissions` for REST (`@softistx/security/integrations/hono/keto`)
 
@@ -501,7 +510,8 @@ on such an app fails with
 
 The twin of the REST adapter: `permissions: oryRelations()` in
 `applyGraphqlPolicy`, reading `ory.subject` and `ketoChecks` off the context.
-`ketoPermissions()` below is the same function.
+`ketoPermissions()` below is the same function
+(`ketoPermissions === oryRelations` for GraphQL too).
 
 ### `ketoPermissions` for GraphQL (`@softistx/security/integrations/graphql/keto`)
 
@@ -536,13 +546,11 @@ field without it fails with
 - **`permissions` needs the scope.** A permission only in `claims.permissions`
   never holds; the claim can narrow a grant, not add one. `authorities` and
   `roles` are not consulted.
+- **`permissions` takes literal names.** `$domain` is substituted in
+  `authorities` only.
 - **A rule-level `permissions` is not `keto[].permissions`.** Names and
   nesting look alike; one lists strings on the rule, the other lists objects
   inside a `keto` entry.
-- **`relations` batches, `keto` short-circuits.** Same decisions, different
-  questions asked: a `relations` rung sends every alternative to the checker at
-  once, so an unresolvable id in a later alternative throws even when an
-  earlier one would have passed.
 - **A `relations` term without a checker throws**, never allows, like `keto`.
 - **`public` cannot be combined with `relations`**, as with `keto`.
 - **`param.` is the rules-file pattern, not the Hono route.**

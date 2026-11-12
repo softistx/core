@@ -68,4 +68,62 @@ describe('oryRelations (Hono)', () => {
 		const { app } = appWith(rules, []);
 		expect((await app.request('/api/bookmarks/b1')).status).toBe(404);
 	});
+
+	it('reads a `json.` path out of the body', async () => {
+		const jsonRules = {
+			rest: {
+				'/api/bookmarks': {
+					POST: {
+						relations: [
+							{
+								require: [
+									[
+										{
+											namespace: 'Folder',
+											relation: 'edit',
+											id: 'json.folderId',
+										},
+									],
+								],
+							},
+						],
+					},
+				},
+			},
+		};
+		const { app, asked } = appWith(jsonRules, ['Folder:f1#edit@idn-7']);
+		const post = (body: unknown) =>
+			app.request('/api/bookmarks', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(body),
+			});
+		expect((await post({ folderId: 'f1' })).status).toBe(200);
+		expect(asked).toEqual(['Folder:f1#edit@idn-7']);
+		expect((await post({ folderId: 'f2' })).status).toBe(404);
+	});
+
+	it('never calls the provider for a rule with neither keto nor relations', async () => {
+		let called = 0;
+		const app = new Hono();
+		app.use('*', async (c, next) => {
+			c.set(USER_HEADERS.CLAIMS as never, { sub: 'idn-7' } as never);
+			await next();
+		});
+		app.use(
+			'/api/*',
+			policyGuard(
+				{ rest: { '/api/plain': { GET: { authenticated: true } } } },
+				{
+					permissions: () => {
+						called++;
+						throw new Error('must not be called');
+					},
+				},
+			),
+		);
+		app.all('/api/*', (c) => c.json({ ok: true }));
+		expect((await app.request('/api/plain')).status).toBe(200);
+		expect(called).toBe(0);
+	});
 });

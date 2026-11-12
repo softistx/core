@@ -68,9 +68,13 @@ export function checkPermissions(
 	const scope = new Set(
 		claims.scope ? claims.scope.split(' ').filter(Boolean) : [],
 	);
-	const held = Array.isArray(claims.permissions)
-		? new Set(claims.permissions)
-		: undefined;
+	// Only an absent claim (undefined / null) skips the second check; a claim
+	// that is present but malformed (a string, an object) holds nothing.
+	const claimed: unknown = claims.permissions;
+	const held =
+		claimed === undefined || claimed === null
+			? undefined
+			: new Set(Array.isArray(claimed) ? claimed : []);
 	const holds = (permission: string) =>
 		scope.has(permission) && (held === undefined || held.has(permission));
 

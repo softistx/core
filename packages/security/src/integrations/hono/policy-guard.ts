@@ -15,11 +15,11 @@ import { lazyKetoDeps } from '../../policy/keto-rungs';
 import { readPolicyRequest } from './policy-request';
 
 /**
- * Everything a rule carrying `keto` needs, for one request.
+ * Everything a rule carrying `keto` or `relations` needs, for one request.
  *
  * Declared here rather than imported from `./keto` on purpose: that module
  * imports `stx-sdk`, and this one must not — a service whose rules file has no
- * Keto term should never resolve it. `oryRelations()` satisfies this shape
+ * `keto` or `relations` term should never resolve it. `oryRelations()` satisfies this shape
  * structurally.
  */
 export interface PolicyPermissions {
@@ -32,11 +32,11 @@ export type PermissionsProvider = (ctx: Context) => PolicyPermissions;
 
 export interface PolicyGuardOptions {
 	/**
-	 * Supplies the caller and the Keto evaluator for rules that carry `keto`.
+	 * Supplies the caller and the Keto evaluator for rules that carry `keto` or `relations`.
 	 * Use `oryRelations()` from `@softistx/security/integrations/hono/ory`,
-	 * mounted after `oryChecks(ory)`. Rules with no `keto` term need nothing,
+	 * mounted after `oryChecks(ory)`. Rules with neither term need nothing,
 	 * and the provider is called only for a request whose matched rule
-	 * reaches a `keto` rung — once, however many rungs it has.
+	 * reaches a `keto` or `relations` rung — once, however many rungs it has.
 	 */
 	permissions?: PermissionsProvider;
 }
@@ -89,9 +89,9 @@ export function policyGuard(
 
 		// Per request, because both halves are: the subject is this caller, and
 		// the evaluator closes over this request's Keto answer cache. And only
-		// once the matched rule reaches a `keto` rung: `ketoPermissions()`
+		// once the matched rule reaches a `keto` or `relations` rung: `ketoPermissions()`
 		// throws when `oryChecks` is not mounted, which must not break a route
-		// that never asks Keto anything.
+		// that never asks the relation backend anything.
 		const permissions = lazyKetoDeps(() => options.permissions?.(ctx));
 
 		const result = await evaluateRest(
@@ -120,7 +120,7 @@ export function policyGuard(
 			logger.error(
 				`Policy DENY: ${ctx.req.method} ${ctx.req.path}, user: ${callerOf(claims)}, reason: ${result.reason}`,
 			);
-			// `denial` is only ever set by a Keto term, so an authority or
+			// `denial` is only ever set by a `keto` or `relations` term, so an authority or
 			// expression refusal keeps answering exactly what it always did.
 			throw result.denial === 'NOT_FOUND'
 				? CustomException.notFound({

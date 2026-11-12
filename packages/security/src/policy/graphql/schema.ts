@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { zGraphqlKetoCheck } from '../keto.schema';
 import { zGraphqlRelationCheck } from '../relations.schema';
-import { zGraphqlKetoCheck, zRuleEntry } from '../rule-entry.schema';
+import { zRuleEntry } from '../rule-entry.schema';
 
 // ---------------------------------------------------------------------------
 // GraphQL rules  →  type name → field name → rule entry

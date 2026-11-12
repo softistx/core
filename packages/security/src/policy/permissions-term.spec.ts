@@ -71,6 +71,22 @@ describe('checkPermissions — DNF over scope and the permissions claim', () => 
 	});
 });
 
+describe('checkPermissions — a malformed permissions claim', () => {
+	const r = rule([['a']]);
+	it('holds nothing when the claim is a string', () => {
+		const claims = { sub: 'u', scope: 'a', permissions: 'a' } as never;
+		expect(checkPermissions(r, claims)).toBe(false);
+	});
+	it('holds nothing when the claim is an object', () => {
+		const claims = { sub: 'u', scope: 'a', permissions: { a: true } } as never;
+		expect(checkPermissions(r, claims)).toBe(false);
+	});
+	it('treats null as absent', () => {
+		const claims = { sub: 'u', scope: 'a', permissions: null } as never;
+		expect(checkPermissions(r, claims)).toBe(true);
+	});
+});
+
 describe('RulesSchema — permissions term', () => {
 	it('refuses an empty list and an empty alternative', () => {
 		for (const permissions of [[], [[]]]) {

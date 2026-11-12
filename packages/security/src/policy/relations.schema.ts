@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
 	GRAPHQL_PERMISSION_ID_PATH,
 	REST_PERMISSION_ID_PATH,
-} from './rule-entry.schema';
+} from './keto.schema';
 
 /**
  * One `relations` check — the backend-neutral twin of a `keto` entry, with the

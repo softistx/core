@@ -5,7 +5,11 @@ import type {
 	PolicySubject,
 	RelationChecker,
 } from './permissions.types';
-import { evaluateRelationRungs, type RelationRung } from './relation-rungs';
+import {
+	denialOf,
+	evaluateRelationRungs,
+	type RelationRung,
+} from './relation-rungs';
 import type { EvaluateResult } from './rest/evaluator';
 
 /** One declared check: a requirement, and how ITS failure is answered. */
@@ -127,18 +131,10 @@ export async function evaluateKetoRungs(
 		);
 
 		if (!allowed) {
-			return {
-				decision: 'DENY',
-				denial: rung.onDeny,
-				// The same fallbacks as `ketoCheck()` and the `@check` directive:
-				// rails that refuse the same thing must say it with the same words.
-				message:
-					rung.message ??
-					(rung.onDeny === 'FORBIDDEN'
-						? 'errors.insufficient-permissions'
-						: 'errors.not-found'),
-				reason: `Keto refused ${describe(rung.permissions)} for ${describeWhere}`,
-			};
+			return denialOf(
+				rung,
+				`Keto refused ${describe(rung.permissions)} for ${describeWhere}`,
+			);
 		}
 	}
 
@@ -174,43 +170,4 @@ export function ketoToRelationRung(rung: KetoRung): RelationRung {
 		onDeny: rung.onDeny,
 		message: rung.message,
 	};
-}
-
-/**
- * Walk a rule's `relations` rungs: one `checkRelations` call per rung, the
- * same ladder and denials as `keto`. Throws, rather than allowing, when no
- * relation checker was supplied.
- */
-export async function evaluateRelationsTerm(
-	rungs: RelationRung[] | undefined,
-	deps: KetoDeps,
-	objectsOf: (term: PermissionTerm) => string[],
-	where: string,
-	describeWhere: string,
-): Promise<EvaluateResult | undefined> {
-	if (!rungs?.length) return undefined;
-	if (!deps.checkRelations) {
-		throw new Error(
-			`Policy: ${where} declares a \`relations\` check, but no relation ` +
-				'checker was supplied. Pass one — `oryRelations()` from ' +
-				'`@softistx/security/integrations/hono/ory` or ' +
-				'`@softistx/security/integrations/graphql/ory`, or your own ' +
-				'`checkRelations` — mounted after the middleware or plugin that ' +
-				'publishes the per-request relation loader.',
-		);
-	}
-	if (!deps.subject) {
-		return {
-			decision: 'UNAUTHENTICATED',
-			reason: `${where} needs a subject to ask the relation backend about`,
-		};
-	}
-	return evaluateRelationRungs(
-		rungs,
-		deps.checkRelations,
-		deps.subject,
-		objectsOf,
-		'Relations',
-		describeWhere,
-	);
 }

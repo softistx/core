@@ -222,7 +222,7 @@ describe('batching — one checker call per rung', () => {
 	});
 
 	it('throws when the checker answers the wrong number of queries', async () => {
-		expect(
+		await expect(
 			evaluateRest(
 				compilePolicy(asRelations()),
 				{
@@ -246,9 +246,9 @@ describe('relations term — wiring errors', () => {
 	};
 
 	it('throws, rather than allowing, without a relation checker', async () => {
-		expect(evaluateRest(compilePolicy(asRelations()), input)).rejects.toThrow(
-			/no relation checker was supplied/,
-		);
+		await expect(
+			evaluateRest(compilePolicy(asRelations()), input),
+		).rejects.toThrow(/no relation checker was supplied/);
 	});
 
 	it('answers UNAUTHENTICATED without a subject', async () => {

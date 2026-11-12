@@ -13,6 +13,8 @@ question already answerable.
 
 ## `permissions`: alternatives of permissions
 
+The check is `checkPermissions(rule, claims)`, exported from `@softistx/security/policy`; it takes literal names (no `$domain` substitution).
+
 ```yaml
 rest:
   /documents/:id:
@@ -123,15 +125,8 @@ working unchanged, as do the `ketoPermissions()` imports from
 `.../hono/keto` and `.../graphql/keto`, which are `oryRelations()` under its old
 name.
 
-One difference is worth knowing: a `keto` rung keeps walking the alternatives
-one by one and stops at the first that holds, while a `relations` rung asks all
-of them in a single call. Prefer `relations` for new rules.
+A `relations` rung batches its queries into one checker call but decides as
+the sequential walk does: a term whose id cannot be read throws only when the
+walk would have reached it. Prefer `relations` for new rules.
 
-## Troubleshooting
-
-- `declares a `relations` check, but no relation checker was supplied`: the
-  guard was given no `permissions` provider, or one without `checkRelations`.
-- `the relation checker answered N for M queries`: the checker did not return
-  one boolean per query.
-- A `permissions` rule refuses a caller who has the scope: the token carries a
-  `permissions` claim that lacks it.
+Troubleshooting lives in [troubleshooting.md](../troubleshooting.md).
