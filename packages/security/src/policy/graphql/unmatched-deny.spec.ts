@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	type ExecutionResult,
+	GraphQLNonNull,
 	GraphQLObjectType,
 	GraphQLSchema,
 	GraphQLString,
@@ -153,13 +154,113 @@ describe('applyGraphqlPolicy: unmatched deny on root fields', () => {
 		expect(calls.resolved).toEqual(['open', 'mOpen']);
 	});
 
-	it('leaves a document with no `graphql:` block alone, whatever it says about REST', async () => {
+	it('denies uncovered root fields even when the document has no `graphql:` block', async () => {
 		const { schema, calls } = fresh();
 		const rules = { global: { unmatched: 'deny' }, rest: {} } as Rules;
-		const guarded = applyGraphqlPolicy(schema, rules, { getClaims: anonymous });
-		expect(guarded).toBe(schema);
-		await run(guarded, '{ open }');
-		expect(calls.resolved).toEqual(['open']);
+		const guarded = applyGraphqlPolicy(schema, rules, { getClaims: signedIn });
+		const result = await run(guarded, '{ open }');
+		expect(result.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
+		expect(calls.resolved).toEqual([]);
+		const sub = (await subscribe({
+			schema: guarded,
+			document: parse('subscription { open }'),
+			contextValue: {},
+		})) as ExecutionResult;
+		expect(sub.errors?.[0]?.message).toContain('Subscription.open');
+		expect(calls.subscribed).toEqual([]);
+	});
+
+	it('returns the schema itself when there is neither a `graphql:` block nor `deny`', () => {
+		const { schema } = fresh();
+		const rules = { rest: {} } as Rules;
+		expect(applyGraphqlPolicy(schema, rules, { getClaims: anonymous })).toBe(
+			schema,
+		);
+	});
+
+	it('does not throw on an uncovered non-null root field, whatever `strict` says, and its refusal nulls data', async () => {
+		const schema = new GraphQLSchema({
+			query: new GraphQLObjectType({
+				name: 'Query',
+				fields: {
+					named: { type: GraphQLString, resolve: () => 'named' },
+					ping: {
+						type: new GraphQLNonNull(GraphQLString),
+						resolve: () => 'pong',
+					},
+				},
+			}),
+		});
+		const rules = deny({ Query: { named: { authenticated: true } } });
+		for (const strict of [true, false, undefined]) {
+			const guarded = applyGraphqlPolicy(schema, rules, {
+				getClaims: signedIn,
+				...(strict === undefined ? {} : { strict }),
+			});
+			const result = await run(guarded, '{ named ping }');
+			expect(result.data).toBeNull();
+			expect(result.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
+		}
+	});
+
+	it('follows a renamed root type under deny', async () => {
+		const schema = new GraphQLSchema({
+			query: new GraphQLObjectType({
+				name: 'Root',
+				fields: { open: { type: GraphQLString, resolve: () => 'open' } },
+			}),
+		});
+		const guarded = applyGraphqlPolicy(schema, deny(namedOnly), {
+			getClaims: signedIn,
+		});
+		const result = await run(guarded, '{ open }');
+		expect(result.errors?.[0]?.message).toContain('Root.open');
+	});
+
+	it('keeps introspection open under deny, for an anonymous caller', async () => {
+		const { schema } = fresh();
+		const guarded = applyGraphqlPolicy(schema, deny(namedOnly), {
+			getClaims: anonymous,
+		});
+		const result = await run(
+			guarded,
+			'{ __typename __schema { queryType { name } } }',
+		);
+		expect(result.errors).toBeUndefined();
+		expect(result.data).toEqual({
+			__typename: 'Query',
+			__schema: { queryType: { name: 'Query' } },
+		});
+	});
+
+	it('does not mistake a field named like an Object.prototype member for a covered one', async () => {
+		const schema = new GraphQLSchema({
+			query: new GraphQLObjectType({
+				name: 'Query',
+				fields: {
+					named: { type: GraphQLString, resolve: () => 'named' },
+					constructor: { type: GraphQLString, resolve: () => 'ctor' },
+				},
+			}),
+		});
+		const rules = { graphql: { Query: { named: { authenticated: true } } } };
+		const open = applyGraphqlPolicy(schema, rules as Rules, {
+			getClaims: anonymous,
+		});
+		expect((await run(open, '{ constructor }')).data).toEqual({
+			constructor: 'ctor',
+		});
+		const denied = applyGraphqlPolicy(
+			schema,
+			deny(rules.graphql as Rules['graphql']),
+			{
+				getClaims: signedIn,
+			},
+		);
+		const result = await run(denied, '{ constructor }');
+		expect(result.errors?.[0]?.message).toContain(
+			'No rule matched Query.constructor',
+		);
 	});
 
 	it('compiles a document with both `unmatched: deny` and a `graphql:` block', () => {
@@ -235,5 +336,122 @@ describe('applyGraphqlPolicy: subscriptions', () => {
 		const stream = await start(guarded, 'open');
 		expect(Symbol.asyncIterator in stream).toBe(true);
 		expect(calls.subscribed).toEqual(['open']);
+	});
+});
+
+describe('applyGraphqlPolicy: subscription resolvers and per-event checks', () => {
+	const eventSchema = (
+		extra: { subscribe?: boolean } = { subscribe: true },
+	) => {
+		const calls = { subscribed: 0, fallback: 0 };
+		const schema = new GraphQLSchema({
+			query: new GraphQLObjectType({
+				name: 'Query',
+				fields: { x: { type: GraphQLString } },
+			}),
+			subscription: new GraphQLObjectType({
+				name: 'Subscription',
+				fields: {
+					ticks: {
+						type: GraphQLString,
+						...(extra.subscribe
+							? {
+									subscribe: () => {
+										calls.subscribed += 1;
+										return (async function* () {
+											yield { ok: false, ticks: 'late' };
+										})();
+									},
+								}
+							: {}),
+					},
+				},
+			}),
+		});
+		return { schema, calls };
+	};
+
+	it('checks each event at resolve with `source` set to the payload', async () => {
+		const { schema } = eventSchema();
+		const guarded = applyGraphqlPolicy(
+			schema,
+			{
+				graphql: {
+					Subscription: {
+						ticks: {
+							authenticated: true,
+							expression: { value: 'source.ok === true' },
+						},
+					},
+				},
+			} as Rules,
+			{ getClaims: signedIn },
+		);
+		const stream = await subscribe({
+			schema: guarded,
+			document: parse('subscription { ticks }'),
+			rootValue: { ok: true },
+			contextValue: {},
+		});
+		expect(Symbol.asyncIterator in stream).toBe(true);
+		const first = await (stream as AsyncGenerator<ExecutionResult>).next();
+		expect(first.value.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
+		expect(first.value.data).toEqual({ ticks: null });
+	});
+
+	it('guards a field with no `subscribe` around the execution-level subscribeFieldResolver', async () => {
+		const { schema } = eventSchema({ subscribe: false });
+		const ran: string[] = [];
+		const subscribeFieldResolver = () => {
+			ran.push('subscribeFieldResolver');
+			return (async function* () {
+				yield { ticks: 'one' };
+			})();
+		};
+		const rules = {
+			graphql: { Subscription: { ticks: { authenticated: true } } },
+		} as Rules;
+		const allowed = applyGraphqlPolicy(schema, rules, {
+			getClaims: signedIn,
+			subscribeFieldResolver,
+		});
+		const stream = await subscribe({
+			schema: allowed,
+			document: parse('subscription { ticks }'),
+			subscribeFieldResolver,
+			contextValue: {},
+		});
+		expect(Symbol.asyncIterator in stream).toBe(true);
+		expect(ran).toEqual(['subscribeFieldResolver']);
+
+		const refused = applyGraphqlPolicy(schema, rules, {
+			getClaims: anonymous,
+			subscribeFieldResolver,
+		});
+		const result = (await subscribe({
+			schema: refused,
+			document: parse('subscription { ticks }'),
+			subscribeFieldResolver,
+			contextValue: {},
+		})) as ExecutionResult;
+		expect(result.errors?.[0]?.extensions?.['code']).toBe('UNAUTHENTICATED');
+		expect(ran).toEqual(['subscribeFieldResolver']);
+	});
+
+	it('falls back to the `fieldResolver` option for a field with no resolver', async () => {
+		const schema = new GraphQLSchema({
+			query: new GraphQLObjectType({
+				name: 'Query',
+				fields: { x: { type: GraphQLString } },
+			}),
+		});
+		const guarded = applyGraphqlPolicy(
+			schema,
+			{ graphql: { Query: { x: { authenticated: true } } } } as Rules,
+			{ getClaims: signedIn, fieldResolver: () => 'from fieldResolver' },
+		);
+		expect((await run(guarded, '{ x }')).data).toEqual({
+			x: 'from fieldResolver',
+		});
 	});
 });

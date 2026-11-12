@@ -334,7 +334,7 @@ describe('evaluateRest — what a Keto term costs, and when', () => {
 	});
 
 	it('throws, rather than allowing, when no permission evaluator was supplied', async () => {
-		expect(
+		await expect(
 			evaluateRest(compilePolicy(LADDER), {
 				type: 'rest',
 				method: 'GET',
@@ -469,7 +469,7 @@ describe('evaluateRest — where an object id comes from', () => {
 	it('throws rather than denying when the path resolves no id', async () => {
 		// A term naming no object is a wiring mistake. Answering `false` would
 		// dress it up as a policy decision.
-		expect(run('query.missing', { query: {} })).rejects.toThrow(
+		await expect(run('query.missing', { query: {} })).rejects.toThrow(
 			/resolved no object id/,
 		);
 	});

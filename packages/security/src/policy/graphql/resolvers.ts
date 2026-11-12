@@ -1,6 +1,11 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
-import type { GraphQLFieldConfig, GraphQLSchema } from 'graphql';
+import type {
+	GraphQLFieldConfig,
+	GraphQLFieldResolver,
+	GraphQLSchema,
+} from 'graphql';
 import { defaultFieldResolver, isNonNullType } from 'graphql';
+import { graphqlEntry } from '../compile/lookup';
 import { parseRules } from '../load-rules';
 import type { EvaluateResult } from '../rest/evaluator';
 import {
@@ -23,6 +28,21 @@ export interface ApplyGraphqlPolicyOptions extends GuardOptions {
 	 * or pass `strict: false` to acknowledge the cascade and proceed anyway.
 	 */
 	strict?: boolean;
+
+	/**
+	 * The resolver a guarded field falls back to when it has none of its own.
+	 * Defaults to `defaultFieldResolver`. A server whose execution uses another
+	 * `fieldResolver` must pass the same one here: the guard replaces the
+	 * field's `resolve`, so graphql-js would never reach its own fallback.
+	 */
+	fieldResolver?: GraphQLFieldResolver<unknown, unknown>;
+
+	/**
+	 * The same for `subscribe`: used when a guarded subscription field has no
+	 * `subscribe` of its own. Defaults to `defaultFieldResolver`. A server
+	 * using an execution-level `subscribeFieldResolver` must pass it here too.
+	 */
+	subscribeFieldResolver?: GraphQLFieldResolver<unknown, unknown>;
 }
 
 export class NonNullRuleFieldError extends Error {
@@ -52,10 +72,13 @@ export class NonNullRuleFieldError extends Error {
  * (`defaultFieldResolver` when the field had none). A subscription field is
  * checked a second time, before its `subscribe` function runs, so a denied
  * subscription never creates its async iterator. Fields with no rule entry are
- * left untouched, with one exception: under `global.unmatched: deny`, every
+ * left untouched, with one exception: under `global.unmatched: deny` (with or
+ * without a `graphql:` block), every
  * root field of `Query`, `Mutation` and `Subscription` that no rule names is
  * refused the way `evaluateRest` refuses an unnamed path (401 for an anonymous
- * caller, 403 otherwise). Non-root fields are never wrapped without a rule.
+ * caller, 403 otherwise). Non-root fields are never wrapped without a rule, and
+ * introspection (`__schema`, `__type`, `__typename`) is not a field of those
+ * types, so it stays open.
  *
  * The error carries the code the refusal earned: `UNAUTHENTICATED` for a
  * caller the floor turned away, `NOT_FOUND` for a `keto` or `relations` rung declaring it, and
@@ -81,19 +104,21 @@ export function applyGraphqlPolicy(
 	options: ApplyGraphqlPolicyOptions,
 ): GraphQLSchema {
 	const policy = parseRules(rawRules);
-	if (!policy.graphql) return schema;
-	const graphqlPolicy = policy.graphql;
 	const denyUnmatched = policy.global?.unmatched === 'deny';
+	// Nothing to guard: no rule names a field and no default would apply.
+	if (!policy.graphql && !denyUnmatched) return schema;
 	const rootNames = new Set(
-		[schema.getQueryType(), schema.getMutationType()]
-			.concat(schema.getSubscriptionType())
-			.flatMap((type) => (type ? [type.name] : [])),
+		[
+			schema.getQueryType(),
+			schema.getMutationType(),
+			schema.getSubscriptionType(),
+		].flatMap((type) => (type ? [type.name] : [])),
 	);
 	const subscriptionName = schema.getSubscriptionType()?.name;
 
 	return mapSchema(schema, {
 		[MapperKind.OBJECT_FIELD]: (fieldConfig, fieldName, typeName) => {
-			const named = Boolean(graphqlPolicy[typeName]?.[fieldName]);
+			const named = Boolean(graphqlEntry(policy.graphql, typeName, fieldName));
 			if (!named && !(denyUnmatched && rootNames.has(typeName))) {
 				return fieldConfig;
 			}
@@ -111,6 +136,7 @@ export function applyGraphqlPolicy(
 					? decideNamed(policy, options, call)
 					: decideUnmatched(options, call);
 			return guardField(fieldConfig, typeName, fieldName, decide, {
+				options,
 				subscription: typeName === subscriptionName,
 			});
 		},
@@ -123,33 +149,41 @@ type Decide = (call: FieldCall) => Promise<EvaluateResult> | EvaluateResult;
  * The field with `resolve` wrapped, and `subscribe` too on a subscription
  * field. A denied subscription must be refused before its async iterator
  * exists: nothing is subscribed to, and `graphql.subscribe` answers with the
- * error instead of a stream.
+ * error instead of a stream. A field with no `subscribe` of its own is wrapped
+ * too, around `options.subscribeFieldResolver`, because graphql-js would
+ * otherwise reach its execution-level fallback with no check in front of it.
  */
 function guardField(
 	fieldConfig: GraphQLFieldConfig<unknown, unknown>,
 	typeName: string,
 	fieldName: string,
 	decide: Decide,
-	{ subscription }: { subscription: boolean },
+	{
+		options,
+		subscription,
+	}: { options: ApplyGraphqlPolicyOptions; subscription: boolean },
 ): GraphQLFieldConfig<unknown, unknown> {
 	const guard =
-		(original: NonNullable<typeof fieldConfig.resolve>) =>
-		async (
-			source: unknown,
-			args: Record<string, unknown>,
-			context: unknown,
-			info: unknown,
-		) => {
+		(original: GraphQLFieldResolver<unknown, unknown>) =>
+		async (...[source, args, context, info]: Parameters<typeof original>) => {
 			assertAllowed(
 				await decide({ typeName, fieldName, source, args, context, info }),
 			);
-			return original(source, args, context, info as never);
+			return original(source, args, context, info);
 		};
 	return {
 		...fieldConfig,
-		resolve: guard(fieldConfig.resolve ?? defaultFieldResolver),
+		resolve: guard(
+			fieldConfig.resolve ?? options.fieldResolver ?? defaultFieldResolver,
+		),
 		...(subscription
-			? { subscribe: guard(fieldConfig.subscribe ?? defaultFieldResolver) }
+			? {
+					subscribe: guard(
+						fieldConfig.subscribe ??
+							options.subscribeFieldResolver ??
+							defaultFieldResolver,
+					),
+				}
 			: {}),
 	};
 }

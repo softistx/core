@@ -28,7 +28,7 @@ installs with either.
 | --- | --- |
 | `@softistx/security` | re-exports `./policy` — `import { evaluateRest } from '@softistx/security'` is the same as `…/policy` |
 | `@softistx/security/policy` | parse, compile, `evaluateRest` / `evaluateGraphql` |
-| `@softistx/security/policy/graphql` | `applyGraphqlPolicy` — wrap a schema's resolvers and subscriptions |
+| `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions |
 | `@softistx/security/policy/coverage` | `coverage`, `graphqlOperations` — which operations the rules name; no Bun, runs in a browser or an edge runtime |
 | `@softistx/security/integrations/hono` | `policyGuard` |
 | `@softistx/security/integrations/ory` | `claimsFromOryPrincipal` — the one mapper |
@@ -298,8 +298,8 @@ to a later GET looks like any other middleware, and its answering methods are
 not reported. Methods the schema cannot name never appear as gaps either, so
 for any-method routes and for those methods, prefer `global.unmatched: deny`.
 
-**`unmatched: deny` on GraphQL.** In a document with a `graphql:` block,
-`applyGraphqlPolicy` refuses every root field of `Query`, `Mutation` and
+**`unmatched: deny` on GraphQL.** With `global.unmatched: deny`, with or
+without a `graphql:` block, `applyGraphqlPolicy` refuses every root field of `Query`, `Mutation` and
 `Subscription` that no rule names, the way `evaluateRest` refuses an unnamed
 path: `UNAUTHENTICATED` for an anonymous caller, `FORBIDDEN` otherwise. Fields
 of other types are never wrapped without a rule — `Note.title` stays open — so
@@ -326,6 +326,16 @@ const schema = applyGraphqlPolicy(rawSchema, rawRules, {
 
 Accepts a raw document only (never a pre-compiled `CompiledPolicy`) — it
 validates and compiles internally, once, at wrap time, not per request.
+
+Options (`ApplyGraphqlPolicyOptions`, which extends `GuardOptions`):
+
+| Option | Meaning |
+| --- | --- |
+| `getClaims(context)` | required (`GuardOptions`): the caller's claims from the resolver context |
+| `permissions(context)` | (`GuardOptions`) the subject and relation backend for `keto` / `relations` rules, e.g. `oryRelations()` |
+| `strict` | default `true`: throw `NonNullRuleFieldError` for a rule-covered non-null field |
+| `fieldResolver` | the fallback for a guarded field with no `resolve`; default `defaultFieldResolver` |
+| `subscribeFieldResolver` | the same for `subscribe`; default `defaultFieldResolver`. Pass the one your server's execution uses |
 
 For every `typeName.fieldName` covered by a rule, the resolver is replaced with
 a wrapper that runs the same authorities + expression check as
@@ -357,9 +367,9 @@ i18n key onto the `GraphQLError`.
 
 ## Coverage (`@softistx/security/policy/coverage`)
 
-Which operations do the rules name, and which rules name nothing? Imports
-`graphql`, `path-to-regexp` and `zod` only, nothing Bun-only, so it runs in a
-browser or an edge runtime (a rules editor, a CI check). A spec proves it.
+Which operations do the rules name, and which rules name nothing? No
+Bun-only imports (checked by `subpath.spec.ts`), so it runs in a browser or an
+edge runtime (a rules editor, a CI check).
 
 ```ts
 import { coverage, graphqlOperations } from '@softistx/security/policy/coverage';
@@ -378,14 +388,18 @@ expect(report.stale).toEqual([]);
 | Name | Signature |
 | --- | --- |
 | `graphqlOperations` | `(schema: GraphQLSchema \| string) => string[]` — the `Type.field` root fields of `Query`, `Mutation`, `Subscription` |
-| `coverage` | `(policy: CompiledPolicy, operations: readonly string[], options?: { placeholder?: string }) => CoverageReport` |
+| `coverage` | `(policy: CompiledPolicy, operations: readonly string[], options?: CoverageCheckOptions) => CoverageReport` |
+| `CoverageCheckOptions` | `{ placeholder?: string }` — substituted for every `{param}` and `:param` of a REST operation before its path is matched; default `__id__`. Keep it a value no literal segment could be, or a rule on `/users/me` would cover `/users/{id}` |
 | `CoverageReport` | `{ covered, public, uncovered, stale: string[] }` |
 
 An operation is covered when a rule names it, public when the rule is
 `public: true`, uncovered when no rule does. `stale` lists rules that match no
 operation: `METHOD pattern` (basePath included) on REST, `Type.field` on
-GraphQL. REST operations are matched by the compiled matchers the guard uses,
-HEAD included; a rule on a non-root GraphQL type (`User.email`) is not judged.
+GraphQL. Each transport is judged only when the list holds an operation of it:
+a GraphQL-only list leaves REST rules unjudged, and the reverse. REST
+operations are matched by the compiled matchers the guard uses, HEAD included
+(a HEAD operation with only a HEAD rule is uncovered under `unmatched: deny`,
+as the guard refuses it); a rule on a non-root GraphQL type (`User.email`) is not judged.
 Uncovered is about the file, not the guard: under `unmatched: deny` an
 uncovered operation is refused, otherwise it is open. `coverage` throws on an
 operation that is neither `METHOD /path` nor `Type.field`. For a route table,
@@ -599,15 +613,23 @@ field without it fails with
 - **`param.` is the rules-file pattern, not the Hono route.**
 - **`global.unmatched: deny` now covers GraphQL root fields** (4.6.0). It
   used to throw at compile beside a `graphql:` block; it now denies every
-  `Query`, `Mutation` and `Subscription` field no rule names. Only with a
-  `graphql:` block: a REST-only document passed to `applyGraphqlPolicy`
-  changes nothing. Name every root field before you turn it on.
+  `Query`, `Mutation` and `Subscription` field no rule names, with or without
+  a `graphql:` block: a REST-only document passed to `applyGraphqlPolicy`
+  denies every root field. Name them all before you turn it on.
+- **Introspection stays open under `deny`, on purpose.** `__schema`, `__type`
+  and `__typename` are not fields of the root types, so they are never
+  wrapped. Turn introspection off in the server if it must not be public.
 - **A denied non-null root field nulls `data`.** The unmatched-deny wrapper is
   not subject to `strict`, which only guards fields a rule names; an uncovered
   `ping: String!` that is refused takes its siblings down with it.
 - **A subscription rule runs at two points.** At `subscribe` time `source` is
   the root value; at `resolve` time, per event, it is the event payload. A rule
-  that reads `source` sees a different value at each.
+  that reads `source` sees a different value at each, and since 4.6.0 it is
+  also evaluated at `subscribe`, where earlier versions never ran it.
+- **Pass your execution-level resolvers.** A server that runs graphql-js with
+  its own `fieldResolver` or `subscribeFieldResolver` must give the same
+  functions to `applyGraphqlPolicy`: a guarded field with no resolver of its
+  own falls back to them, and to `defaultFieldResolver` otherwise.
 - **Root types are found by role.** A `schema { query: Root }` rename is
   honoured by `applyGraphqlPolicy` and `graphqlOperations`, and the rules key is
   then `Root`, not `Query`.

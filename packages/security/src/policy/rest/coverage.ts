@@ -2,8 +2,8 @@ import type { CompiledPolicy } from '../compile';
 import {
 	concretePath,
 	DEFAULT_PLACEHOLDER,
+	namingRoutes,
 	REST_METHODS,
-	ruleSetsForMethod,
 } from './routes';
 
 /** One operation a service exposes: an uppercase method and a path pattern. */
@@ -144,12 +144,9 @@ export function unnamedOperations(
 
 		const concrete = concretePath(path, placeholder);
 
-		// Named when any rule set the method faces matches it — HEAD is
-		// named by a HEAD rule or a GET one.
-		const isNamed = (m: string) =>
-			ruleSetsForMethod(policy, m).some((routes) =>
-				routes.some((route) => route.matcher(concrete) !== false),
-			);
+		// Named when a rule set the method faces matches it — HEAD by a GET
+		// rule, or by a HEAD one unless `unmatched: deny` (see `namingRoutes`).
+		const isNamed = (m: string) => namingRoutes(policy, m, concrete).length > 0;
 		// ALL is named only when every method a rules file can name is: a
 		// method left out reaches the handler with no rule applied. Methods
 		// the schema cannot name at all (`PURGE`) are out of reach here —

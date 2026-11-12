@@ -178,7 +178,7 @@ describe('evaluateGraphql — what a Keto term costs, and when', () => {
 	});
 
 	it('throws, rather than allowing, when no permission evaluator was supplied', async () => {
-		expect(
+		await expect(
 			evaluateGraphql(compilePolicy(LADDER), {
 				type: 'graphql',
 				operationType: 'Query',
@@ -242,7 +242,7 @@ describe('evaluateGraphql — where an object id comes from', () => {
 	});
 
 	it('throws rather than denying when the path resolves no id', async () => {
-		expect(run('args.missing', { args: {} })).rejects.toThrow(
+		await expect(run('args.missing', { args: {} })).rejects.toThrow(
 			/resolved no object id/,
 		);
 	});

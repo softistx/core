@@ -1,5 +1,6 @@
 import type { PolicyClaims } from '../claims.types';
 import type { CompiledPolicy } from '../compile';
+import { graphqlEntry } from '../compile/lookup';
 import {
 	checkAuthorities,
 	checkPermissions,
@@ -94,7 +95,7 @@ export async function evaluateGraphql(
 	input: GraphqlEvaluateInput,
 	deps: GraphqlEvaluateDeps = {},
 ): Promise<EvaluateResult> {
-	const entry = policy.graphql?.[input.operationType]?.[input.field];
+	const entry = graphqlEntry(policy.graphql, input.operationType, input.field);
 
 	if (!entry) {
 		return {

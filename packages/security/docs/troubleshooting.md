@@ -74,27 +74,24 @@ it. A malformed claim (a string, an object) holds nothing.
 `/things` with no method or `Query:me`.
 
 **Fix:** write REST operations as `GET /things/{id}` (a method, a space, a path
-starting with `/`) and GraphQL ones as `Query.me`. `graphqlOperations()` and
-`openapiOperations()` produce them.
+starting with `/`) and GraphQL ones as `Query.me`. `graphqlOperations()` returns
+GraphQL ones. `openapiOperations()` (from `@softistx/security/policy`) returns
+`OperationRef[]`, so map it:
 
-## Every root field of a GraphQL API is refused after turning on `unmatched: deny`
+```ts
+const operations = openapiOperations(doc.paths).map((o) => `${o.method} ${o.path}`);
+```
 
-**When:** the document has `global.unmatched: deny` and a `graphql:` block, and
-a request to a `Query`, `Mutation` or `Subscription` field answers `FORBIDDEN`
-(or `UNAUTHENTICATED`) with the message *No rule matched Type.field, and
-global.unmatched is deny*.
+## No rule matched Type.field, and `global.unmatched` is deny
 
-**Why:** since 4.6.0 `deny` applies to every root field no rule names. Before,
-this document failed to compile.
+**When:** a request to a `Query`, `Mutation` or `Subscription` field answers
+`FORBIDDEN` (or `UNAUTHENTICATED` for an anonymous caller) with this message.
+Typically right after turning on `global.unmatched: deny`. A subscription gets
+it as `errors` from `subscribe()` with no async iterator: it is refused before
+anything is subscribed to.
 
-**Fix:** name the field in `graphql:`, or run `coverage()` over
+**Why:** since 4.6.0 `deny` applies to every root field no rule names, with or
+without a `graphql:` block. Before, a document with both failed to compile.
+
+**Fix:** name the field under `graphql:`, or run `coverage()` over
 `graphqlOperations(schema)` to list every field the file leaves out.
-
-## A subscription is refused with `errors` and no stream
-
-**When:** `subscribe()` returns `{ errors }` instead of an async iterator.
-
-**Why:** the rule (or `unmatched: deny`) refused the caller before
-`subscribe` ran; nothing was subscribed to.
-
-**Fix:** as for a refused query: grant the caller, or fix the rule.

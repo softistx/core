@@ -7,6 +7,7 @@ import { compileGraphqlEntry } from './graphql';
 import { compileRestRoute } from './rest';
 import type { CompiledPolicy, CompiledRestRoute } from './types';
 
+export { graphqlEntry } from './lookup';
 export type {
 	CompiledExpression,
 	CompiledGraphqlEntry,
