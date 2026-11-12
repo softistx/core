@@ -1,8 +1,9 @@
 import type { LocaleKey } from '@softistx/i18n';
-import { CustomException } from '@softistx/shared-exceptions';
+import { CustomException, isPolicyRefusal } from '@softistx/shared-exceptions';
 import { logger } from '@softistx/shared-logging';
 import type { Context, ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { rawEnv } from '../env';
 
 export type ErrorHandlerOptions = {
@@ -20,7 +21,9 @@ export type ErrorHandlerOptions = {
 };
 
 /**
- * The `app.onError` handler: a `CustomException` answers its code and its
+ * The `app.onError` handler: a `@softistx/security` 5.0 `PolicyRefusal`
+ * (recognised by shape) answers its status and its translated `messageKey`, a
+ * `CustomException` answers its code and its
  * translated message, an `HTTPException` its status and message, anything
  * else 500 and `errors.internal-server-error`. An `HTTPException` thrown with
  * a `res` — `basicAuth` and `bearerAuth` throw one carrying `WWW-Authenticate`
@@ -52,7 +55,7 @@ export const createErrorHandler = <K extends LocaleKey = LocaleKey>(
 			logger.error('[Global Error]', err);
 			if (
 				!detailed &&
-				err instanceof CustomException &&
+				(err instanceof CustomException || isPolicyRefusal(err)) &&
 				err.debugMessage != null
 			) {
 				logger.error(`[Global Error] debugMessage: ${err.debugMessage}`);
@@ -70,6 +73,15 @@ export const createErrorHandler = <K extends LocaleKey = LocaleKey>(
 		const debug = (debugMessage: string | null | undefined) =>
 			detailed ? { debugMessage } : {};
 
+		if (isPolicyRefusal(err)) {
+			c.status(err.status as ContentfulStatusCode);
+			return c.json({
+				status: err.status,
+				message: translate(err.messageKey as K),
+				...debug(err.debugMessage),
+				timestamp: new Date(),
+			});
+		}
 		if (err instanceof CustomException) {
 			c.status(err.code);
 			return c.json({

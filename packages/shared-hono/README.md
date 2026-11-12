@@ -67,6 +67,8 @@ import { translate } from '@softistx/i18n';
 app.onError(createErrorHandler(translate));
 ```
 
+A `PolicyRefusal` of `@softistx/security` 5.0 is recognised by its shape (no
+import): it answers its status and its `messageKey` translated.
 `CustomException` becomes `{ status, message, timestamp }`, plus
 `debugMessage` in development and test, with `message` translated.
 `HTTPException` keeps its status and message, and the headers of a `res` it

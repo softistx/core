@@ -8,7 +8,11 @@ import {
 	type TranslationContext,
 	translate as translateBase,
 } from '@softistx/i18n';
-import { CustomException, ErrorCode } from '@softistx/shared-exceptions';
+import {
+	CustomException,
+	ErrorCode,
+	isPolicyRefusal,
+} from '@softistx/shared-exceptions';
 import { MONGO_UTILS, mongoose } from '@softistx/shared-mongo';
 import type { GraphQLFormattedError } from 'graphql';
 import { kebabCase } from 'lodash';
@@ -107,6 +111,18 @@ function formatKnownError<K extends LocaleKey>(
 	const key = denialMessageKey(error);
 	if (key !== undefined) {
 		return { ...formattedError, message: translate(key as K) };
+	}
+	if (isPolicyRefusal(error)) {
+		return {
+			...formattedError,
+			message: translate(error.messageKey as K),
+			extensions: {
+				...formattedError.extensions,
+				code: error.errorCode,
+				http: { status: error.status },
+				debugMessage: error.debugMessage,
+			},
+		};
 	}
 	if (
 		error instanceof CustomException ||
