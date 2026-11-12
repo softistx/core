@@ -106,7 +106,7 @@ const zRulesDocument = z.strictObject({
 });
 
 /** Whether a top-level key is an extension block (`x-rungs`, `x-common`). */
-export function isExtensionKey(key: string): boolean {
+function isExtensionKey(key: string): boolean {
 	return key.startsWith('x-');
 }
 
