@@ -82,7 +82,7 @@
     },
     "packages/security": {
       "name": "@softistx/security",
-      "version": "4.6.0",
+      "version": "4.7.0",
       "dependencies": {
         "@graphql-tools/utils": "^12.0.0",
         "@softistx/shared": "workspace:^",
