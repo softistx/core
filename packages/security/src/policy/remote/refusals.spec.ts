@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { codes, make, settled, track } from './harness.fixture';
-import type { createPublisher } from './publisher.fixture';
-import { rulesFor, T0 } from './publisher.fixture';
+import { codes, make, settled, track } from './harness.fixtures';
+import type { createPublisher } from './publisher.fixtures';
+import { rulesFor, T0 } from './publisher.fixtures';
 
 describe('remotePolicy: refusals keep the last known good', () => {
 	const refused = async (

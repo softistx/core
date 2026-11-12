@@ -1,62 +1,8 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { calculateJwkThumbprint } from 'jose';
-import type { RemotePolicyError } from './errors';
-import {
-	AUDIENCE,
-	createPublisher,
-	T0,
-	TYP,
-	URL_JWKS,
-	URL_RULES,
-} from './publisher.fixture';
-import { remotePolicy } from './remote-policy';
-import type {
-	PolicyStore,
-	RemotePolicy,
-	RemotePolicyOptions,
-	StoredPolicy,
-} from './types';
-
-type Publisher = Awaited<ReturnType<typeof createPublisher>>;
-const live: RemotePolicy[] = [];
-afterEach(() => {
-	for (const p of live.splice(0)) p.stop();
-});
-
-const memoryStore = (value: StoredPolicy | null = null) => ({
-	value,
-	async read() {
-		return this.value;
-	},
-	async write(v: StoredPolicy) {
-		this.value = v;
-	},
-});
-
-function boot(
-	publisher: Publisher,
-	extra: Partial<RemotePolicyOptions> & { store: PolicyStore },
-	now = T0,
-) {
-	const errors: RemotePolicyError[] = [];
-	const warnings: string[] = [];
-	const changes: number[] = [];
-	const policy = remotePolicy({
-		url: URL_RULES,
-		audience: AUDIENCE,
-		typ: TYP,
-		jwksUri: URL_JWKS,
-		intervalMs: 3_600_000,
-		fetch: publisher.fetch,
-		now: () => now,
-		onError: (e) => errors.push(e),
-		onChange: (i) => changes.push(i.ver),
-		logger: { info() {}, error() {}, warn: (m) => warnings.push(m) },
-		...extra,
-	});
-	live.push(policy);
-	return { policy, errors, warnings, changes };
-}
+import { boot, memoryStore } from './harness.fixtures';
+import { createPublisher, T0 } from './publisher.fixtures';
+import type { PolicyStore, RemotePolicyOptions } from './types';
 
 const stale = (exp: number) => ({ exp: Math.floor(T0 / 1000) + exp });
 

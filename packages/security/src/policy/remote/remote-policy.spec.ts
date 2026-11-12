@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { codes, make, settled, track } from './harness.fixture';
+import { codes, make, settled, track } from './harness.fixtures';
 import {
 	AUDIENCE,
 	ISSUER,
 	TYP,
 	URL_JWKS,
 	URL_RULES,
-} from './publisher.fixture';
+} from './publisher.fixtures';
 import { remotePolicy } from './remote-policy';
 
 describe('remotePolicy: a valid pull', () => {

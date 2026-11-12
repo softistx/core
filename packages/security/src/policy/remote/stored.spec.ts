@@ -11,7 +11,7 @@ import {
 	TYP,
 	URL_JWKS,
 	URL_RULES,
-} from './publisher.fixture';
+} from './publisher.fixtures';
 import { remotePolicy } from './remote-policy';
 import type { PolicyStore, RemotePolicy, StoredPolicy } from './types';
 

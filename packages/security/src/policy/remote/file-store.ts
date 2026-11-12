@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { PolicyStore, StoredPolicy } from './types';
 
@@ -26,8 +26,13 @@ export function filePolicyStore(path: string): PolicyStore {
 		async write(value) {
 			const temp = `${path}.${process.pid}.${Date.now()}.tmp`;
 			await mkdir(dirname(path), { recursive: true });
-			await writeFile(temp, JSON.stringify(value), { mode: 0o600 });
-			await rename(temp, path);
+			try {
+				await writeFile(temp, JSON.stringify(value), { mode: 0o600 });
+				await rename(temp, path);
+			} catch (error) {
+				await rm(temp, { force: true }).catch(() => {});
+				throw error;
+			}
 		},
 	};
 }

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { zRestKetoCheck } from '../keto.schema';
 import { zRestRelationCheck } from '../relations.schema';
 import { zRuleEntry } from '../rule-entry.schema';
+import { methodMap } from './method-map';
 
 // ---------------------------------------------------------------------------
 // REST rules  →  path pattern → HTTP method → rule entry
@@ -78,22 +79,9 @@ export type RestRuleEntry = z.infer<typeof zRestRuleEntry>;
  * leaving that route with no rule (which `evaluateRest` would then treat
  * as NOT_APPLICABLE / open by default).
  */
-const zRestMethodMap = z
-	.object({
-		GET: zRestRuleEntry.optional(),
-		POST: zRestRuleEntry.optional(),
-		PUT: zRestRuleEntry.optional(),
-		PATCH: zRestRuleEntry.optional(),
-		DELETE: zRestRuleEntry.optional(),
-		HEAD: zRestRuleEntry.optional(),
-		OPTIONS: zRestRuleEntry.optional(),
-		CONNECT: zRestRuleEntry.optional(),
-		TRACE: zRestRuleEntry.optional(),
-		/** IETF draft safe-method-with-body — GET semantics with a request body. */
-		QUERY: zRestRuleEntry.optional(),
-	})
-	.strict()
-	.describe('Rule entries keyed by HTTP method for this path pattern.');
+const zRestMethodMap = methodMap(zRestRuleEntry).describe(
+	'Rule entries keyed by HTTP method for this path pattern.',
+);
 
 /**
  * REST rules keyed by path pattern then HTTP method (mirrors OpenAPI's

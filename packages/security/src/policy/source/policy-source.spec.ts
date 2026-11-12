@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { parseRules } from '../load-rules';
+import { asPolicySource } from './as-policy-source';
 import { isPolicySource, policySource } from './policy-source';
 import { staticPolicySource } from './static-policy-source';
 
@@ -56,5 +57,53 @@ describe('isPolicySource shape', () => {
 		const ok = policySource({ current: () => null, subscribe: () => () => {} });
 		expect(isPolicySource({ ...ok, current: 1 })).toBe(false);
 		expect(isPolicySource({ ...ok, subscribe: undefined })).toBe(false);
+	});
+});
+
+describe('policySource validation', () => {
+	it('binds the methods of a class instance', () => {
+		const policy = parseRules({});
+		class Held {
+			private readonly rules = policy;
+			current() {
+				return this.rules;
+			}
+			subscribe() {
+				return () => {};
+			}
+		}
+		const source = policySource(new Held());
+		expect(isPolicySource(source)).toBe(true);
+		expect(source.current()).toBe(policy);
+		expect(asPolicySource(source)).toBe(source);
+	});
+
+	it('throws at construction when a method is not a function', () => {
+		expect(() => policySource({ current: () => null } as never)).toThrow(
+			'must both be functions',
+		);
+		expect(() => policySource(null as never)).toThrow(TypeError);
+	});
+});
+
+describe('asPolicySource refuses what only looks like a source', () => {
+	const noop = { current: () => null, subscribe: () => () => {} };
+
+	it('throws for an unbranded { current, subscribe } instead of reading it as allow-all rules', () => {
+		expect(() => asPolicySource(noop)).toThrow('not a valid PolicySource');
+		expect(() => asPolicySource({ current: () => null })).toThrow(
+			'not a valid PolicySource',
+		);
+	});
+
+	it('throws for the brand without the methods', () => {
+		const brand = Symbol.for('@softistx/security.PolicySource');
+		expect(() => asPolicySource({ [brand]: true })).toThrow(
+			'not a valid PolicySource',
+		);
+	});
+
+	it('still parses plain rules', () => {
+		expect(asPolicySource({}).current()).not.toBeNull();
 	});
 });

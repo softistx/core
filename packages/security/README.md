@@ -28,10 +28,10 @@ installs with either.
 | --- | --- |
 | `@softistx/security` | re-exports `./policy` — `import { evaluateRest } from '@softistx/security'` is the same as `…/policy` |
 | `@softistx/security/policy` | parse, compile, `evaluateRest` / `evaluateGraphql` |
-| `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions |
+| `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions; takes raw rules or a `PolicySource` |
 | `@softistx/security/policy/coverage` | `coverage`, `graphqlOperations` — which operations the rules name; no Bun, runs in a browser or an edge runtime |
 | `@softistx/security/policy/remote` | `remotePolicy`, `filePolicyStore`, `RemotePolicyError`, `PolicyStore`, `StoredPolicy` and the option types — a `PolicySource` that pulls signed rules; the only subpath that loads `jose` |
-| `@softistx/security/integrations/hono` | `policyGuard` |
+| `@softistx/security/integrations/hono` | `policyGuard` — takes raw rules or a `PolicySource` |
 | `@softistx/security/integrations/ory` | `claimsFromOryPrincipal` — the one mapper |
 | `@softistx/security/integrations/hono/ory` | `oryRelations()` for REST — the `relations` and `keto` backend |
 | `@softistx/security/integrations/graphql/ory` | `oryRelations()` for GraphQL |
@@ -309,7 +309,7 @@ a document names its root fields, not the whole schema. Before 4.6.0
 [Coverage](#coverage-softistxsecuritypolicycoverage) for how to know the file
 names every root field.
 
-### Restricted profile and `PolicySource` (building block for remote rules)
+### Restricted profile and `PolicySource`
 
 A rules document that arrives from elsewhere must not carry code or configure
 the service. `parseRules(raw, { profile: 'restricted' })` (options type
@@ -335,7 +335,7 @@ try {
 its type); `assertRestrictedRules(raw)` runs only the refusal pass. More in the
 [restricted profile guide](./docs/guide/restricted-profile.md).
 
-A `PolicySource` is where a guard will read its compiled policy from:
+A `PolicySource` is where a guard reads its compiled policy from:
 
 - `current()` returns the `CompiledPolicy`, or `null` before the first policy.
 - `subscribe(listener)` calls `listener(policy)` with each new `CompiledPolicy`,
@@ -437,7 +437,12 @@ they took raw rules. Each request is decided against `policy.current()`, so a
 new `ver` applies without a restart. While the source holds none (before the
 first pull, after a withdrawal, beyond `maxStaleMs`) the guards **fail closed**:
 REST answers 503 and GraphQL returns an error with `extensions.code`
-`UNAVAILABLE`. Nothing is ever allowed for lack of a policy.
+`SERVICE_UNAVAILABLE` and `extensions.http.status` 503. Each withdrawal is logged
+once. A refused subscription stream stays open and only its events are refused.
+One operation may see two policy versions across its fields while a new `ver`
+swaps in. An object that looks like a source (has `current` or `subscribe`) but
+was not built with `policySource()` throws at wrap time instead of being read
+as rules. Nothing is ever allowed for lack of a policy.
 
 ```ts
 import { remotePolicy } from '@softistx/security/policy/remote';
@@ -522,7 +527,9 @@ GraphQL expressions see `claims`, `args`, `source` (the parent value) and
 nearest nullable ancestor and can wipe unrelated siblings. `applyGraphqlPolicy`
 defaults to `strict: true`: it throws `NonNullRuleFieldError` at wrap time for
 any rule-covered field whose type is non-null. Mark the field nullable, or pass
-`strict: false` to acknowledge the cascade.
+`strict: false` to acknowledge the cascade. With a `PolicySource`, `strict` is
+skipped (the rules can change after wrap time) and a warning is logged if you
+pass `strict: true`.
 
 **Since 3.0.0 it honours every decision.** It used to branch on `DENY` alone,
 so a field under a rule the REST guard answers 401 for let an anonymous caller

@@ -1,5 +1,6 @@
 import type { JSONWebKeySet } from 'jose';
 import type { PolicySource } from '../source';
+import type { RemotePolicyError } from './errors';
 
 export type RemotePolicyErrorCode =
 	| 'FETCH_FAILED'
@@ -8,7 +9,9 @@ export type RemotePolicyErrorCode =
 	| 'CLAIMS'
 	| 'STALE_VERSION'
 	| 'RULES_REFUSED'
-	| 'STORE';
+	| 'STORE'
+	| 'EXPIRED'
+	| 'TOO_LARGE';
 
 /** A signed policy and the key set that verified it, as kept by a `PolicyStore`. */
 export interface StoredPolicy {
@@ -52,24 +55,26 @@ export interface RemotePolicyOptions {
 	trustedKeys?: string[];
 	/**
 	 * Aborts a pull, a discovery or a key fetch that takes longer, and bounds a
-	 * `store.read()` at start. Default 10_000.
+	 * `store.read()` at start. Finite, above 0; default 10_000.
 	 */
 	timeoutMs?: number;
 	/**
-	 * How long past its `exp` a stored copy is still served. Beyond it the copy is refused (`STORE`). Default 86_400_000;
-	 * `Infinity` never refuses.
+	 * How long past its `exp` a copy is still served. A stored copy beyond it
+	 * is refused at start (`STORE`); a held one beyond it is withdrawn
+	 * (`EXPIRED`). A number above 0; default 86_400_000; `Infinity` never
+	 * refuses.
 	 */
 	maxStaleMs?: number;
 	/** Sent as `Authorization: Bearer`; a function is called on every pull. */
 	token?: string | (() => string | Promise<string>);
-	/** Poll period. Default 60_000. */
+	/** Poll period. Finite, above 0; default 60_000. */
 	intervalMs?: number;
 	store?: PolicyStore;
 	logger?: RemotePolicyLogger;
 	/** Called after the subscribers, when the held rules changed. */
 	onChange?: (info: { ver: number; previousVer: number | null }) => void;
 	/** Called on every failed pull; the last known good rules keep serving. */
-	onError?: (error: import('./errors').RemotePolicyError) => void;
+	onError?: (error: RemotePolicyError) => void;
 	fetch?: typeof fetch;
 	/** Milliseconds since the epoch. */
 	now?: () => number;

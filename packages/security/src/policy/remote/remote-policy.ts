@@ -1,5 +1,10 @@
 import { policySource } from '../source';
 import { type CycleContext, pullOnce } from './cycle';
+import {
+	DEFAULT_INTERVAL_MS,
+	DEFAULT_MAX_STALE_MS,
+	DEFAULT_TIMEOUT_MS,
+} from './defaults';
 import { createHolder } from './holder';
 import { createKeys } from './keys';
 import { createReporter } from './reporter';
@@ -15,21 +20,24 @@ const NOOP_LOGGER: RemotePolicyLogger = { info() {}, warn() {}, error() {} };
 
 /**
  * A `PolicySource` that pulls rules signed as a compact JWS, verifies them
- * against the publisher's keys and holds the last good copy. Any failure
- * keeps that copy serving and is reported through `onError`.
+ * against the publisher's keys and holds the last good copy. A failed pull
+ * keeps that copy serving and is reported through `onError`; the copy stops
+ * serving (and `subscribe` listeners hear `null`) once it is past its expiry
+ * by `maxStaleMs`, or when the live keys refuse it.
  */
 export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 	assertOptions(options);
 	const fetchImpl = options.fetch ?? fetch;
 	const now = options.now ?? Date.now;
 	const logger = options.logger ?? NOOP_LOGGER;
-	const timeoutMs = options.timeoutMs ?? 10_000;
+	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+	const maxStaleMs = options.maxStaleMs ?? DEFAULT_MAX_STALE_MS;
 	const issuer = options.issuer ? { issuer: options.issuer } : {};
 	const fail = createReporter(options, logger);
 	const holder = createHolder({
 		now,
 		logger,
-		maxStaleMs: options.maxStaleMs ?? 86_400_000,
+		maxStaleMs,
 		onExpired: fail,
 		...(options.onChange ? { onChange: options.onChange } : {}),
 	});
@@ -40,6 +48,8 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 		now,
 		fail,
 		stopped: stopper.signal,
+		maxStaleMs,
+		timeoutMs,
 	});
 	const context: CycleContext = {
 		url: options.url,
@@ -50,6 +60,7 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 		now,
 		holder,
 		fail,
+		logger,
 		signal: stopper.signal,
 		// A pull waits for the store: a stored copy never replaces a newer pull.
 		restored,
@@ -62,6 +73,7 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 		...issuer,
 		...(options.token !== undefined ? { token: options.token } : {}),
 		...(options.store ? { store: options.store } : {}),
+		...(options.trustedKeys ? { trustedKeys: options.trustedKeys } : {}),
 	};
 
 	let inFlight: Promise<boolean> | undefined;
@@ -72,7 +84,10 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 		return inFlight;
 	};
 	void refresh();
-	const timer = setInterval(() => void refresh(), options.intervalMs ?? 60_000);
+	const timer = setInterval(
+		() => void refresh(),
+		options.intervalMs ?? DEFAULT_INTERVAL_MS,
+	);
 	timer.unref();
 
 	const source = policySource({

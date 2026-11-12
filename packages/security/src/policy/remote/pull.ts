@@ -1,3 +1,5 @@
+import { readCapped } from './body';
+import { messageOf, within } from './deadline';
 import { RemotePolicyError } from './errors';
 
 export type Pulled =
@@ -11,18 +13,7 @@ export interface PullOptions {
 	fetch: typeof fetch;
 	/** Aborts the request: the timeout, or `stop()`. */
 	signal: AbortSignal;
-}
-
-/** Rejects when `signal` aborts, even if the fetch implementation ignores it. */
-function raceAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-	const aborted = new Promise<never>((_, reject) => {
-		if (signal.aborted) return reject(signal.reason);
-		signal.addEventListener('abort', () => reject(signal.reason), {
-			once: true,
-		});
-	});
-	aborted.catch(() => {});
-	return Promise.race([work, aborted]);
+	timeoutMs: number;
 }
 
 /** One conditional GET of the signed rules. */
@@ -34,8 +25,9 @@ export async function pullSigned(options: PullOptions): Promise<Pulled> {
 		const { token: source } = options;
 		const token =
 			typeof source === 'function'
-				? await raceAbort(
+				? await within(
 						Promise.resolve().then(() => source()),
+						options.timeoutMs,
 						options.signal,
 					)
 				: source;
@@ -50,17 +42,20 @@ export async function pullSigned(options: PullOptions): Promise<Pulled> {
 	let body = '';
 	try {
 		const { signal } = options;
-		response = await raceAbort(
+		response = await within(
 			options.fetch(options.url, { headers, signal }),
+			options.timeoutMs,
 			signal,
 		);
 		if (response.status === 200) {
-			body = (await raceAbort(response.text(), signal)).trim();
+			const text = readCapped(response, options.url);
+			body = (await within(text, options.timeoutMs, signal)).trim();
 		}
 	} catch (error) {
+		if (error instanceof RemotePolicyError) throw error;
 		throw new RemotePolicyError(
 			'FETCH_FAILED',
-			`could not reach ${options.url}: ${error instanceof Error ? error.message : String(error)}`,
+			`could not reach ${options.url}: ${messageOf(error)}`,
 			{ cause: error },
 		);
 	}

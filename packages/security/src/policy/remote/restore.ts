@@ -9,9 +9,9 @@ export interface RestoreDeps {
 	now: () => number;
 	fail: (error: RemotePolicyError) => void;
 	stopped: AbortSignal;
+	maxStaleMs: number;
+	timeoutMs: number;
 }
-
-const DAY_MS = 86_400_000;
 
 /** Holds the stored copy as provisional, unless there is none or the policy was stopped. */
 export async function restoreFromStore(
@@ -22,14 +22,15 @@ export async function restoreFromStore(
 	const found = await loadStored(options.store, {
 		typ: options.typ,
 		audience: options.audience,
-		maxStaleMs: options.maxStaleMs ?? DAY_MS,
-		timeoutMs: options.timeoutMs ?? 10_000,
+		maxStaleMs: deps.maxStaleMs,
+		timeoutMs: deps.timeoutMs,
 		now: deps.now,
 		logger: deps.logger,
 		fail: deps.fail,
 		...(options.issuer ? { issuer: options.issuer } : {}),
 		...(options.trustedKeys ? { trustedKeys: options.trustedKeys } : {}),
 	});
+	// A `stop()` during the read: nothing is held, whatever the store said.
 	if (!found || deps.stopped.aborted) return;
 	const { verified, jws, etag, verifiedAt } = found;
 	deps.holder.hold(verified, {

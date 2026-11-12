@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { codes, make, settled, track } from './harness.fixture';
-import { ISSUER, URL_RULES } from './publisher.fixture';
+import { codes, make, settled, track } from './harness.fixtures';
+import { ISSUER, URL_RULES } from './publisher.fixtures';
 import type { PolicyStore, StoredPolicy } from './types';
 
 describe('remotePolicy: transport', () => {

@@ -1,9 +1,11 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
+import { logger } from '@softistx/shared-logging';
 import type { GraphQLFieldResolver, GraphQLSchema } from 'graphql';
 import { isNonNullType } from 'graphql';
 import { graphqlEntry } from '../compile/lookup';
 import { parseRules } from '../load-rules';
 import { isPolicySource } from '../source';
+import { assertNotSourceLike } from '../source/source-like';
 import { guardField } from './field-guard';
 import {
 	decideNamed,
@@ -11,6 +13,7 @@ import {
 	type FieldCall,
 	type GuardOptions,
 } from './guard';
+import { rootTypeNames } from './root-names';
 import { applySourcePolicy } from './source-guard';
 
 export interface ApplyGraphqlPolicyOptions extends GuardOptions {
@@ -23,6 +26,8 @@ export interface ApplyGraphqlPolicyOptions extends GuardOptions {
 	 * `applyGraphqlPolicy` throws at wrap time (schema/server startup) for
 	 * any such field, forcing a conscious choice — mark the field nullable,
 	 * or pass `strict: false` to acknowledge the cascade and proceed anyway.
+	 * Skipped for a `PolicySource` (the rules are not known at wrap time);
+	 * passing `true` then logs a warning.
 	 */
 	strict?: boolean;
 
@@ -93,9 +98,12 @@ export class NonNullRuleFieldError extends Error {
  * request. It may instead be a `PolicySource` (`remotePolicy()`,
  * `staticPolicySource()`): every field is then wrapped and each call is decided
  * against `source.current()`, so the rules swap without a restart; while the
- * source holds none, the call fails with the code `UNAVAILABLE`. The `strict`
- * check on non-null fields cannot run then, since the rules are not known at
- * wrap time.
+ * source holds none, the call fails with the code `SERVICE_UNAVAILABLE` (HTTP 503) and
+ * the outage is logged once per withdrawal. The `strict` check on non-null
+ * fields cannot run then, since the rules are not known at wrap time; passing
+ * `strict: true` logs a warning that it is skipped. An object that is
+ * source-like but not a valid `PolicySource` throws instead of being read as
+ * rules.
  *
  * Call once at server startup, after building the executable schema, and
  * serve the returned schema instead of the original.
@@ -106,20 +114,19 @@ export function applyGraphqlPolicy(
 	options: ApplyGraphqlPolicyOptions,
 ): GraphQLSchema {
 	if (isPolicySource(rawRules)) {
+		if (options.strict === true) {
+			logger.warn(
+				'applyGraphqlPolicy: `strict` is skipped for a PolicySource, the rules are not known at wrap time',
+			);
+		}
 		return applySourcePolicy(schema, rawRules, options);
 	}
+	assertNotSourceLike(rawRules);
 	const policy = parseRules(rawRules);
 	const denyUnmatched = policy.global?.unmatched === 'deny';
 	// Nothing to guard: no rule names a field and no default would apply.
 	if (!policy.graphql && !denyUnmatched) return schema;
-	const rootNames = new Set(
-		[
-			schema.getQueryType(),
-			schema.getMutationType(),
-			schema.getSubscriptionType(),
-		].flatMap((type) => (type ? [type.name] : [])),
-	);
-	const subscriptionName = schema.getSubscriptionType()?.name;
+	const { rootNames, subscriptionName } = rootTypeNames(schema);
 
 	return mapSchema(schema, {
 		[MapperKind.OBJECT_FIELD]: (fieldConfig, fieldName, typeName) => {

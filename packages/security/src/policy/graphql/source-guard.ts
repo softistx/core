@@ -1,9 +1,13 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
+import { ErrorCode } from '@softistx/shared-exceptions';
+import { logger } from '@softistx/shared-logging';
 import { GraphQLError, type GraphQLSchema } from 'graphql';
 import { graphqlEntry } from '../compile/lookup';
 import type { PolicySource } from '../source';
+import { outageReporter } from '../source/outage';
 import { type Decide, type FieldGuardOptions, guardField } from './field-guard';
 import { decideNamed, decideUnmatched, type GuardOptions } from './guard';
+import { rootTypeNames } from './root-names';
 
 export type SourceGuardOptions = GuardOptions & FieldGuardOptions;
 
@@ -11,7 +15,8 @@ export type SourceGuardOptions = GuardOptions & FieldGuardOptions;
 export function unavailable(): GraphQLError {
 	return new GraphQLError('errors.service-unavailable', {
 		extensions: {
-			code: 'UNAVAILABLE',
+			code: ErrorCode.ServiceUnavailable,
+			http: { status: 503 },
 			reason: 'the policy source holds no policy',
 		},
 	});
@@ -27,18 +32,15 @@ export function applySourcePolicy(
 	source: PolicySource,
 	options: SourceGuardOptions,
 ): GraphQLSchema {
-	const rootNames = new Set(
-		[
-			schema.getQueryType(),
-			schema.getMutationType(),
-			schema.getSubscriptionType(),
-		].flatMap((type) => (type ? [type.name] : [])),
+	const { rootNames, subscriptionName } = rootTypeNames(schema);
+	const noteOutage = outageReporter(() =>
+		logger.error('Policy UNAVAILABLE: the policy source holds no policy'),
 	);
-	const subscriptionName = schema.getSubscriptionType()?.name;
 	return mapSchema(schema, {
 		[MapperKind.OBJECT_FIELD]: (fieldConfig, fieldName, typeName) => {
 			const decide: Decide = (call) => {
 				const policy = source.current();
+				noteOutage(policy);
 				if (!policy) throw unavailable();
 				if (graphqlEntry(policy.graphql, typeName, fieldName)) {
 					return decideNamed(policy, options, call);

@@ -6,10 +6,10 @@ import {
 	GraphQLSchema,
 	GraphQLString,
 } from 'graphql';
-import { boot } from '../remote/boot.fixture';
-import { createPublisher } from '../remote/publisher.fixture';
+import { boot } from '../remote/harness.fixtures';
+import { createPublisher } from '../remote/publisher.fixtures';
 import { applyGraphqlPolicy } from './resolvers';
-import { run } from './source-guard.fixture';
+import { run } from './source-guard.fixtures';
 
 /**
  * Benchmark gate for source mode, which wraps every field. It runs only with
