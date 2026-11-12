@@ -8,6 +8,9 @@ import type { PolicyStore, StoredPolicy } from './types';
  * A missing file is `null`; an unreadable one throws.
  */
 export function filePolicyStore(path: string): PolicyStore {
+	let sequence = 0;
+	let renamed = 0;
+	let renames: Promise<unknown> = Promise.resolve();
 	return {
 		async read() {
 			let text: string;
@@ -24,11 +27,20 @@ export function filePolicyStore(path: string): PolicyStore {
 			return value as StoredPolicy;
 		},
 		async write(value) {
-			const temp = `${path}.${process.pid}.${Date.now()}.tmp`;
+			const mine = ++sequence;
+			const temp = `${path}.${process.pid}.${mine}.tmp`;
 			await mkdir(dirname(path), { recursive: true });
 			try {
 				await writeFile(temp, JSON.stringify(value), { mode: 0o600 });
-				await rename(temp, path);
+				// Renames run one at a time, so an abandoned older write never
+				// renames over a newer one.
+				const step = renames.then(async () => {
+					if (mine < renamed) return rm(temp, { force: true });
+					renamed = mine;
+					await rename(temp, path);
+				});
+				renames = step.catch(() => {});
+				await step;
 			} catch (error) {
 				await rm(temp, { force: true }).catch(() => {});
 				throw error;

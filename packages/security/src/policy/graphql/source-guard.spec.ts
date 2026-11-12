@@ -43,7 +43,7 @@ describe('applyGraphqlPolicy over a PolicySource', () => {
 		expect((await run(guarded, '{ named }')).errors).toBeUndefined();
 	});
 
-	it('fails closed with UNAVAILABLE while the source holds none', async () => {
+	it('fails closed with SERVICE_UNAVAILABLE while the source holds none', async () => {
 		const { schema, calls } = buildCountingSchema();
 		const held = mutableSource(null);
 		const guarded = applyGraphqlPolicy(schema, held.source, {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { boot, DAY, HOUR, memoryStore, sec } from './harness.fixtures';
 import { createPublisher, ISSUER, rulesFor, T0 } from './publisher.fixtures';
-import type { PolicyStore, RemotePolicyOptions, StoredPolicy } from './types';
+import type { PolicyStore, StoredPolicy } from './types';
 
 describe('a re-signed token with an equal ver', () => {
 	it('is stored, so a restart after the old exp is still served', async () => {
@@ -154,10 +154,12 @@ describe('discovery', () => {
 		const publisher = await createPublisher();
 		await publisher.publish(1);
 		publisher.state.discoveryJwksUri = 'http://evil.test/jwks';
-		const { policy, codes, errors } = boot(publisher, {
-			jwksUri: undefined,
-			issuer: ISSUER,
-		} as unknown as Partial<RemotePolicyOptions>);
+		const { policy, codes, errors } = boot(
+			publisher,
+			{ issuer: ISSUER },
+			undefined,
+			['jwksUri'],
+		);
 
 		await policy.refresh();
 		expect(codes()).toEqual(['FETCH_FAILED']);

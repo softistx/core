@@ -75,6 +75,55 @@ describe('a call that never settles does not block the next cycle', () => {
 	});
 });
 
+describe('the key set body', () => {
+	const onKeySet = (make: () => Response) => (inner: typeof fetch) =>
+		((url: string, init?: RequestInit) =>
+			url === URL_JWKS
+				? Promise.resolve(make())
+				: inner(url, init)) as typeof fetch;
+
+	it('a body that never ends does not block the next cycle', async () => {
+		let stuck = true;
+		const { policy, errors } = await make({
+			timeoutMs: 30,
+			wrapFetch: (inner: typeof fetch) =>
+				((url: string, init?: RequestInit) =>
+					stuck && url === URL_JWKS
+						? Promise.resolve(new Response(new ReadableStream({ start() {} })))
+						: inner(url, init)) as typeof fetch,
+		});
+		expect(await policy.refresh()).toBe(false);
+		expect(errors.length).toBeGreaterThan(0);
+		stuck = false;
+		expect(await policy.refresh()).toBe(true);
+		expect(policy.version()).toBe(1);
+	});
+
+	it('an oversized key set is refused as TOO_LARGE', async () => {
+		const { policy, errors } = await make({
+			wrapFetch: onKeySet(() => new Response('x'.repeat(2 * 1_048_576))),
+		});
+		await policy.refresh();
+		expect(codes(errors)).toContain('TOO_LARGE');
+		expect(policy.current()).toBeNull();
+	});
+});
+
+describe('the deadline starts after the store read', () => {
+	it('a first pull succeeds although the store read outlasts timeoutMs', async () => {
+		const publisher = await createPublisher();
+		await publisher.publish(1);
+		const store: PolicyStore = {
+			read: () =>
+				new Promise((resolve) => setTimeout(() => resolve(null), 120)),
+			write: async () => {},
+		};
+		const { policy } = boot(publisher, { store, timeoutMs: 60 });
+		expect(await policy.refresh()).toBe(true);
+		expect(policy.version()).toBe(1);
+	});
+});
+
 describe('a body that is too large', () => {
 	it('is refused as TOO_LARGE before it is all read', async () => {
 		const { policy, errors } = await make({
@@ -154,6 +203,17 @@ describe('numeric options', () => {
 
 	it('refuses an intervalMs or timeoutMs that is NaN, 0, negative or infinite', () => {
 		for (const bad of [Number.NaN, 0, -5, Infinity]) {
+			expect(() => remotePolicy({ ...base, intervalMs: bad })).toThrow(
+				RemotePolicyConfigError,
+			);
+			expect(() => remotePolicy({ ...base, timeoutMs: bad })).toThrow(
+				RemotePolicyConfigError,
+			);
+		}
+	});
+
+	it('refuses a fractional or timer-overflowing intervalMs or timeoutMs', () => {
+		for (const bad of [1.5, 2_147_483_648]) {
 			expect(() => remotePolicy({ ...base, intervalMs: bad })).toThrow(
 				RemotePolicyConfigError,
 			);

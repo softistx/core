@@ -18,6 +18,49 @@ import { assertOptions } from './validate';
 
 const NOOP_LOGGER: RemotePolicyLogger = { info() {}, warn() {}, error() {} };
 
+interface ContextDeps {
+	fetchImpl: typeof fetch;
+	now: () => number;
+	holder: ReturnType<typeof createHolder>;
+	fail: CycleContext['fail'];
+	logger: RemotePolicyLogger;
+	timeoutMs: number;
+	signal: AbortSignal;
+	restored: Promise<void>;
+}
+
+/** What one pull needs, from the options and the parts built around them. */
+function cycleContext(
+	options: RemotePolicyOptions,
+	deps: ContextDeps,
+): CycleContext {
+	const issuer = options.issuer ? { issuer: options.issuer } : {};
+	return {
+		url: options.url,
+		typ: options.typ,
+		audience: options.audience,
+		timeoutMs: deps.timeoutMs,
+		fetch: deps.fetchImpl,
+		now: deps.now,
+		holder: deps.holder,
+		fail: deps.fail,
+		logger: deps.logger,
+		signal: deps.signal,
+		// A pull waits for the store: a stored copy never replaces a newer pull.
+		restored: deps.restored,
+		keys: createKeys({
+			fetch: deps.fetchImpl,
+			timeoutMs: deps.timeoutMs,
+			...(options.jwksUri ? { jwksUri: options.jwksUri } : {}),
+			...issuer,
+		}),
+		...issuer,
+		...(options.token !== undefined ? { token: options.token } : {}),
+		...(options.store ? { store: options.store } : {}),
+		...(options.trustedKeys ? { trustedKeys: options.trustedKeys } : {}),
+	};
+}
+
 /**
  * A `PolicySource` that pulls rules signed as a compact JWS, verifies them
  * against the publisher's keys and holds the last good copy. A failed pull
@@ -32,7 +75,6 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 	const logger = options.logger ?? NOOP_LOGGER;
 	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 	const maxStaleMs = options.maxStaleMs ?? DEFAULT_MAX_STALE_MS;
-	const issuer = options.issuer ? { issuer: options.issuer } : {};
 	const fail = createReporter(options, logger);
 	const holder = createHolder({
 		now,
@@ -51,30 +93,16 @@ export function remotePolicy(options: RemotePolicyOptions): RemotePolicy {
 		maxStaleMs,
 		timeoutMs,
 	});
-	const context: CycleContext = {
-		url: options.url,
-		typ: options.typ,
-		audience: options.audience,
-		timeoutMs,
-		fetch: fetchImpl,
+	const context = cycleContext(options, {
+		fetchImpl,
 		now,
 		holder,
 		fail,
 		logger,
+		timeoutMs,
 		signal: stopper.signal,
-		// A pull waits for the store: a stored copy never replaces a newer pull.
 		restored,
-		keys: createKeys({
-			fetch: fetchImpl,
-			timeoutMs,
-			...(options.jwksUri ? { jwksUri: options.jwksUri } : {}),
-			...issuer,
-		}),
-		...issuer,
-		...(options.token !== undefined ? { token: options.token } : {}),
-		...(options.store ? { store: options.store } : {}),
-		...(options.trustedKeys ? { trustedKeys: options.trustedKeys } : {}),
-	};
+	});
 
 	let inFlight: Promise<boolean> | undefined;
 	const refresh = (): Promise<boolean> => {

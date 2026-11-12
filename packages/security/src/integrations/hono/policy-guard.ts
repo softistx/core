@@ -13,7 +13,7 @@ import type {
 import { evaluateRest } from '../../policy';
 import { lazyKetoDeps } from '../../policy/keto-rungs';
 import { asPolicySource } from '../../policy/source/as-policy-source';
-import { outageReporter } from '../../policy/source/outage';
+import { OUTAGE_MESSAGE, outageReporter } from '../../policy/source/outage';
 import { readPolicyRequest } from './policy-request';
 
 /**
@@ -89,9 +89,7 @@ export function policyGuard(
 	options: PolicyGuardOptions = {},
 ): MiddlewareHandler {
 	const source = asPolicySource(rawRules);
-	const noteOutage = outageReporter(() =>
-		logger.error('Policy UNAVAILABLE: the policy source holds no policy'),
-	);
+	const noteOutage = outageReporter(() => logger.error(OUTAGE_MESSAGE));
 	return createMiddleware(async (ctx, next) => {
 		const compiledPolicy = source.current();
 		noteOutage(compiledPolicy);

@@ -189,9 +189,11 @@ beyond `maxStaleMs`) and a restored copy the live keys refuse (`STORE`);
 `current()` is then `null` and the guards answer 503 until a pull succeeds.
 
 **Retired keys.** A held copy signed by a key the publisher has since retired
-stays served until `exp + maxStaleMs`: pulls still fail, but the held copy is
-not re-verified against the new key set. To drop it sooner, lower `maxStaleMs`
-or restart with a `store`, where the live keys check it again.
+stays served until a pull brings a token signed by a live key (a 304 keeps it,
+unchecked), or until `exp + maxStaleMs`. A stored copy restored at restart is
+different: the live keys check it before the first pull and drop it when they
+refuse it (reported as `STORE`). To drop a held copy sooner, lower
+`maxStaleMs` or restart with a `store`.
 
 ### `FETCH_FAILED`
 
@@ -278,12 +280,30 @@ the stored copy.
 `RemotePolicyConfigError` at construction. **Fix:** use `https:`; for local development use
 `localhost`, `127.0.0.1` or `::1`.
 
-### `remotePolicy: `timeoutMs` must be a number above 0 and finite, got NaN`
+### `remotePolicy: `timeoutMs` must be an integer from 1 to 2147483647, got <value>`
 
-**When:** `timeoutMs`, `intervalMs` or `maxStaleMs` is NaN, zero, negative or
-not a number (`maxStaleMs` alone accepts `Infinity`). It throws a
-`RemotePolicyConfigError` at construction, not a hung timer later. **Fix:** pass
-a positive number of milliseconds.
+**When:** `timeoutMs` is NaN, zero, negative, fractional, infinite or above
+2147483647 (the largest timer delay; the key library also rejects a fractional
+timeout). It throws a `RemotePolicyConfigError` at construction, not a hung
+timer later. **Fix:** pass a whole number of milliseconds in range.
+
+### `remotePolicy: `intervalMs` must be an integer from 1 to 2147483647, got <value>`
+
+**When:** the same rule for `intervalMs`. **Fix:** pass a whole number of
+milliseconds in range.
+
+### `remotePolicy: `maxStaleMs` must be a number above 0 (or Infinity), got <value>`
+
+**When:** `maxStaleMs` is NaN, zero, negative or not a number; `Infinity` is
+allowed and never refuses a stored copy. It throws a `RemotePolicyConfigError`.
+**Fix:** pass a positive number of milliseconds, or `Infinity`.
+
+## `policySource: `current` and `subscribe` must both be functions`
+
+**When:** `policySource(impl)` got an `impl` whose `current` or `subscribe` is
+missing or not a function. It throws a `TypeError` at construction, not at the
+first request. **Fix:** pass `{ current, subscribe }` (a class instance works:
+both are bound to it).
 
 ## `not a valid PolicySource: build it with `policySource({ current, subscribe })` ...`
 

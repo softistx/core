@@ -30,12 +30,18 @@ export interface CycleContext {
 	restored: Promise<void>;
 }
 
+/** The typed error a failed fetch carried, even inside the key library's wrapper. */
+const typed = (error: unknown): RemotePolicyError | undefined => {
+	if (error instanceof RemotePolicyError) return error;
+	const cause = (error as { cause?: unknown } | null)?.cause;
+	return cause instanceof RemotePolicyError ? cause : undefined;
+};
+
 const wrap = (error: unknown) =>
-	error instanceof RemotePolicyError
-		? error
-		: new RemotePolicyError('FETCH_FAILED', messageOf(error), {
-				cause: error,
-			});
+	typed(error) ??
+	new RemotePolicyError('FETCH_FAILED', messageOf(error), {
+		cause: error,
+	});
 
 const REFUSALS = ['SIGNATURE', 'CLAIMS', 'RULES_REFUSED'];
 

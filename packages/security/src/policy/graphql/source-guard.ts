@@ -4,7 +4,7 @@ import { logger } from '@softistx/shared-logging';
 import { GraphQLError, type GraphQLSchema } from 'graphql';
 import { graphqlEntry } from '../compile/lookup';
 import type { PolicySource } from '../source';
-import { outageReporter } from '../source/outage';
+import { OUTAGE_MESSAGE, outageReporter } from '../source/outage';
 import { type Decide, type FieldGuardOptions, guardField } from './field-guard';
 import { decideNamed, decideUnmatched, type GuardOptions } from './guard';
 import { rootTypeNames } from './root-names';
@@ -33,9 +33,7 @@ export function applySourcePolicy(
 	options: SourceGuardOptions,
 ): GraphQLSchema {
 	const { rootNames, subscriptionName } = rootTypeNames(schema);
-	const noteOutage = outageReporter(() =>
-		logger.error('Policy UNAVAILABLE: the policy source holds no policy'),
-	);
+	const noteOutage = outageReporter(() => logger.error(OUTAGE_MESSAGE));
 	return mapSchema(schema, {
 		[MapperKind.OBJECT_FIELD]: (fieldConfig, fieldName, typeName) => {
 			const decide: Decide = (call) => {

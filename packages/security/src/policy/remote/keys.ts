@@ -89,6 +89,18 @@ async function discover(
 	}
 }
 
+async function readWhole(
+	pending: Promise<Response>,
+	url: string,
+): Promise<Response> {
+	const response = await pending;
+	const text = await readCapped(response, url);
+	const headers = new Headers(response.headers);
+	headers.delete('content-length');
+	headers.delete('content-encoding');
+	return new Response(text, { status: response.status, headers });
+}
+
 function keySetUri(options: KeysOptions, signal: AbortSignal | undefined) {
 	if (options.jwksUri) return options.jwksUri;
 	if (!options.issuer) {
@@ -110,9 +122,11 @@ export function createKeys(options: KeysOptions): Keys {
 				current = createRemoteJWKSet(new URL(uri), {
 					timeoutDuration: options.timeoutMs,
 					// Raced here too: a fetch that ignores its signal must not hang a pull.
+					// The body is read here, capped, inside the same deadline: jose reads
+					// `response.json()` outside any timeout and with no size limit.
 					[customFetch]: (url, init) =>
 						within(
-							options.fetch(url, init),
+							readWhole(options.fetch(url, init), url),
 							options.timeoutMs,
 							init?.signal ?? undefined,
 						),

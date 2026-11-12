@@ -201,4 +201,40 @@ describe('filePolicyStore', () => {
 		},
 		SLOW_FS.timeout,
 	);
+
+	it(
+		'leaves no temp file behind when a write fails',
+		async () => {
+			const dir = join(root, 'failed');
+			const path = join(dir, 'policy.json');
+			// A directory where the file should be: the rename over it fails.
+			await mkdir(join(path, 'keep'), { recursive: true });
+			const value: StoredPolicy = { jws: 'a.b.c', jwks: { keys: [] } };
+			await expect(filePolicyStore(path).write(value)).rejects.toThrow();
+			expect(await readdir(dir)).toEqual(['policy.json']);
+		},
+		SLOW_FS.timeout,
+	);
+
+	it(
+		'never lets an older write rename over a newer one',
+		async () => {
+			const path = join(root, 'ordered', 'policy.json');
+			const store = filePolicyStore(path);
+			const at = (etag: string): StoredPolicy => ({
+				jws: 'a.b.c',
+				jwks: { keys: [] },
+				etag,
+			});
+			for (let i = 0; i < 20; i++) {
+				await Promise.all([
+					store.write(at(`"a${i}"`)),
+					store.write(at(`"b${i}"`)),
+				]);
+				expect((await store.read())?.etag).toBe(`"b${i}"`);
+			}
+			expect(await readdir(join(root, 'ordered'))).toEqual(['policy.json']);
+		},
+		SLOW_FS.timeout,
+	);
 });

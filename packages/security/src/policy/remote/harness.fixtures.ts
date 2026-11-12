@@ -45,25 +45,26 @@ export function boot(
 	publisher: Publisher,
 	extra: Partial<RemotePolicyOptions>,
 	now = T0,
+	omit: readonly (keyof RemotePolicyOptions)[] = [],
 ) {
 	const errors: RemotePolicyError[] = [];
 	const warnings: string[] = [];
 	const changes: number[] = [];
-	const policy = track(
-		remotePolicy({
-			url: URL_RULES,
-			audience: AUDIENCE,
-			typ: TYP,
-			jwksUri: URL_JWKS,
-			intervalMs: 3_600_000,
-			fetch: publisher.fetch,
-			now: () => now,
-			onError: (e) => errors.push(e),
-			onChange: (i) => changes.push(i.ver),
-			logger: { info() {}, error() {}, warn: (m) => warnings.push(m) },
-			...extra,
-		}),
-	);
+	const options: RemotePolicyOptions = {
+		url: URL_RULES,
+		audience: AUDIENCE,
+		typ: TYP,
+		jwksUri: URL_JWKS,
+		intervalMs: 3_600_000,
+		fetch: publisher.fetch,
+		now: () => now,
+		onError: (e) => errors.push(e),
+		onChange: (i) => changes.push(i.ver),
+		logger: { info() {}, error() {}, warn: (m) => warnings.push(m) },
+		...extra,
+	};
+	for (const key of omit) delete options[key];
+	const policy = track(remotePolicy(options));
 	return { policy, errors, warnings, changes, codes: () => codes(errors) };
 }
 

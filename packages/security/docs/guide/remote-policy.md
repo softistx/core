@@ -30,11 +30,14 @@ A pull sends `If-None-Match` with the held ETag. A 304 keeps the rules and
 resets `age()`. A `ver` lower than the held one is refused (`STALE_VERSION`).
 An equal `ver` keeps the held rules: with identical rules (a re-signing) it
 refreshes the held token, ETag and `age()`; with different rules it is refused
-as `CLAIMS`. Any failure keeps
-serving the last good rules, calls `onError` and logs; the timer never throws
+as `CLAIMS`. A failed pull keeps
+serving the last good rules, calls `onError` and logs (only `EXPIRED`, past
+`exp + maxStaleMs`, and a restored copy the live keys refuse withdraw them); the timer never throws
 and is `unref()`ed. A pull that takes longer than `timeoutMs` (default 10 s) is
 aborted as `FETCH_FAILED`, as is a hung `token()` function or key set fetch
 (`timeoutMs` is also the key set fetch timeout), and retried on the next tick.
+A policy, key set or discovery response larger than 1 MiB is refused as
+`TOO_LARGE` before it is all read.
 `stop()` clears the
 timer and aborts the in-flight pull: nothing new is held, notified or
 written afterwards (a store write already in progress still lands).

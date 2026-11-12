@@ -30,7 +30,7 @@ installs with either.
 | `@softistx/security/policy` | parse, compile, `evaluateRest` / `evaluateGraphql` |
 | `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions; takes raw rules or a `PolicySource` |
 | `@softistx/security/policy/coverage` | `coverage`, `graphqlOperations` — which operations the rules name; no Bun, runs in a browser or an edge runtime |
-| `@softistx/security/policy/remote` | `remotePolicy`, `filePolicyStore`, `RemotePolicyError`, `PolicyStore`, `StoredPolicy` and the option types — a `PolicySource` that pulls signed rules; the only subpath that loads `jose` |
+| `@softistx/security/policy/remote` | `remotePolicy`, `filePolicyStore`, `RemotePolicyError`, `RemotePolicyConfigError`, `PolicyStore`, `StoredPolicy` and the option types — a `PolicySource` that pulls signed rules; the only subpath that loads `jose` |
 | `@softistx/security/integrations/hono` | `policyGuard` — takes raw rules or a `PolicySource` |
 | `@softistx/security/integrations/ory` | `claimsFromOryPrincipal` — the one mapper |
 | `@softistx/security/integrations/hono/ory` | `oryRelations()` for REST — the `relations` and `keto` backend |
@@ -379,7 +379,7 @@ function replace(raw: unknown) {
 `remotePolicy()` is a `PolicySource` that pulls the rules from a URL as a signed
 compact JWS, verifies them with the publisher's public keys and keeps the last
 good copy; hand it straight to the guards (below). Only this subpath loads `jose`.
-It exports `remotePolicy`, `filePolicyStore`, `RemotePolicyError` and the types
+It exports `remotePolicy`, `filePolicyStore`, `RemotePolicyError`, `RemotePolicyConfigError` (a `TypeError` thrown at construction for a bad option) and the types
 `RemotePolicy`, `RemotePolicyOptions`, `RemotePolicyErrorCode`, `RemotePolicyLogger`,
 `PolicyStore` and `StoredPolicy`.
 
@@ -412,8 +412,8 @@ the [guide](./docs/guide/remote-policy.md#startup)).
 | `url`, `audience`, `typ` | where to pull (https; http only for localhost, 127.0.0.1, ::1), the required `aud`, the required `typ` header |
 | `jwksUri` / `issuer` | at least one; a discovered `jwks_uri` must be https too. `iss` must equal `issuer` whenever it is given. Without `jwksUri`, `jwks_uri` is discovered once from `/.well-known/openid-configuration`, whose `issuer` must match |
 | `token` | a string, or a function called on each pull, sent as `Authorization: Bearer` |
-| `intervalMs` | poll period, default `60000` |
-| `timeoutMs` | aborts a pull, a `token()` call, discovery or a key set fetch that takes longer, and bounds the start-up `store.read()`; default `10000` |
+| `intervalMs` | poll period, default `60000`; an integer up to 2147483647 |
+| `timeoutMs` | aborts a pull, a `token()` call, discovery or a key set fetch that takes longer, and bounds the start-up `store.read()`; default `10000`, an integer up to 2147483647. A policy, key set or discovery response over 1 MiB is refused as `TOO_LARGE` |
 | `store` | a `PolicyStore` (`read`, `write`) that survives restarts; `filePolicyStore(path)` writes atomically. Trust it like the code |
 | `trustedKeys` | JWK thumbprints a stored key set may hold; any other key and the stored copy is ignored |
 | `maxStaleMs` | how long past `exp` a stored copy is still served, default 24 h; `Infinity` never refuses |
@@ -422,10 +422,11 @@ the [guide](./docs/guide/remote-policy.md#startup)).
 | `fetch`, `now` | injectable, for tests |
 
 The result adds `ready`, `refresh()` (true when the rules changed), `stop()`
-(aborts the in-flight pull; a store write already started still lands), `age()` and `version()`. Every failure keeps the
-last good rules and reaches `onError` with a `code`: `FETCH_FAILED`,
-`HTTP_STATUS`, `SIGNATURE`, `CLAIMS`, `STALE_VERSION`, `RULES_REFUSED` or
-`STORE`. The token must be signed with RS256, PS256, ES256 or EdDSA and carry
+(aborts the in-flight pull; a store write already started still lands), `age()` and `version()`. Every failed pull
+reaches `onError` with a `code`: `FETCH_FAILED`, `HTTP_STATUS`, `SIGNATURE`,
+`CLAIMS`, `STALE_VERSION`, `RULES_REFUSED`, `STORE`, `EXPIRED` or `TOO_LARGE`.
+A failed pull keeps the last good rules serving; `EXPIRED` (past `exp +
+maxStaleMs`) and a restored copy the live keys refuse withdraw them. The token must be signed with RS256, PS256, ES256 or EdDSA and carry
 `ver`, `iat`, `exp` and `rules`; its rules pass the restricted profile. A Redis
 store is your own `PolicyStore` over your client. More in the
 [remote policy guide](./docs/guide/remote-policy.md).

@@ -39,6 +39,8 @@ export interface Verified {
 
 function mapJoseError(error: unknown): RemotePolicyError {
 	const message = error instanceof Error ? error.message : String(error);
+	// A key set fetch refused by the pull's own limits keeps its typed code.
+	if (error instanceof RemotePolicyError) return error;
 	if (
 		error instanceof errors.JWTExpired ||
 		error instanceof errors.JWTClaimValidationFailed
