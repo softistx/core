@@ -14,19 +14,36 @@ export interface Keys {
 }
 
 export interface KeysOptions {
+	/** Skips discovery when given. */
 	jwksUri?: string;
 	issuer?: string;
 	fetch: typeof fetch;
+	timeoutMs: number;
 }
 
-async function discover(issuer: string, fetchImpl: typeof fetch) {
-	const url = `${issuer.replace(/\/+$/, '')}/.well-known/openid-configuration`;
+const trimSlashes = (value: string) => value.replace(/\/+$/, '');
+
+async function discover(options: KeysOptions): Promise<string> {
+	const issuer = options.issuer as string;
+	const url = `${trimSlashes(issuer)}/.well-known/openid-configuration`;
 	try {
-		const response = await fetchImpl(url, {
+		const response = await options.fetch(url, {
 			headers: { accept: 'application/json' },
+			signal: AbortSignal.timeout(options.timeoutMs),
 		});
 		if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-		const document = (await response.json()) as { jwks_uri?: unknown };
+		const document = (await response.json()) as {
+			issuer?: unknown;
+			jwks_uri?: unknown;
+		};
+		if (
+			typeof document.issuer !== 'string' ||
+			trimSlashes(document.issuer) !== trimSlashes(issuer)
+		) {
+			throw new Error(
+				`${url} names issuer ${String(document.issuer)}, not ${issuer}`,
+			);
+		}
 		if (typeof document.jwks_uri !== 'string') {
 			throw new Error(`${url} has no jwks_uri`);
 		}
@@ -47,9 +64,7 @@ export function createKeys(options: KeysOptions): Keys {
 	return {
 		resolver() {
 			set ??= (async () => {
-				const uri =
-					options.jwksUri ??
-					(await discover(options.issuer as string, options.fetch));
+				const uri = options.jwksUri ?? (await discover(options));
 				current = createRemoteJWKSet(new URL(uri), {
 					[customFetch]: (url, init) => options.fetch(url, init),
 				});

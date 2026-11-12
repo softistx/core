@@ -60,6 +60,10 @@ describe('remotePolicy: refusals keep the last known good', () => {
 				void (await p.publish(2, '/a', { exp: Math.floor(T0 / 1000) - 10 })),
 			'CLAIMS',
 		));
+	it('a missing exp is CLAIMS', () =>
+		refused(async (p) => {
+			await p.publish(2, '/a', { exp: null });
+		}, 'CLAIMS'));
 	it('a missing ver is CLAIMS', () =>
 		refused(async (p) => {
 			p.state.body = await p.sign({ rules: rulesFor('/a') });

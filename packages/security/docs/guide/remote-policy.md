@@ -11,24 +11,56 @@ The response body is a compact JWS (a JWT) with:
 
 - header `typ` equal to your `typ` option, and an asymmetric `alg`: RS256,
   PS256, ES256 or EdDSA. HS256 and the other shared-secret algorithms are
-  refused;
-- `aud` containing your `audience`; `iss` equal to `issuer` when you gave
-  `issuer`; `exp` and `nbf` honoured when present;
+  refused, even when the key set advertises an `oct` key;
+- `aud` containing your `audience`; `iss` equal to `issuer` whenever you gave
+  `issuer`; `exp` (required) and `nbf` honoured;
 - `iat`, a positive integer `ver`, and `rules`, the raw rules object. It is
   parsed with the restricted profile, so code and infrastructure sections are
   refused. `schema` is optional and only logged.
 
-Keys come from `jwksUri`, or from the `jwks_uri` of
-`${issuer}/.well-known/openid-configuration`, read once.
+Keys come from `jwksUri` when given. Otherwise they come from the `jwks_uri` of
+`${issuer}/.well-known/openid-configuration`, read once; that document's
+`issuer` must equal yours (a trailing slash does not matter), or the pull
+fails with `FETCH_FAILED`. Give both and discovery is skipped while `iss` is
+still checked. `url`, `jwksUri` and `issuer` must be `https:`; `http:` is
+accepted only for `localhost`, `127.0.0.1` and `::1`.
 
 ## Polling and the last good copy
 
 A pull sends `If-None-Match` with the held ETag. A 304 keeps the rules and
-resets `age()`. A `ver` lower than the held one is refused; an equal one is a
-no-op. Any failure keeps serving the last good rules, calls `onError` and logs;
-the timer never throws and is `unref()`ed. Before the first success `current()`
-is `null` and `ready` stays pending: decide what your service does meanwhile
-(fail closed is the safe default).
+resets `age()`. A `ver` lower than the held one is refused; an equal one keeps
+the held rules and only refreshes the ETag and `age()`. Any failure keeps
+serving the last good rules, calls `onError` and logs; the timer never throws
+and is `unref()`ed. A pull that takes longer than `timeoutMs` (default 10 s) is
+aborted as `FETCH_FAILED` and retried on the next tick. `stop()` clears the
+timer and aborts the in-flight pull: nothing is held, notified or written
+afterwards.
+
+```ts
+const policy = remotePolicy({
+  /* ... */
+  onChange: ({ ver, previousVer }) => log.info('rules changed', { ver, previousVer }),
+  onError: (e) => metrics.increment('policy_pull_failed', { code: e.code }),
+});
+setInterval(() => {
+  const age = policy.age(); // null until a policy is held
+  if (age !== null && age > 10 * 60_000) log.warn('policy is stale', { age });
+}, 60_000).unref();
+```
+
+## Startup
+
+Before the first success `current()` is `null`, and `ready` stays pending.
+It never rejects, so on a first boot with nothing valid to hold (publisher
+down, no store) `await policy.ready` can wait forever. Bound it:
+
+```ts
+const held = await Promise.race([
+  policy.ready.then(() => true),
+  new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 15_000)),
+]);
+if (!held) throw new Error('no policy within 15 s'); // fail closed
+```
 
 ## Surviving a restart
 
@@ -41,14 +73,35 @@ const policy = remotePolicy({ /* ... */ store: filePolicyStore('./policy.json') 
 With a `store`, the instance reads the saved token and key set at start,
 verifies them offline and holds the policy before any network call, then pulls.
 After every accepted change it writes the token and the key set that verified
-it. A stored copy that has since expired is **accepted** as last known good and
-logged as a warning: a publisher outage must not take the service down. A
-stored copy that no longer verifies is ignored. Store failures arrive as
-`STORE` and never stop serving.
+it. `filePolicyStore` writes the file with mode `0600` and holds the signed
+token, so keep it where only the service reads it.
 
-A Redis store is a `PolicyStore` over your own client:
+**The store is trusted like the code.** It carries its own key set, so anyone
+who can write it can mint a copy that verifies. Three limits keep that from
+becoming a lasting hold:
+
+- a restored copy is **provisional**: it serves, but it sets no version floor,
+  is never confirmed by a 304, and the first token verified against the live
+  keys replaces it whatever its `ver`;
+- `trustedKeys` (JWK thumbprints) pins which keys a stored key set may hold; a
+  stored copy with any other key is ignored (`STORE`). Set it when you know the
+  publisher's keys;
+- `maxStaleMs` (default 24 h) bounds how far past `exp` (or `iat` without one)
+  a stored copy is served. Up to the bound an expired copy is accepted as last
+  known good and logged as a warning, since a publisher outage must not take
+  the service down; beyond it the copy is refused (`STORE`) and the service
+  fails closed. `Infinity` never refuses. `age()` of a restored copy counts
+  from its `iat`.
+
+A stored copy whose token is not yet valid (`nbf`) or no longer verifies is
+ignored. Store failures arrive as `STORE` and never stop serving.
+
+A Redis store is a `PolicyStore` over your own client, and is trusted the same
+way: restrict who can write the key.
 
 ```ts
+import type { PolicyStore } from '@softistx/security/policy/remote';
+
 const store: PolicyStore = {
   read: async () => JSON.parse((await redis.get('policy')) ?? 'null'),
   write: async (value) => void (await redis.set('policy', JSON.stringify(value))),

@@ -36,10 +36,28 @@ export interface RemotePolicyOptions {
 	audience: string;
 	/** Required `typ` header of the token. */
 	typ: string;
-	/** The key set's URL. Give this or `issuer`, not both. */
+	/** The key set's URL. Give this, `issuer`, or both. */
 	jwksUri?: string;
-	/** Required `iss`; `jwks_uri` is discovered from its OpenID configuration. */
+	/**
+	 * Required `iss` whenever given. Without `jwksUri`, `jwks_uri` is
+	 * discovered from the issuer's OpenID configuration, which must name the
+	 * same issuer.
+	 */
 	issuer?: string;
+	/**
+	 * JWK thumbprints (RFC 7638) allowed in a stored key set. When set, a
+	 * stored copy holding any other key is ignored (`STORE`). The store must
+	 * be trusted like the code; this pins which keys it may vouch for.
+	 */
+	trustedKeys?: string[];
+	/** Aborts a pull that takes longer. Default 10_000. */
+	timeoutMs?: number;
+	/**
+	 * How long past its `exp` (or its `iat` without one) a stored copy is still
+	 * served. Beyond it the copy is refused (`STORE`). Default 86_400_000;
+	 * `Infinity` never refuses.
+	 */
+	maxStaleMs?: number;
 	/** Sent as `Authorization: Bearer`; a function is called on every pull. */
 	token?: string | (() => string | Promise<string>);
 	/** Poll period. Default 60_000. */

@@ -210,6 +210,22 @@ published document.
 
 ### `STORE`
 
-**When:** the `PolicyStore` failed to read or write, or the stored copy no
-longer verifies against its saved key set. **Fix:** check the path or client;
-serving is unaffected, and the next accepted change rewrites the copy.
+**When:** the `PolicyStore` failed to read or write; the stored copy no longer
+verifies, is not yet valid (`nbf`), holds a key outside `trustedKeys`, or is
+further past its expiry than `maxStaleMs`; or the store file is malformed. A
+malformed `filePolicyStore` file reads `<path> is not a stored policy`, or the
+JSON parse error. **Fix:** check the path or client and the file's content
+(delete it to start clean); raise `maxStaleMs` if an outage legitimately
+outlasts it. Serving is unaffected, and the next accepted change rewrites the
+copy.
+
+### `remotePolicy: give jwksUri, issuer, or both`
+
+**When:** the constructor got neither. It throws a `TypeError`. **Fix:** pass
+`jwksUri`, or `issuer` to discover it.
+
+### `remotePolicy: url must be https (http only for localhost, 127.0.0.1 or ::1)`
+
+**When:** `url`, `jwksUri` or `issuer` is `http:` on another host. It throws a
+`TypeError` at construction. **Fix:** use `https:`; for local development use
+`localhost`, `127.0.0.1` or `::1`.

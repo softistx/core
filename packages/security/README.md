@@ -30,7 +30,7 @@ installs with either.
 | `@softistx/security/policy` | parse, compile, `evaluateRest` / `evaluateGraphql` |
 | `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions |
 | `@softistx/security/policy/coverage` | `coverage`, `graphqlOperations` — which operations the rules name; no Bun, runs in a browser or an edge runtime |
-| `@softistx/security/policy/remote` | `remotePolicy`, `filePolicyStore` — a `PolicySource` that pulls signed rules; the only subpath that loads `jose` |
+| `@softistx/security/policy/remote` | `remotePolicy`, `filePolicyStore`, `RemotePolicyError`, `PolicyStore`, `StoredPolicy` and the option types — a `PolicySource` that pulls signed rules; the only subpath that loads `jose` |
 | `@softistx/security/integrations/hono` | `policyGuard` |
 | `@softistx/security/integrations/ory` | `claimsFromOryPrincipal` — the one mapper |
 | `@softistx/security/integrations/hono/ory` | `oryRelations()` for REST — the `relations` and `keto` backend |
@@ -378,6 +378,9 @@ Nothing consumes a source yet: the guards accept one in the next release.
 compact JWS, verifies them with the publisher's public keys and keeps the last
 good copy. The guards accept a source in the next release; until then you can
 read `current()` and `subscribe()` yourself. Only this subpath loads `jose`.
+It exports `remotePolicy`, `filePolicyStore`, `RemotePolicyError` and the types
+`RemotePolicy`, `RemotePolicyOptions`, `RemotePolicyErrorCode`, `RemotePolicyLogger`,
+`PolicyStore` and `StoredPolicy`.
 
 ```ts
 import { remotePolicy, filePolicyStore } from '@softistx/security/policy/remote';
@@ -389,33 +392,41 @@ const policy = remotePolicy({
   issuer: 'https://policy.example.com', // or jwksUri: '.../jwks'
   token: () => process.env.POLICY_TOKEN ?? '',
   store: filePolicyStore('/var/lib/billing/policy.json'),
-  onError: (e) => console.warn(e.code, e.message),
+  onChange: ({ ver, previousVer }) => log.info('rules', { ver, previousVer }),
+  onError: (e) => log.warn('policy pull failed', { code: e.code, message: e.message }),
 });
 
-await policy.ready; // a policy is held: from the store or the network
-policy.current(); // CompiledPolicy | null
+policy.current(); // CompiledPolicy | null, null until a policy is held
 policy.subscribe((next) => {}); // on every change
+policy.age(); // ms since the held copy was last verified or confirmed, or null
 ```
+
+`ready` resolves once a policy is held and **never rejects**, but on a first
+boot with nothing valid to hold it never resolves: wrap it in a timeout (see
+the [guide](./docs/guide/remote-policy.md#startup)).
 
 | Option | Meaning |
 | --- | --- |
-| `url`, `audience`, `typ` | where to pull, the required `aud`, the required `typ` header |
-| `jwksUri` / `issuer` | exactly one. `issuer` discovers `jwks_uri` from `/.well-known/openid-configuration` once and requires `iss` to match |
+| `url`, `audience`, `typ` | where to pull (https; http only for localhost, 127.0.0.1, ::1), the required `aud`, the required `typ` header |
+| `jwksUri` / `issuer` | at least one. `iss` must equal `issuer` whenever it is given. Without `jwksUri`, `jwks_uri` is discovered once from `/.well-known/openid-configuration`, whose `issuer` must match |
 | `token` | a string, or a function called on each pull, sent as `Authorization: Bearer` |
 | `intervalMs` | poll period, default `60000` |
-| `store` | a `PolicyStore` (`read`, `write`) that survives restarts; `filePolicyStore(path)` writes atomically |
+| `timeoutMs` | aborts a pull (and discovery) that takes longer, default `10000` |
+| `store` | a `PolicyStore` (`read`, `write`) that survives restarts; `filePolicyStore(path)` writes atomically. Trust it like the code |
+| `trustedKeys` | JWK thumbprints a stored key set may hold; any other key and the stored copy is ignored |
+| `maxStaleMs` | how long past `exp` a stored copy is still served, default 24 h; `Infinity` never refuses |
 | `logger` | `{ info, warn, error }` |
 | `onChange`, `onError` | `({ ver, previousVer })` after the subscribers; `(RemotePolicyError)` on every failed pull |
 | `fetch`, `now` | injectable, for tests |
 
-The result adds `ready` (never rejects), `refresh()` (true when the rules
-changed), `stop()`, `age()` (ms since last verified or confirmed by a 304, or
-`null`) and `version()`. Every failure keeps the last good rules and reaches
-`onError` with a `code`: `FETCH_FAILED`, `HTTP_STATUS`, `SIGNATURE`, `CLAIMS`,
-`STALE_VERSION`, `RULES_REFUSED` or `STORE`. The token must be signed with
-RS256, PS256, ES256 or EdDSA, carry `ver`, `iat` and `rules`, and its rules
-pass the restricted profile. A Redis store is your own `PolicyStore` over your
-client. More in the [remote policy guide](./docs/guide/remote-policy.md).
+The result adds `ready`, `refresh()` (true when the rules changed), `stop()`
+(aborts the in-flight pull), `age()` and `version()`. Every failure keeps the
+last good rules and reaches `onError` with a `code`: `FETCH_FAILED`,
+`HTTP_STATUS`, `SIGNATURE`, `CLAIMS`, `STALE_VERSION`, `RULES_REFUSED` or
+`STORE`. The token must be signed with RS256, PS256, ES256 or EdDSA and carry
+`ver`, `iat`, `exp` and `rules`; its rules pass the restricted profile. A Redis
+store is your own `PolicyStore` over your client. More in the
+[remote policy guide](./docs/guide/remote-policy.md).
 
 ## GraphQL wrapper (`@softistx/security/policy/graphql`)
 

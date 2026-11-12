@@ -19,6 +19,9 @@ export const make = async (
 	const publisher = await createPublisher(alg);
 	if (setup) await setup(publisher);
 	else await publisher.publish(1);
+	const { wrapFetch, ...rest } = extra as {
+		wrapFetch?: (inner: typeof fetch) => typeof fetch;
+	};
 	const errors: RemotePolicyError[] = [];
 	const clock = { t: T0 };
 	const policy = remotePolicy({
@@ -27,10 +30,10 @@ export const make = async (
 		typ: TYP,
 		jwksUri: URL_JWKS,
 		intervalMs: 3_600_000,
-		fetch: publisher.fetch,
+		fetch: wrapFetch ? wrapFetch(publisher.fetch) : publisher.fetch,
 		now: () => clock.t,
 		onError: (e) => errors.push(e),
-		...(extra as Partial<RemotePolicyOptions>),
+		...(rest as Partial<RemotePolicyOptions>),
 	});
 	return { publisher, errors, clock, policy };
 };

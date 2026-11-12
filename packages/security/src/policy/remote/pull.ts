@@ -9,6 +9,20 @@ export interface PullOptions {
 	token?: string | (() => string | Promise<string>);
 	etag?: string;
 	fetch: typeof fetch;
+	/** Aborts the request: the timeout, or `stop()`. */
+	signal: AbortSignal;
+}
+
+/** Rejects when `signal` aborts, even if the fetch implementation ignores it. */
+function raceAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+	const aborted = new Promise<never>((_, reject) => {
+		if (signal.aborted) return reject(signal.reason);
+		signal.addEventListener('abort', () => reject(signal.reason), {
+			once: true,
+		});
+	});
+	aborted.catch(() => {});
+	return Promise.race([work, aborted]);
 }
 
 /** One conditional GET of the signed rules. */
@@ -31,8 +45,14 @@ export async function pullSigned(options: PullOptions): Promise<Pulled> {
 	let response: Response;
 	let body = '';
 	try {
-		response = await options.fetch(options.url, { headers });
-		if (response.status === 200) body = (await response.text()).trim();
+		const { signal } = options;
+		response = await raceAbort(
+			options.fetch(options.url, { headers, signal }),
+			signal,
+		);
+		if (response.status === 200) {
+			body = (await raceAbort(response.text(), signal)).trim();
+		}
 	} catch (error) {
 		throw new RemotePolicyError(
 			'FETCH_FAILED',

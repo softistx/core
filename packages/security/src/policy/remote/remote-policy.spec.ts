@@ -42,12 +42,33 @@ describe('remotePolicy: a valid pull', () => {
 		expect(codes(errors)).toEqual(['CLAIMS']);
 	});
 
-	it('needs exactly one of jwksUri and issuer', () => {
+	it('needs jwksUri or issuer, and refuses a cleartext url', () => {
 		const base = { url: URL_RULES, audience: AUDIENCE, typ: TYP };
 		expect(() => remotePolicy(base)).toThrow(TypeError);
 		expect(() =>
-			remotePolicy({ ...base, jwksUri: URL_JWKS, issuer: ISSUER }),
+			remotePolicy({
+				...base,
+				url: 'http://pub.test/rules',
+				jwksUri: URL_JWKS,
+			}),
+		).toThrow(/must be https/);
+		expect(() =>
+			remotePolicy({ ...base, jwksUri: 'http://pub.test/jwks' }),
 		).toThrow(TypeError);
+	});
+
+	it('allows http on localhost, 127.0.0.1 and ::1', () => {
+		for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+			const policy = remotePolicy({
+				url: `http://${host}:1/rules`,
+				audience: AUDIENCE,
+				typ: TYP,
+				jwksUri: `http://${host}:1/jwks`,
+				fetch: (async () =>
+					new Response('', { status: 503 })) as unknown as typeof fetch,
+			});
+			policy.stop();
+		}
 	});
 
 	it('calls the token function on each pull', async () => {

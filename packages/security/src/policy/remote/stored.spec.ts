@@ -77,7 +77,7 @@ describe('remotePolicy: the store', () => {
 		expect(publisher.state.calls.rules - before).toBeLessThanOrEqual(1);
 	});
 
-	it('sends the stored etag, so the first pull can be a 304', async () => {
+	it('does not send the stored etag: a restored copy is re-verified live first', async () => {
 		const publisher = await createPublisher();
 		await publisher.publish(2);
 		const store = memoryStore();
@@ -85,8 +85,10 @@ describe('remotePolicy: the store', () => {
 		const second = boot(publisher, store);
 		await second.ready;
 		await second.refresh();
-		expect(publisher.state.conditional.at(-1)).toBe('"v2"');
+		expect(publisher.state.conditional.at(-1)).toBeNull();
 		expect(second.version()).toBe(2);
+		await second.refresh();
+		expect(publisher.state.conditional.at(-1)).toBe('"v2"');
 	});
 
 	it('serves an expired stored copy as last known good, with a warning', async () => {

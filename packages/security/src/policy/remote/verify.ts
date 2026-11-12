@@ -28,6 +28,8 @@ export interface Verified {
 	ver: number;
 	iat: number;
 	schema?: string;
+	/** `exp` in seconds, when the token has one. */
+	exp?: number;
 	expired: boolean;
 	policy: CompiledPolicy;
 }
@@ -78,9 +80,12 @@ export async function verifyPolicyToken(
 	if (options.ignoreExpiry) {
 		try {
 			const { iat, nbf } = decodeJwt(jws);
+			if (nbf !== undefined && nbf * 1000 > options.now) {
+				throw new RemotePolicyError('CLAIMS', '"nbf" claim is in the future');
+			}
 			asOf = Math.max(iat ?? 0, nbf ?? 0) * 1000;
 		} catch (error) {
-			throw mapJoseError(error);
+			throw error instanceof RemotePolicyError ? error : mapJoseError(error);
 		}
 	}
 	let payload: JWTPayload;
@@ -90,7 +95,7 @@ export async function verifyPolicyToken(
 			typ: options.typ,
 			audience: options.audience,
 			...(options.issuer ? { issuer: options.issuer } : {}),
-			requiredClaims: ['iat'],
+			requiredClaims: ['iat', 'exp'],
 			currentDate: new Date(asOf),
 		}));
 	} catch (error) {
@@ -111,6 +116,7 @@ export async function verifyPolicyToken(
 		policy,
 		expired:
 			typeof payload.exp === 'number' && payload.exp * 1000 <= options.now,
+		...(typeof payload.exp === 'number' ? { exp: payload.exp } : {}),
 		...(typeof schema === 'string' ? { schema } : {}),
 	};
 }
