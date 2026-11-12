@@ -67,13 +67,15 @@ import { translate } from '@softistx/i18n';
 app.onError(createErrorHandler(translate));
 ```
 
-A `PolicyRefusal` of `@softistx/security` 5.0 is recognised by its shape (no
-import): it answers its status and its `messageKey` translated.
 `CustomException` becomes `{ status, message, timestamp }`, plus
 `debugMessage` in development and test, with `message` translated.
 `HTTPException` keeps its status and message, and the headers of a `res` it
 was thrown with (`WWW-Authenticate` from `basicAuth` or `bearerAuth`). Anything
 else is a 500 with the translated `errors.internal-server-error`.
+
+A `PolicyRefusal` of `@softistx/security` 5.0 is recognised by its registered
+brand symbol (no import of `@softistx/security`) and answers its status and
+`translate(messageKey)`, e.g. `403` `{ status, message: 'Forbidden', timestamp }`.
 
 **`debugMessage` is only sent when `NODE_ENV` is `development` or `test`.**
 Under `production`, any other value, or an **unset** `NODE_ENV`, the body has

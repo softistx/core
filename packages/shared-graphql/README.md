@@ -181,7 +181,7 @@ package's `graphql/` next to such a declaration merges the two, though: see
 [troubleshooting](./docs/troubleshooting.md).
 
 `createMaskError` and `createFormatError` also recognise the `PolicyRefusal` of
-`@softistx/security` 5.0 by its shape (no import): its `messageKey` is
+`@softistx/security` 5.0 by its registered brand symbol (no import of `@softistx/security`): its `messageKey` is
 translated, `errorCode` is the code and `status` the HTTP status.
 
 **An outage is never a denial.** A Keto failure throws `OryUnavailable`, which

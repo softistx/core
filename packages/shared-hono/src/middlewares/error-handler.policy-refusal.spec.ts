@@ -8,7 +8,7 @@ import { createErrorHandler } from './error-handler';
 
 /**
  * A `@softistx/security` 5.0 `PolicyRefusal`, built by hand: this package
- * recognises it by shape and never imports that package.
+ * recognises it by its brand symbol and never imports that package.
  */
 const BRAND = Symbol.for('@softistx/security/policy-refusal');
 
@@ -16,13 +16,12 @@ const translate = (key: string): string => `t(${key})`;
 
 type Fields = { messageKey: string; errorCode: string; debugMessage?: string };
 
-const refusal = (
-	status: 401 | 403 | 404 | 503,
-	fields: Fields,
-	branded: boolean,
-) => {
-	const error = new HTTPException(status, { message: fields.messageKey });
-	return Object.assign(error, fields, branded ? { [BRAND]: true } : {});
+const refusal = (status: number, fields: Partial<Fields>) => {
+	const error = new HTTPException(
+		status as 403,
+		fields.messageKey === undefined ? {} : { message: fields.messageKey },
+	);
+	return Object.assign(error, fields, { [BRAND]: true });
 };
 
 const call = async (error: Error) => {
@@ -51,10 +50,7 @@ afterEach(() => {
 	rawEnv.NODE_ENV = originalRawNodeEnv;
 });
 
-describe.each([
-	['symbol-branded', true],
-	['shape-only', false],
-] as const)('createErrorHandler — a %s policy refusal', (_name, branded) => {
+describe('createErrorHandler — a branded policy refusal', () => {
 	test.each([
 		[401, 'errors.unauthenticated', 'UNAUTHENTICATED'],
 		[403, 'errors.forbidden', 'FORBIDDEN'],
@@ -64,7 +60,7 @@ describe.each([
 		'%d answers its status and the translated key',
 		async (status, messageKey, errorCode) => {
 			const { response, body } = await call(
-				refusal(status, { messageKey, errorCode }, branded),
+				refusal(status, { messageKey, errorCode }),
 			);
 			expect(response.status).toBe(status);
 			expect(body).toMatchObject({ status, message: `t(${messageKey})` });
@@ -73,18 +69,48 @@ describe.each([
 	);
 
 	test('carries the debugMessage in development and not in production', async () => {
-		const error = refusal(
-			403,
-			{
-				messageKey: 'errors.forbidden',
-				errorCode: 'FORBIDDEN',
-				debugMessage: 'rule deny-all',
-			},
-			branded,
-		);
+		const error = refusal(403, {
+			messageKey: 'errors.forbidden',
+			errorCode: 'FORBIDDEN',
+			debugMessage: 'rule deny-all',
+		});
 		expect((await call(error)).body['debugMessage']).toBe('rule deny-all');
 		rawEnv.NODE_ENV = 'production';
 		expect((await call(error)).body).not.toHaveProperty('debugMessage');
+	});
+});
+
+describe('createErrorHandler — not a policy refusal', () => {
+	test('the fields without the brand take the HTTPException path', async () => {
+		const error = Object.assign(
+			new HTTPException(403, { message: 'plain message' }),
+			{ messageKey: 'errors.forbidden', errorCode: 'FORBIDDEN' },
+		);
+		const { response, body } = await call(error);
+		expect(response.status).toBe(403);
+		expect(body['message']).toBe('plain message');
+	});
+
+	test.each([0, 200, Number.NaN, '403'])(
+		'a branded error with status %p takes the 500 path',
+		async (status) => {
+			const error = Object.assign(new Error('boom'), {
+				[BRAND]: true,
+				status,
+				messageKey: 'errors.forbidden',
+				errorCode: 'FORBIDDEN',
+			});
+			expect((await call(error)).response.status).toBe(500);
+		},
+	);
+
+	test('a branded error with no messageKey takes the 500 path', async () => {
+		const error = Object.assign(new Error('boom'), {
+			[BRAND]: true,
+			status: 403,
+			errorCode: 'FORBIDDEN',
+		});
+		expect((await call(error)).response.status).toBe(500);
 	});
 });
 

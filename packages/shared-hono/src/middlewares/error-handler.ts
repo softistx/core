@@ -22,8 +22,8 @@ export type ErrorHandlerOptions = {
 
 /**
  * The `app.onError` handler: a `@softistx/security` 5.0 `PolicyRefusal`
- * (recognised by shape) answers its status and its translated `messageKey`, a
- * `CustomException` answers its code and its
+ * (recognised by its registered brand symbol) answers its status and its
+ * translated `messageKey`, a `CustomException` answers its code and its
  * translated message, an `HTTPException` its status and message, anything
  * else 500 and `errors.internal-server-error`. An `HTTPException` thrown with
  * a `res` — `basicAuth` and `bearerAuth` throw one carrying `WWW-Authenticate`
@@ -74,6 +74,7 @@ export const createErrorHandler = <K extends LocaleKey = LocaleKey>(
 			detailed ? { debugMessage } : {};
 
 		if (isPolicyRefusal(err)) {
+			// Safe: `isPolicyRefusal` only admits an integer status from 400 to 599.
 			c.status(err.status as ContentfulStatusCode);
 			return c.json({
 				status: err.status,
