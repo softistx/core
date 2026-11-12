@@ -163,3 +163,79 @@ unknown HTTP method, or a malformed value for an allowed term. Each line is
 **Fix:** correct the value at that path. The default profile throws a
 `ZodError` for the same mistake; the restricted one maps it so a caller
 handles one error type.
+
+## Remote policy errors
+
+`remotePolicy()` reports every failure through `onError` as a
+`RemotePolicyError` with a `code`. The last good rules keep serving in each
+case; `current()` is `null` only until the first success.
+
+### `FETCH_FAILED`
+
+**When:** the network failed, a pull took longer than `timeoutMs`, the
+`token` function threw or hung, the key set fetch timed out or was malformed,
+or discovery of `jwks_uri` failed (including a discovered `jwks_uri` that is
+plain http, or a document naming another `issuer`). **Fix:** check `url`, the
+`token` function (it must settle within `timeoutMs`) and, with `issuer`,
+`${issuer}/.well-known/openid-configuration`; raise `timeoutMs` for a slow
+publisher. It retries on the next tick.
+
+### `HTTP_STATUS`
+
+**When:** the publisher answered something other than 200 or 304 (`401` for a
+bad token, `404` for a wrong `url`, `5xx` for an outage), or answered 304 to a
+request that sent no `If-None-Match`; a 304 then confirms nothing. **Fix:**
+correct the `token` or `url`; the message names the status.
+
+### `SIGNATURE`
+
+**When:** the body is not a valid compact JWS, the signature does not verify,
+the key is not in the key set, or the `alg` is not RS256, PS256, ES256 or
+EdDSA (HS256 is refused). A token without `kid` against a key set with several fitting keys (a
+rotation) is tried against each key; it is `SIGNATURE` only when none verifies,
+so put a `kid` on the publisher's tokens. **Fix:** make the publisher sign with an asymmetric
+key published at `jwksUri`.
+
+### `CLAIMS`
+
+**When:** `typ`, `aud` or `iss` differ from your options, the token is
+expired or not yet valid, or `ver`, `iat`, `exp` or `rules` is missing or
+malformed, or an equal `ver` arrives with different rules (bump `ver`).
+**Fix:** align `typ`, `audience` and `issuer` with the publisher; check both
+clocks.
+
+### `STALE_VERSION`
+
+**When:** the token's `ver` is lower than the held one (a rollback or a stale
+cache). **Fix:** none needed; publish a higher `ver` to change the rules.
+
+### `RULES_REFUSED`
+
+**When:** `rules` fail the restricted profile (`expression`, `keto`, `cors`...).
+The message lists the violations as in the sections above. **Fix:** correct the
+published document.
+
+### `STORE`
+
+**When:** the `PolicyStore` failed to read or write, or hung past `timeoutMs`;
+the stored copy no longer verifies, is refused by the live keys once they load
+(it is then dropped and subscribers hear `null`), is not yet valid (`nbf`), holds a key outside `trustedKeys`, or is
+further past its expiry than `maxStaleMs`; or the store file is malformed. A
+malformed `filePolicyStore` file reads `<path> is not a stored policy`, or the
+JSON parse error. **Fix:** check the path or client and the file's content
+(delete it to start clean); raise `maxStaleMs` if an outage legitimately
+outlasts it. A store failure leaves the serving copy alone; a copy dropped
+for the live keys or for `maxStaleMs` (also checked while serving) is gone, and
+`current()` is `null` until a pull succeeds. The next accepted change rewrites
+the stored copy.
+
+### `remotePolicy: give jwksUri, issuer, or both`
+
+**When:** the constructor got neither. It throws a `TypeError`. **Fix:** pass
+`jwksUri`, or `issuer` to discover it.
+
+### `remotePolicy: url must be https (http only for localhost, 127.0.0.1 or ::1)`
+
+**When:** `url`, `jwksUri` or `issuer` is `http:` on another host. It throws a
+`TypeError` at construction. **Fix:** use `https:`; for local development use
+`localhost`, `127.0.0.1` or `::1`.

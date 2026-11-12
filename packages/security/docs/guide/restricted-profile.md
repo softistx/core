@@ -1,7 +1,8 @@
 # Restricted profile and `PolicySource`
 
 The building block for rules that arrive from elsewhere. Nothing consumes a
-`PolicySource` yet; remote rules build on it in the next releases.
+`PolicySource` yet: the guards accept one in the next release, and
+[`remotePolicy()`](./remote-policy.md) is a source that pulls signed rules.
 
 ## What the profile accepts
 
