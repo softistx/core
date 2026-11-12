@@ -1,5 +1,17 @@
 # @nxgt/security
 
+## 4.5.0
+
+### Minor Changes
+
+- [#367](https://github.com/softistx/nxgt-core/pull/367) [`4728205`](https://github.com/softistx/nxgt-core/commit/4728205d7a29a9a2998901b1ce67b0f5844ea010) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add a `permissions` rule term (named permissions as alternatives, held when in `scope` and in the `permissions` claim when present), a backend-neutral `relations` term checked through a batched `RelationChecker` port, and `oryRelations()` in `integrations/{hono,graphql}/ory`. `keto` rules keep working as an alias and `ketoPermissions()` is now `oryRelations()` under its old name.
+  
+  Type change for custom providers: `PolicyPermissions.evaluatePermissions` is now optional (a provider may supply only `checkRelations`), so code that reads it must handle `undefined`.
+
+### Patch Changes
+
+- [#366](https://github.com/softistx/nxgt-core/pull/366) [`3e188c9`](https://github.com/softistx/nxgt-core/commit/3e188c9c8e85f4c813f5fc5a396530157e443906) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship a `docs/` folder with the package's roadmap.
+
 ## 4.4.0
 
 ### Minor Changes
