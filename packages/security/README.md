@@ -2,18 +2,27 @@
 
 A YAML/JSON rules engine for REST and GraphQL. The core (`policy`) is
 framework-agnostic; Hono and GraphQL glue live on their own subpaths so a
-REST-only consumer never pulls `graphql`. This package supersedes
-`@softistx/shared/policy`, which has been removed.
+REST-only consumer never pulls `graphql`.
+
+Upgrading from 4.x? See [Migrating to 5.0](./docs/guide/migrating-to-5.md).
 
 ## Install
 
+From the public npm registry, with no token and no registry entry:
+
 ```bash
+npm i @softistx/security
+# or
 bun add @softistx/security
 ```
 
-Public on npm, so it installs with no token and no registry entry. Every
-version is also on GitHub Packages: a project that maps the `@softistx` scope
-there for the other `@softistx/*` packages installs it from there, unchanged:
+It depends on no other `@softistx/*` package. Add `hono` when you import
+`…/integrations/hono` and `@nxgt/ory-sdk` when you import an `…/ory` or
+`…/keto` subpath; both are optional peers.
+
+Existing setups on GitHub Packages keep working: every version is also
+published there, so a project that maps the `@softistx` scope to it for the
+other `@softistx/*` packages installs this one from there, unchanged:
 
 ```toml
 [install.scopes]
@@ -532,10 +541,9 @@ Its `message` is the i18n key (`errors.forbidden`, `errors.unauthenticated`,
 the rule's `message`) and its `extensions` hold only `code` (plus
 `http.status` 503 for an outage): the rule's reason never reaches the client.
 It goes to `logger.error` and stays on the error as `debugMessage`, beside the
-`status`, `messageKey` and `errorCode` a Hono `PolicyRefusal` carries, so
-`isPolicyRefusal` (`@softistx/shared-exceptions`) recognises it and
-`createMaskError` / `createFormatError` (`@softistx/shared-graphql`) show
-`debugMessage` in development only.
+`status`, `messageKey` and `errorCode` a Hono `PolicyRefusal` carries, and the
+same brand, so an error mask that recognises the brand can translate
+`messageKey` and show `debugMessage` in development only.
 Fields with no rule entry are left untouched, except the root fields of
 `Query`, `Mutation` and `Subscription` under `global.unmatched: deny`, which
 are refused. A subscription field is checked twice: its `subscribe` function is
@@ -658,7 +666,7 @@ An Ory caller has **no** `authorities` and **no** `roles` — deliberately. Keto
 answers per object; the only way an `authorities:` group is satisfied is
 through the space-split `scope`.
 
-This module imports `stx-sdk` and is its own entrypoint: a service that
+This module imports `@nxgt/ory-sdk` and is its own entrypoint: a service that
 resolves callers some other way never loads it and never installs the optional
 peer.
 
@@ -734,9 +742,37 @@ answers the refusal's own status, with `messageKey` as a plain-text body.
 
 Keep `debugMessage` out of production responses: log it instead.
 
+`PolicyRefusalCode` (`'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' |
+'SERVICE_UNAVAILABLE'`) and `PolicyRefusalStatus` (`401 | 403 | 404 | 503`)
+type the two fields, for a body of your own:
+
+```ts
+import type {
+  PolicyRefusalCode,
+  PolicyRefusalStatus,
+} from '@softistx/security/integrations/hono';
+
+const titles: Record<PolicyRefusalCode, string> = {
+  UNAUTHENTICATED: 'Sign in',
+  FORBIDDEN: 'Not allowed',
+  NOT_FOUND: 'Not found',
+  SERVICE_UNAVAILABLE: 'Try again later',
+};
+const retryable = (status: PolicyRefusalStatus) => status === 503;
+```
+
 The decision logs go to the `logger` option (`PolicyLogger`: `info`, `warn`,
-`error`); there are none by default. This subpath needs `hono`, an optional
-peer: install it when you import `…/integrations/hono`.
+`error`); there are none by default:
+
+```ts
+import type { PolicyLogger } from '@softistx/security/policy';
+
+const logger: PolicyLogger = console; // or your app's logger
+app.use('/api/*', policyGuard(rawRules, { logger }));
+```
+
+This subpath needs `hono`, an optional peer: install it when you import
+`…/integrations/hono`.
 
 ### `oryRelations` for REST (`@softistx/security/integrations/hono/ory`)
 
@@ -761,7 +797,7 @@ only when a sequential walk would have reached it.
 ### `ketoPermissions` for REST (`@softistx/security/integrations/hono/keto`)
 
 What a rules file's `keto` terms need in order to be answerable. Own
-entrypoint, only REST module in this package that imports `stx-sdk`:
+entrypoint, only REST module in this package that imports `@nxgt/ory-sdk`:
 
 ```ts
 import { policyGuard } from '@softistx/security/integrations/hono';
@@ -781,7 +817,7 @@ The DNF walk itself is `evaluateRequirement` from `@nxgt/ory-sdk`, not a copy �
 so the rules file and `ketoCheck()` cannot disagree about
 `[[A, B], [C]]`.
 
-`stx-sdk` is an **optional** peer: a service whose rules file has no `keto`
+`@nxgt/ory-sdk` is an **optional** peer: a service whose rules file has no `keto`
 term never imports this subpath. A rule that carries a `keto` term with no
 evaluator supplied **throws**; it is never an allow.
 
