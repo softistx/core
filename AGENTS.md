@@ -171,7 +171,7 @@ already wired into `changeset:publish`, which runs
 first that fails; each lives in `scripts/artifacts/`, one module per
 responsibility, with a spec beside each pure one: `packages.ts` reads the
 workspace, `tarball.ts` a tarball's entries, `manifest.ts` its dependency
-fields, `siblings.ts` its sibling ranges against the workspace's `workspace:` specs, `registry.ts` asks npm, then `stale.ts`, `install.ts`, `load.ts`,
+fields, `siblings.ts` its sibling ranges against the workspace's `workspace:` specs, `registry.ts` asks npm, `npm.ts` the npm opt-in's dependencies, then `stale.ts`, `install.ts`, `load.ts`,
 `browser.ts` (the `browser` condition, which only this repository has),
 `classes.ts`, `imports.ts` (served by `declarations.ts`), `types.ts` (served by `resolve-types.ts`) and `emit.ts`. The split follows nxgt-janus's copy module for module, as
 nxgt-data's and nxgt-http's do, so a check added to one copy is a check to
@@ -552,6 +552,37 @@ Moved on 2026-11-05 (owner): the packages are private and live under the
 The cost is a token to install, in every CI job and every Docker build (a
 BuildKit secret, never a build arg). Before this move they were `@nxgt/*` on the
 public npmjs; those names get no new version.
+
+### A package can opt in to npm as well — CI only
+
+A package whose `package.json` carries `"nxgt": { "npm": true }` (today
+`@softistx/security` alone) is published to the public npm registry **in
+addition to** GitHub Packages, never instead: every consumer's `bunfig.toml`
+maps `@softistx` to GitHub Packages, so a version on npm alone would 404 for
+all of them. Its source `publishConfig` stays the GitHub Packages pair that
+`accessProblems` requires; `release.yml` publishes it there with the others.
+
+The npm side runs only in `.github/workflows/publish.yml`, on a pushed tag
+(`v*`, `**@*`), a published release or `workflow_dispatch`, with the
+organisation secret `NPM_TOKEN` (no `environment:`, no repository secret).
+There is no npm token on a laptop: never try a local npm publish. The
+workflow builds, runs `verify:artifacts`, runs
+`bun run scripts/publish.ts --registry npm`, then installs each opted-in
+version from npm in a scratch directory with no token and no GitHub
+registry, and imports it. `scripts/publish-npm.ts` packs the package, stages
+the tarball with `publishConfig` rewritten to npm and `public` and a
+`bunfig.toml` mapping the scope to npm with `$NPM_TOKEN`, and skips a version
+npm already serves (`GET /<name>/<version>`: 404 publishes, 200 skips,
+anything else throws), and a version GitHub Packages does not have yet
+(`isPublished`), so a `workflow_dispatch` on an unmerged branch never reaches
+npm first. npm's republish refusal (`EPUBLISHCONFLICT`, "cannot publish over
+the previously published version") is a skip; a 5xx still fails. It creates
+no tag: the tag is what started it.
+
+`verify-artifacts` (`scripts/artifacts/npm.ts`) refuses an opted-in package
+that lists an `@softistx/*` in `dependencies` or `peerDependencies`, optional
+peers included: a consumer installing from npm cannot reach GitHub Packages.
+Publish that dependency to npm first, or drop it.
 
 ### An asset is only shipped if it is outside `dist`
 

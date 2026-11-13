@@ -11,7 +11,9 @@ REST-only consumer never pulls `graphql`. This package supersedes
 bun add @softistx/security
 ```
 
-Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+Public on npm, so it installs with no token and no registry entry. Every
+version is also on GitHub Packages: a project that maps the `@softistx` scope
+there for the other `@softistx/*` packages installs it from there, unchanged:
 
 ```toml
 [install.scopes]

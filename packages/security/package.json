@@ -92,6 +92,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"nxgt": {
+		"npm": true,
 		"entrypoints": [
 			"src/index.ts",
 			"src/policy/index.ts",
