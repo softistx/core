@@ -19,8 +19,9 @@ bun add @softistx/security
 It depends on no other `@softistx/*` package. Add `hono` when you import
 `…/integrations/hono` and `@nxgt/ory-sdk` when you import an `…/ory` or
 `…/keto` subpath; both are optional peers. A GraphQL app installs `graphql`
-itself (16.9+ or 17), also an optional peer, needed by `…/policy/graphql` and
-`…/policy/coverage`.
+itself (16.9+ or 17), also an optional peer, needed by every GraphQL subpath
+(`…/policy/graphql`, `…/policy/coverage`, and `…/integrations/graphql/*` for
+its types).
 
 Existing setups on GitHub Packages keep working: every version is also
 published there, so a project that maps the `@softistx` scope to it for the
