@@ -1,5 +1,11 @@
 # @nxgt/shared-exceptions
 
+## 1.3.0
+
+### Minor Changes
+
+- [#386](https://github.com/softistx/nxgt-core/pull/386) [`3ab148e`](https://github.com/softistx/nxgt-core/commit/3ab148e79a37769c72b8c9e8b1a1e07fff03afe0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New `isPolicyRefusal(err)`, `POLICY_REFUSAL` and `PolicyRefusalShape`: recognise the 5.0 `PolicyRefusal` of `@softistx/security` by its registered brand symbol plus an integer 400-599 `status`, a string `messageKey` and a string `errorCode`, without importing that package. Used by the `shared-hono` and `shared-graphql` error handlers.
+
 ## 1.2.0
 
 ### Minor Changes
