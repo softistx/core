@@ -1,13 +1,13 @@
 # Migrating from 4.x to 5.0
 
-5.0 makes `@softistx/security` stand alone: it installs from the public npm
-registry with no token, depends on no other `@softistx/*` package, and its
-refusals carry their own error class. Each section below is one breaking
+5.0 makes `@softistx/security` stand alone: it depends on no other
+`@softistx/*` package, and its refusals carry their own error class. It is
+published to GitHub Packages, as 4.x was. Each section below is one breaking
 change, with the 4.x code and the 5.0 code side by side.
 
 Upgrade checklist:
 
-1. [Install from npm or keep GitHub Packages](#install-from-npm-or-from-github-packages).
+1. [Install from GitHub Packages, as before](#install-from-github-packages).
 2. [Fix unknown top-level keys in your rules files](#unknown-top-level-keys-throw).
 3. [Recognise `PolicyRefusal` in your error handler](#policyrefusal-replaces-the-shared-exception).
 4. [Expect the refusal's own status without an error handler](#a-refusal-answers-its-status-without-an-error-handler).
@@ -16,12 +16,10 @@ Upgrade checklist:
 7. [Add `hono` to a service that uses the Hono guard](#hono-is-an-optional-peer).
 8. [Put the claims where the guard reads them](#no-other-softistx-package-is-installed).
 
-## Install from npm or from GitHub Packages
+## Install from GitHub Packages
 
-4.x was published to GitHub Packages only, so every install needed a token
-and a scope entry. 5.0 is on the public npm registry too.
-
-Before (4.x):
+`@softistx/security` is published to GitHub Packages, and 5.0 installs the
+same way 4.x did. The `@softistx` scope maps to GitHub Packages with a token:
 
 ```toml
 # bunfig.toml
@@ -30,24 +28,11 @@ Before (4.x):
 ```
 
 ```bash
-GITHUB_TOKEN=... bun add @softistx/security@^4
-```
-
-After (5.0), from npm, with no scope entry and no token:
-
-```bash
-npm i @softistx/security
-# or
-bun add @softistx/security
-```
-
-Every 5.x version is still published to GitHub Packages too. A project that
-maps the `@softistx` scope there for other `@softistx/*` packages keeps its
-`bunfig.toml` (or `.npmrc`) unchanged and installs 5.0 from there:
-
-```bash
 GITHUB_TOKEN=... bun add @softistx/security@^5
 ```
+
+No change to the install is needed to move from 4.x to 5.0: keep the scope
+entry, and raise the range to `^5`.
 
 ## Unknown top-level keys throw
 

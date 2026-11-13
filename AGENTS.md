@@ -557,8 +557,10 @@ public npmjs; those names get no new version.
 
 ### A package can opt in to npm as well — CI only
 
-A package whose `package.json` carries `"nxgt": { "npm": true }` (today
-`@softistx/security` alone) is published to the public npm registry **in
+No @softistx package opts in: the owner decided on 2026-11-12 that @softistx stays on GitHub Packages; only @alxia publishes to npm.
+
+A package whose `package.json` carries `"nxgt": { "npm": true }` (none today)
+is published to the public npm registry **in
 addition to** GitHub Packages, never instead: every consumer's `bunfig.toml`
 maps `@softistx` to GitHub Packages, so a version on npm alone would 404 for
 all of them. Its source `publishConfig` stays the GitHub Packages pair that
