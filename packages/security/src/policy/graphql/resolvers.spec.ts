@@ -8,6 +8,7 @@ import {
 	graphql,
 } from 'graphql';
 import type { Rules } from '../rules.schema';
+import { reasonOf } from './refusal.fixtures';
 import { applyGraphqlPolicy, NonNullRuleFieldError } from './resolvers';
 
 function buildSchema() {
@@ -128,7 +129,7 @@ describe('applyGraphqlPolicy', () => {
 
 		expect(result.data?.['me']).toEqual({ email: null });
 		expect(result.errors).toHaveLength(1);
-		expect(result.errors?.[0]?.message).toContain('Insufficient authorities');
+		expect(reasonOf(result.errors?.[0])).toContain('Insufficient authorities');
 		expect(result.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
 	});
 
@@ -278,7 +279,9 @@ describe('applyGraphqlPolicy', () => {
 
 			expect(result.data).toEqual({ me: null });
 			expect(result.errors).toHaveLength(1);
-			expect(result.errors?.[0]?.message).toContain('Insufficient authorities');
+			expect(reasonOf(result.errors?.[0])).toContain(
+				'Insufficient authorities',
+			);
 		});
 	});
 });
@@ -411,5 +414,23 @@ describe('applyGraphqlPolicy — the permissions provider is called lazily', () 
 		}
 		// Two rungs, two resolutions: one call each, with that request's context.
 		expect(calls).toEqual([{ n: 1 }, { n: 2 }]);
+	});
+});
+
+describe('applyGraphqlPolicy — top-level keys', () => {
+	it('throws on an unknown top-level key, naming it', () => {
+		const schema = new GraphQLSchema({
+			query: new GraphQLObjectType({
+				name: 'Query',
+				fields: { me: { type: GraphQLString } },
+			}),
+		});
+		expect(() =>
+			applyGraphqlPolicy(
+				schema,
+				{ graphq: { Query: { me: { authenticated: true } } } },
+				{ getClaims: () => ({ sub: 'user-1' }) },
+			),
+		).toThrow(/graphq/);
 	});
 });

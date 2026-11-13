@@ -3,7 +3,12 @@ import {
 	type TranslationContext,
 	translate as translateBase,
 } from '@softistx/i18n';
-import { CustomException, ErrorCode } from '@softistx/shared-exceptions';
+import {
+	CustomException,
+	ErrorCode,
+	isPolicyRefusal,
+	type PolicyRefusalShape,
+} from '@softistx/shared-exceptions';
 import { MONGO_UTILS, mongoose } from '@softistx/shared-mongo';
 import { GraphQLError } from 'graphql';
 import type { MaskError } from 'graphql-yoga';
@@ -69,6 +74,9 @@ export function createMaskError<K extends LocaleKey>(
 			});
 		}
 
+		if (isPolicyRefusal(original))
+			return located(refusalError(original, translate, isDev), error);
+
 		if (
 			original instanceof CustomException ||
 			original instanceof mongoose.MongooseError
@@ -109,6 +117,23 @@ function exceptionError<K extends LocaleKey>(
 			},
 		},
 	);
+}
+
+/** A `@softistx/security` 5.0 `PolicyRefusal`, as the error a client reads. */
+function refusalError<K extends LocaleKey>(
+	refusal: PolicyRefusalShape,
+	translate: Translate<K>,
+	isDev: boolean | undefined,
+): GraphQLError {
+	return new GraphQLError(translate(refusal.messageKey as K), {
+		extensions: {
+			code: refusal.errorCode,
+			http: { status: refusal.status },
+			...(isDev && refusal.debugMessage
+				? { debugMessage: refusal.debugMessage }
+				: {}),
+		},
+	});
 }
 
 /** `masked` again, at the place `error` happened. */

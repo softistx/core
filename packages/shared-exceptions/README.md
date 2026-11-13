@@ -78,6 +78,24 @@ app.post('/', zValidator('json', Schema, zErrorHandling), handler);
 A failed parse becomes `CustomException.badRequest` with
 `'errors.validation-failed'`, not Zod's own error object.
 
+## Recognising a policy refusal
+
+`@softistx/security` 5.0 throws a `PolicyRefusal`. `isPolicyRefusal` recognises
+it by the registered symbol `POLICY_REFUSAL`
+(`Symbol.for('@softistx/security/policy-refusal')`, set to `true`) plus an
+integer `status` from 400 to 599, a string `messageKey` and a string
+`errorCode`. It imports nothing from `@softistx/security`, and works across
+duplicate copies of it. An error with those fields but no brand is not one.
+
+```ts
+import { isPolicyRefusal } from '@softistx/shared-exceptions';
+
+if (isPolicyRefusal(err)) {
+  // err: PolicyRefusalShape
+  return { status: err.status, code: err.errorCode, key: err.messageKey };
+}
+```
+
 ## Things that bite
 
 - **`code` is a number.** Treating it as `ErrorCode` (a string) and passing it

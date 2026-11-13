@@ -1,8 +1,9 @@
-import { GraphQLError } from 'graphql';
+import { callerOf } from '../caller';
 import type { PolicyClaims } from '../claims.types';
 import type { CompiledPolicy } from '../compile';
 import { isAuthenticated } from '../evaluation.utils';
 import { lazyKetoDeps } from '../keto-rungs';
+import { NOOP_LOGGER, type PolicyLogger } from '../logger';
 import type {
 	PermissionEvaluator,
 	PolicySubject,
@@ -10,6 +11,7 @@ import type {
 } from '../permissions.types';
 import type { EvaluateResult } from '../rest/evaluator';
 import { evaluateGraphql } from './evaluator';
+import { graphqlRefusal } from './refusal';
 
 export interface GuardOptions {
 	/**
@@ -37,6 +39,15 @@ export interface GuardOptions {
 		evaluatePermissions?: PermissionEvaluator;
 		checkRelations?: RelationChecker;
 	};
+
+	/**
+	 * Where the refusals (`DENY` and `UNAUTHENTICATED`, at `error`, the field
+	 * and the rule's reason, the caller too on a `DENY`), a policy outage (a
+	 * `PolicySource` holding no policy) and a skipped `strict` check are
+	 * logged. Unlike the Hono guard it logs no `ALLOW`, which would be one line
+	 * per resolved field. Logs nothing by default.
+	 */
+	logger?: PolicyLogger;
 }
 
 /** One call of a resolver or a `subscribe` function: the type, the field and the four arguments. */
@@ -100,20 +111,39 @@ export function decideUnmatched(
  * was already wrong; with a Keto rung it would also mean asking Keto about
  * nobody. `denial` is only ever set by a Keto rung, so an authority or
  * expression refusal throws exactly what it always did.
+ *
+ * The client reads the message key, never the rule's reason: the reason goes to
+ * `logger.error` and stays on the error as `debugMessage` (see
+ * `graphqlRefusal`), as the Hono guard keeps it.
  */
-export function assertAllowed(result: EvaluateResult): void {
+export function assertAllowed(
+	result: EvaluateResult,
+	field: string,
+	logger: PolicyLogger = NOOP_LOGGER,
+	claims: () => PolicyClaims = () => ({}) as PolicyClaims,
+): void {
 	if (result.decision === 'UNAUTHENTICATED') {
-		throw new GraphQLError(result.message ?? 'errors.unauthenticated', {
-			extensions: { code: 'UNAUTHENTICATED', reason: result.reason },
-		});
+		logger.error(`Policy UNAUTHENTICATED: ${field}, reason: ${result.reason}`);
+		throw graphqlRefusal(
+			'UNAUTHENTICATED',
+			result.message ?? 'errors.unauthenticated',
+			result.reason,
+		);
 	}
 	if (result.decision === 'DENY') {
+		logger.error(
+			`Policy DENY: ${field}, user: ${callerOf(claims())}, reason: ${result.reason}`,
+		);
 		throw result.denial
-			? new GraphQLError(result.message ?? 'errors.not-found', {
-					extensions: { code: result.denial, reason: result.reason },
-				})
-			: new GraphQLError(result.reason, {
-					extensions: { code: 'FORBIDDEN' },
-				});
+			? graphqlRefusal(
+					result.denial,
+					result.message ?? 'errors.not-found',
+					result.reason,
+				)
+			: graphqlRefusal(
+					'FORBIDDEN',
+					result.message ?? 'errors.forbidden',
+					result.reason,
+				);
 	}
 }

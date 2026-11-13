@@ -1,5 +1,4 @@
-import { describe, expect, it, spyOn } from 'bun:test';
-import { logger } from '@softistx/shared-logging';
+import { describe, expect, it } from 'bun:test';
 import {
 	GraphQLNonNull,
 	GraphQLObjectType,
@@ -8,7 +7,9 @@ import {
 	parse,
 	subscribe,
 } from 'graphql';
+import { recordingLogger } from '../logger.fixtures';
 import { mutableSource } from '../source/mutable-source.fixtures';
+import { OUTAGE_MESSAGE } from '../source/outage';
 import { applyGraphqlPolicy } from './resolvers';
 import { buildCountingSchema, run } from './source-guard.fixtures';
 
@@ -283,47 +284,39 @@ describe('applyGraphqlPolicy over a PolicySource: outage and options', () => {
 	it('logs the outage once per withdrawal, not once per call', async () => {
 		const { schema } = buildCountingSchema();
 		const held = mutableSource(allowNamed);
+		const { logger, lines } = recordingLogger();
 		const guarded = applyGraphqlPolicy(schema, held.source, {
 			getClaims: signedIn,
+			logger,
 		});
-		const spy = spyOn(logger, 'error').mockImplementation(
-			(() => logger) as never,
-		);
-		try {
-			held.set(null);
-			for (let i = 0; i < 3; i++) await run(guarded, '{ named open }');
-			expect(spy).toHaveBeenCalledTimes(1);
-			held.set(allowNamed);
-			await run(guarded, '{ named }');
-			held.set(null);
-			await run(guarded, '{ named }');
-			expect(spy).toHaveBeenCalledTimes(2);
-		} finally {
-			spy.mockRestore();
-		}
+		held.set(null);
+		for (let i = 0; i < 3; i++) await run(guarded, '{ named open }');
+		expect(lines.error).toEqual([OUTAGE_MESSAGE]);
+		held.set(allowNamed);
+		await run(guarded, '{ named }');
+		held.set(null);
+		await run(guarded, '{ named }');
+		expect(lines.error).toEqual([OUTAGE_MESSAGE, OUTAGE_MESSAGE]);
 	});
 
 	it('warns that strict is skipped in source mode, only when it is passed as true', () => {
 		const { schema } = buildCountingSchema();
-		const spy = spyOn(logger, 'warn').mockImplementation(
-			(() => logger) as never,
-		);
-		try {
-			const source = mutableSource(allowNamed).source;
-			applyGraphqlPolicy(schema, source, { getClaims: signedIn });
-			applyGraphqlPolicy(schema, source, {
-				getClaims: signedIn,
-				strict: false,
-			});
-			expect(spy).not.toHaveBeenCalled();
-			applyGraphqlPolicy(schema, source, {
-				getClaims: signedIn,
-				strict: true,
-			});
-			expect(spy).toHaveBeenCalledTimes(1);
-		} finally {
-			spy.mockRestore();
-		}
+		const { logger, lines } = recordingLogger();
+		const source = mutableSource(allowNamed).source;
+		applyGraphqlPolicy(schema, source, { getClaims: signedIn, logger });
+		applyGraphqlPolicy(schema, source, {
+			getClaims: signedIn,
+			strict: false,
+			logger,
+		});
+		expect(lines.warn).toEqual([]);
+		applyGraphqlPolicy(schema, source, {
+			getClaims: signedIn,
+			strict: true,
+			logger,
+		});
+		expect(lines.warn).toHaveLength(1);
+		applyGraphqlPolicy(schema, source, { getClaims: signedIn, strict: true });
 	});
 
 	it('uses fieldResolver and subscribeFieldResolver for fields without their own', async () => {

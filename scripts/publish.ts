@@ -23,11 +23,23 @@
  *
  * Credentials come from `bunfig.toml`, which reads `$GITHUB_TOKEN` from the
  * environment (GitHub Packages). Nothing is written to `~/.npmrc`.
+ *
+ * `--registry npm` is the other target: it publishes only the packages that
+ * opt in with `"nxgt": { "npm": true }`, to the public npm registry, with
+ * `$NPM_TOKEN`, and creates no tag (the tag is what started it). It runs in
+ * CI only, from `.github/workflows/publish.yml`; `scripts/publish-npm.ts`
+ * says how and why those packages go to both registries.
  */
 
 import { appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { $ } from 'bun';
+import {
+	optsInToNpm,
+	publishAllToNpm,
+	type Target,
+	targetOf,
+} from './publish-npm';
 
 /** One NDJSON event `changesets/action@v2` reads from `$CHANGESETS_OUTPUT`. */
 export function changesetsGitTagEvent(
@@ -45,10 +57,38 @@ export async function appendChangesetsOutput(
 	await appendFile(outputPath, changesetsGitTagEvent(packageName, tag));
 }
 
+/**
+ * Creates the release tag `<name>@<version>` at `HEAD`, annotated, the way
+ * `changeset publish` would. Annotated because a lightweight tag is invisible
+ * to `git push --follow-tags` (and skipped by `changeset tag`), so it never
+ * reaches GitHub and `publish.yml` never fires. `--force` because a re-run
+ * after a partial failure must not stop on a tag it already made.
+ */
+export function createReleaseTag(
+	tag: string,
+	cwd: string,
+): Promise<{ exitCode: number; stderr: Buffer }> {
+	return $`git tag -a -f -m ${tag} ${tag}`.cwd(cwd).quiet().nothrow();
+}
+
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const REGISTRY = 'https://npm.pkg.github.com';
 
-type Pkg = { name: string; version: string; dir: string; deps: Set<string> };
+type Pkg = {
+	name: string;
+	version: string;
+	dir: string;
+	deps: Set<string>;
+	npm: boolean;
+};
+
+/** The packages a target publishes: every one to GitHub Packages, the opted-in ones to npm. */
+export function forTarget<P extends { npm: boolean }>(
+	pkgs: readonly P[],
+	target: Target,
+): P[] {
+	return target === 'npm' ? pkgs.filter((p) => p.npm) : [...pkgs];
+}
 
 async function readPackages(): Promise<Pkg[]> {
 	const pkgs: Pkg[] = [];
@@ -68,6 +108,7 @@ async function readPackages(): Promise<Pkg[]> {
 			version: m.version,
 			dir: join(ROOT, rel.replace(/\/package\.json$/, '')),
 			deps,
+			npm: optsInToNpm(m),
 		});
 	}
 	return pkgs;
@@ -130,7 +171,11 @@ export async function isPublished(
 }
 
 async function main(): Promise<void> {
-	const packages = inDependencyOrder(await readPackages());
+	const target = targetOf(process.argv.slice(2));
+	const packages = forTarget(inDependencyOrder(await readPackages()), target);
+	if (target === 'npm') {
+		return publishAllToNpm(packages, { onGithub: isPublished });
+	}
 	let published = 0;
 	let failed = 0;
 	const changesetsOutput = process.env['CHANGESETS_OUTPUT'];
@@ -148,14 +193,8 @@ async function main(): Promise<void> {
 			published++;
 			console.log(`  published ${pkg.name}@${pkg.version}`);
 
-			// `changesets/action` pushes this tag straight after, so create it
-			// here the way `changeset publish` would. `--force` because a re-run
-			// after a partial failure must not stop on a tag it already made.
 			const tag = `${pkg.name}@${pkg.version}`;
-			const tagged = await $`git tag --force ${tag}`
-				.cwd(ROOT)
-				.quiet()
-				.nothrow();
+			const tagged = await createReleaseTag(tag, ROOT);
 			if (tagged.exitCode !== 0) {
 				console.error(`  warning   could not tag ${tag}`);
 				console.error(`            ${tagged.stderr.toString().trim()}`);

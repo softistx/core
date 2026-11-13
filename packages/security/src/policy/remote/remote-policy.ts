@@ -1,3 +1,4 @@
+import { NOOP_LOGGER } from '../logger';
 import { policySource } from '../source';
 import { type CycleContext, pullOnce } from './cycle';
 import {
@@ -15,8 +16,6 @@ import type {
 	RemotePolicyOptions,
 } from './types';
 import { assertOptions } from './validate';
-
-const NOOP_LOGGER: RemotePolicyLogger = { info() {}, warn() {}, error() {} };
 
 interface ContextDeps {
 	fetchImpl: typeof fetch;

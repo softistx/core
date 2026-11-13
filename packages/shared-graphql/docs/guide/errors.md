@@ -58,6 +58,7 @@ new ApolloServer({ formatError: createFormatError(translate, isProduction) });
 | Thrown | `extensions.code` | HTTP status (`extensions.http`, not in the body) | message |
 | --- | --- | --- | --- |
 | a `denial()` | its code | 401, 403 or 404 | its key, translated with your `translate` |
+| a `@softistx/security` 5.0 `PolicyRefusal` | its `errorCode` | its `status` | `messageKey`, translated |
 | `CustomException.unauthenticated()` | `UNAUTHENTICATED` | 401 | translated key |
 | `CustomException.forbidden()` | `FORBIDDEN` | 403 | translated key |
 | `CustomException.notFound()` | `NOT_FOUND` | 404 | translated key |
@@ -144,6 +145,20 @@ new ApolloServer({
 Left out or `false`, the client receives everything above, `debugMessage` and
 the stack trace included. Log on the server what you need to read there: the
 client no longer carries it in production.
+
+## A policy refusal
+
+The `PolicyRefusal` of `@softistx/security` 5.0 is recognised by its registered
+brand symbol (no import of `@softistx/security`). Both builders translate its
+`messageKey`, set `extensions.code` to its `errorCode` and `extensions.http.status`
+to its `status`; `debugMessage` is kept only in development. `createFormatError`
+sets `http.status` for a refusal although its `CustomException` branch does not:
+this is deliberate, so a 401 or 503 reaches the client's HTTP status.
+
+```ts
+// thrown with status 403, messageKey 'errors.forbidden', errorCode 'FORBIDDEN'
+// -> { message: 'Forbidden', extensions: { code: 'FORBIDDEN', http: { status: 403 } } }
+```
 
 ## An outage is a 503, never a denial
 

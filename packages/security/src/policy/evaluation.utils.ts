@@ -2,7 +2,7 @@ import type { PolicyClaims } from './claims.types';
 import type { RuleEntry } from './rules.schema';
 
 /** Compile a JS expression body into a callable Function — kept local so this
- * package has no dependency on `@softistx/shared` just for a one-line helper. */
+ * package needs no other dependency for a one-line helper. */
 export const compileFunction = <T = (...args: unknown[]) => unknown>(
 	body: string,
 	...args: string[]

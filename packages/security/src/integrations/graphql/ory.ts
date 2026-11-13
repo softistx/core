@@ -13,11 +13,11 @@ interface OryGraphqlContext {
  * entrypoint for the same reason: a server whose rules ask for no relation
  * never resolves the optional `@nxgt/ory-sdk` peer.
  *
- * It reads two things `@softistx/shared-graphql` already puts on the context:
+ * It reads two things your auth middleware puts on the GraphQL context:
  *
- * - `ory.subject`, the caller — from `useOryAuth(ory)`.
- * - `ketoChecks`, the per-request `DataLoader` — from `useKetoChecks(ory)`,
- *   registered **before** this runs.
+ * - `ory.subject`, the caller.
+ * - `ketoChecks`, the per-request `DataLoader` of Keto checks, set **before**
+ *   this runs.
  *
  * ```ts
  * applyGraphqlPolicy(schema, rawRules, {

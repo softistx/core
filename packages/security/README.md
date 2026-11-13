@@ -2,16 +2,30 @@
 
 A YAML/JSON rules engine for REST and GraphQL. The core (`policy`) is
 framework-agnostic; Hono and GraphQL glue live on their own subpaths so a
-REST-only consumer never pulls `graphql`. This package supersedes
-`@softistx/shared/policy`, which has been removed.
+REST-only consumer never pulls `graphql`.
+
+Upgrading from 4.x? See [Migrating to 5.0](./docs/guide/migrating-to-5.md).
 
 ## Install
 
+From the public npm registry, with no token and no registry entry:
+
 ```bash
+npm i @softistx/security
+# or
 bun add @softistx/security
 ```
 
-Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+It depends on no other `@softistx/*` package. Add `hono` when you import
+`…/integrations/hono` and `@nxgt/ory-sdk` when you import an `…/ory` or
+`…/keto` subpath; both are optional peers. A GraphQL app installs `graphql`
+itself (16.9+ or 17), also an optional peer, needed by every GraphQL subpath
+(`…/policy/graphql`, `…/policy/coverage`, and `…/integrations/graphql/*` for
+its types).
+
+Existing setups on GitHub Packages keep working: every version is also
+published there, so a project that maps the `@softistx` scope to it for the
+other `@softistx/*` packages installs this one from there, unchanged:
 
 ```toml
 [install.scopes]
@@ -28,10 +42,10 @@ installs with either.
 | --- | --- |
 | `@softistx/security` | re-exports `./policy` — `import { evaluateRest } from '@softistx/security'` is the same as `…/policy` |
 | `@softistx/security/policy` | parse, compile, `evaluateRest` / `evaluateGraphql` |
-| `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions; takes raw rules or a `PolicySource` |
+| `@softistx/security/policy/graphql` | `applyGraphqlPolicy` and its options (`GuardOptions`: `getClaims`, `permissions`, `logger`; plus `strict`, `fieldResolver`, `subscribeFieldResolver`) — wrap a schema's resolvers and subscriptions; takes raw rules or a `PolicySource` |
 | `@softistx/security/policy/coverage` | `coverage`, `graphqlOperations` — which operations the rules name; no Bun, runs in a browser or an edge runtime |
 | `@softistx/security/policy/remote` | `remotePolicy`, `filePolicyStore`, `RemotePolicyError`, `RemotePolicyConfigError`, `PolicyStore`, `StoredPolicy` and the option types — a `PolicySource` that pulls signed rules; the only subpath that loads `jose` |
-| `@softistx/security/integrations/hono` | `policyGuard` — takes raw rules or a `PolicySource` |
+| `@softistx/security/integrations/hono` | `policyGuard` (options `getClaims`, `permissions`, `logger`), `PolicyRefusal` — what it throws, `POLICY_CLAIMS_KEY` — where it reads the claims; takes raw rules or a `PolicySource`; needs the optional `hono` peer |
 | `@softistx/security/integrations/ory` | `claimsFromOryPrincipal` — the one mapper |
 | `@softistx/security/integrations/hono/ory` | `oryRelations()` for REST — the `relations` and `keto` backend |
 | `@softistx/security/integrations/graphql/ory` | `oryRelations()` for GraphQL |
@@ -81,6 +95,21 @@ Most Hono services never call the evaluator themselves:
 
 ### Rules document
 
+A document's top level holds `global`, `rest` and `graphql`; any other key
+throws, naming it. Keys starting with `x-` are the exception: they hold YAML
+anchors and are dropped from the parsed result. The restricted profile
+(`remotePolicy`, `parseRules(raw, { profile: 'restricted' })`) still refuses
+them: a signed document is JSON and has no anchors.
+
+```yaml
+x-rungs:
+  admin: &admin
+    authorities: [[ADMIN]]
+rest:
+  /users:
+    GET: *admin
+```
+
 REST rules are keyed by path pattern first, then by HTTP method
 (`rest./users/:id.GET`, not `rest.GET./users/:id`) — mirroring the OpenAPI
 `paths` object. Path patterns are an open dictionary; each path's methods are
@@ -116,8 +145,7 @@ naming methods — see below.
 **Declarative-only fields:** `global.rateLimit`, `global.cors`,
 `global.providers`, and the per-rule `cors` / `rateLimit` overrides validate
 and round-trip, but no evaluator in this package reads them. Real CORS and
-rate-limiting still live in each app's middleware (e.g.
-`@softistx/shared-hono`'s `rateLimiter()`). Treat them as reserved, not live
+rate-limiting still live in each app's own middleware. Treat them as reserved, not live
 configuration.
 
 **`expression.value` is an arbitrary JS string**, so JSON Schema cannot offer
@@ -417,7 +445,7 @@ the [guide](./docs/guide/remote-policy.md#startup)).
 | `store` | a `PolicyStore` (`read`, `write`) that survives restarts; `filePolicyStore(path)` writes atomically. Trust it like the code |
 | `trustedKeys` | JWK thumbprints a stored key set may hold; any other key and the stored copy is ignored |
 | `maxStaleMs` | how long past `exp` a stored copy is still served, default 24 h; `Infinity` never refuses |
-| `logger` | `{ info, warn, error }` |
+| `logger` | a `PolicyLogger` (`{ info, warn, error }`; `import type { PolicyLogger } from '@softistx/security/policy'`); logs nothing by default |
 | `onChange`, `onError` | `({ ver, previousVer })` after the subscribers; `(RemotePolicyError)` on every failed pull |
 | `fetch`, `now` | injectable, for tests |
 
@@ -492,6 +520,7 @@ const rawRules = await loadRawRulesFromEnv({ envVar: 'RULES_FILE', fallbackPath:
 
 const schema = applyGraphqlPolicy(rawSchema, rawRules, {
 	getClaims: (context) => (context as { claims: PolicyClaims }).claims,
+	logger: console, // optional; the default logs nothing
 });
 ```
 
@@ -503,6 +532,7 @@ Options (`ApplyGraphqlPolicyOptions`, which extends `GuardOptions`):
 | Option | Meaning |
 | --- | --- |
 | `getClaims(context)` | required (`GuardOptions`): the caller's claims from the resolver context |
+| `logger` | (`GuardOptions`) a `PolicyLogger` (`{ info, warn, error }`, e.g. `console`) for a policy outage and a skipped `strict`; default a no-op that logs nothing |
 | `permissions(context)` | (`GuardOptions`) the subject and relation backend for `keto` / `relations` rules, e.g. `oryRelations()` |
 | `strict` | default `true`: throw `NonNullRuleFieldError` for a rule-covered non-null field |
 | `fieldResolver` | the fallback for a guarded field with no `resolve`; default `defaultFieldResolver` |
@@ -512,6 +542,13 @@ For every `typeName.fieldName` covered by a rule, the resolver is replaced with
 a wrapper that runs the same authorities + expression check as
 `evaluateGraphql`, delegating to the original (or `defaultFieldResolver`) on
 ALLOW, and throwing a `GraphQLError` (`extensions.code: 'FORBIDDEN'`) on DENY.
+Its `message` is the i18n key (`errors.forbidden`, `errors.unauthenticated`,
+the rule's `message`) and its `extensions` hold only `code` (plus
+`http.status` 503 for an outage): the rule's reason never reaches the client.
+It goes to `logger.error` and stays on the error as `debugMessage`, beside the
+`status`, `messageKey` and `errorCode` a Hono `PolicyRefusal` carries, and the
+same brand, so an error mask that recognises the brand can translate
+`messageKey` and show `debugMessage` in development only.
 Fields with no rule entry are left untouched, except the root fields of
 `Query`, `Mutation` and `Subscription` under `global.unmatched: deny`, which
 are refused. A subscription field is checked twice: its `subscribe` function is
@@ -582,11 +619,9 @@ operation that is neither `METHOD /path` nor `Type.field`. For a route table,
 ## Trusted gateway (`@softistx/security/gateway`)
 
 Which gateway may name the caller in data the client could otherwise write —
-the `X-User-*` headers `@softistx/shared-hono`'s `currentUser()` reads, the
-`extensions` `@softistx/shared-graphql`'s `useAuth()` reads. Both packages take a
-`trustedGateway` and re-export `gatewaySecret`, `GATEWAY_SECRET_HEADER` and
-the types, so one secret means the same thing to a REST and a GraphQL
-service.
+the `X-User-*` headers a REST auth middleware reads, the `extensions` a
+GraphQL one reads. Give both middlewares the same `trustedGateway`, so one
+secret means the same thing to a REST and a GraphQL service.
 
 ```ts
 import { gatewaySecret } from '@softistx/security/gateway';
@@ -608,8 +643,6 @@ await trustedGateway(request.headers); // true only with the secret in x-gateway
   second argument is a `GatewayTrustSite`) is the `TypeError` a middleware
   throws when it was given no `trustedGateway`; `assertGatewaySecret(secret,
   caller)` is the 16-character check, for a helper that *sends* the secret.
-  Both packages above export a `requireGatewayTrust(options, caller)` of
-  their own that fills in the site for you.
 
 It imports nothing, so a service that uses only this pays for nothing else.
 
@@ -619,10 +652,9 @@ It imports nothing, so a service that uses only this pays for nothing else.
 
 The one mapper from a resolved Ory caller to the `PolicyClaims` a rule sees.
 
-There were two, and they had drifted. `oryAuth()` in `@softistx/shared-hono` wrote
-`exp` as an **ISO string** into a field declared `number`; `useOryAuth()` in
-`@softistx/shared-graphql` wrote it as seconds but dropped `email_verified`, `aal`
-and `aud`. The same caller reached the same rule as two different objects
+There were two, and they had drifted. The REST auth middleware wrote `exp` as
+an **ISO string** into a field declared `number`; the GraphQL one wrote it as
+seconds but dropped `email_verified`, `aal` and `aud`. The same caller reached the same rule as two different objects
 depending on the transport, so `expression: "claims.aal === 'aal2'"` guarded a
 REST route and silently guarded nothing on a GraphQL field. Both middlewares
 call this now.
@@ -639,7 +671,7 @@ An Ory caller has **no** `authorities` and **no** `roles` — deliberately. Keto
 answers per object; the only way an `authorities:` group is satisfied is
 through the space-split `scope`.
 
-This module imports `stx-sdk` and is its own entrypoint: a service that
+This module imports `@nxgt/ory-sdk` and is its own entrypoint: a service that
 resolves callers some other way never loads it and never installs the optional
 peer.
 
@@ -647,11 +679,30 @@ peer.
 
 ```ts
 import { loadRawRulesFromEnv } from '@softistx/security/policy';
-import { policyGuard } from '@softistx/security/integrations/hono';
+import {
+  POLICY_CLAIMS_KEY,
+  PolicyRefusal,
+  policyGuard,
+} from '@softistx/security/integrations/hono';
 
 const rawRules = await loadRawRulesFromEnv({ envVar: 'RULES_FILE', fallbackPath: 'rules.yaml' });
-app.use('/api/*', bearerAuth(), policyGuard(rawRules));
+
+// Your auth middleware puts the verified caller's claims on the context.
+app.use('/api/*', async (c, next) => {
+  c.set(POLICY_CLAIMS_KEY, await verify(c.req.header('authorization')));
+  await next();
+});
+app.use('/api/*', policyGuard(rawRules));
+
+// A refusal answers its own status; this handler only shapes the body.
+app.onError((err, c) =>
+  PolicyRefusal.is(err)
+    ? c.json({ message: err.messageKey, code: err.errorCode }, err.status)
+    : c.json({ message: 'errors.internal' }, 500),
+);
 ```
+
+`verify` stands for your token check.
 
 Accepts a raw document, compiled internally once when `policyGuard(...)` is
 called, or a `PolicySource` such as `remotePolicy()` (503 while it holds
@@ -659,9 +710,17 @@ none; see [Remote rules](#remote-rules-softistxsecuritypolicyremote)). If a serv
 `evaluateRest` calls, load the raw document once and derive both:
 `const rawRules = await loadRawRulesFromEnv(...); const policy = compilePolicy(rawRules);`.
 
-Must run after the token-resolution middleware (`bearerAuth` / `currentUser` /
-`oryAuth` / …) that populates the `USER_HEADERS` **context variables** — not
-request headers, so nothing a client sends can reach the decision directly.
+Must run after the token-resolution middleware that puts the caller's claims
+on the **context** — `ctx.set(POLICY_CLAIMS_KEY, claims)` (`'X-Claims'`), or
+wherever the `getClaims(ctx)` option reads them — not on request headers, so
+nothing a client sends can reach the decision directly.
+
+```ts
+app.use('/api/*', policyGuard(rawRules, {
+  getClaims: (c) => c.get('user')?.claims, // default: c.get(POLICY_CLAIMS_KEY)
+  logger: console,                          // default: logs nothing
+}));
+```
 
 A rule's `req` is read the way the handler reads the request: `req.query` is
 `c.req.query()` and `req.cookies` is `getCookie(c)` — the first value of a
@@ -675,13 +734,50 @@ type parses what the guard did not, so write a body expression to fail on
 handler still reads the exact bytes sent, through `c.req.text()` or
 `c.req.raw`, which a signature check needs.
 
-On DENY it throws a 403 `CustomException` — or a 404 when the refusal came from
-a `keto` rung declaring `onDeny: NOT_FOUND`. On ALLOW / NOT_APPLICABLE it calls
-`next()`.
+It refuses by throwing a `PolicyRefusal`, an `HTTPException` carrying
+`errorCode`, `messageKey` (also its `message`) and `debugMessage` (the rule's
+reason, for logs only): 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` on DENY — or 404
+`NOT_FOUND` when the refusal came from a `keto` rung declaring
+`onDeny: NOT_FOUND` — and 503 `SERVICE_UNAVAILABLE` while a `PolicySource`
+holds no policy. On ALLOW / NOT_APPLICABLE it calls `next()`. Recognise it with
+`PolicyRefusal.is(err)`, which reads a registered brand, so it holds across two
+installed copies, so an error handler that recognises `PolicyRefusal` can
+translate `messageKey`. Without any error handler, Hono's default still
+answers the refusal's own status, with `messageKey` as a plain-text body.
 
-This subpath depends on `@softistx/shared`, `@softistx/shared-exceptions`,
-`@softistx/shared-logging`, and `hono`. Consumers that never import it never pull
-those in.
+Keep `debugMessage` out of production responses: log it instead.
+
+`PolicyRefusalCode` (`'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' |
+'SERVICE_UNAVAILABLE'`) and `PolicyRefusalStatus` (`401 | 403 | 404 | 503`)
+type the two fields, for a body of your own:
+
+```ts
+import type {
+  PolicyRefusalCode,
+  PolicyRefusalStatus,
+} from '@softistx/security/integrations/hono';
+
+const titles: Record<PolicyRefusalCode, string> = {
+  UNAUTHENTICATED: 'Sign in',
+  FORBIDDEN: 'Not allowed',
+  NOT_FOUND: 'Not found',
+  SERVICE_UNAVAILABLE: 'Try again later',
+};
+const retryable = (status: PolicyRefusalStatus) => status === 503;
+```
+
+The decision logs go to the `logger` option (`PolicyLogger`: `info`, `warn`,
+`error`); there are none by default:
+
+```ts
+import type { PolicyLogger } from '@softistx/security/policy';
+
+const logger: PolicyLogger = console; // or your app's logger
+app.use('/api/*', policyGuard(rawRules, { logger }));
+```
+
+This subpath needs `hono`, an optional peer: install it when you import
+`…/integrations/hono`.
 
 ### `oryRelations` for REST (`@softistx/security/integrations/hono/ory`)
 
@@ -706,7 +802,7 @@ only when a sequential walk would have reached it.
 ### `ketoPermissions` for REST (`@softistx/security/integrations/hono/keto`)
 
 What a rules file's `keto` terms need in order to be answerable. Own
-entrypoint, only REST module in this package that imports `stx-sdk`:
+entrypoint, only REST module in this package that imports `@nxgt/ory-sdk`:
 
 ```ts
 import { policyGuard } from '@softistx/security/integrations/hono';
@@ -726,7 +822,7 @@ The DNF walk itself is `evaluateRequirement` from `@nxgt/ory-sdk`, not a copy �
 so the rules file and `ketoCheck()` cannot disagree about
 `[[A, B], [C]]`.
 
-`stx-sdk` is an **optional** peer: a service whose rules file has no `keto`
+`@nxgt/ory-sdk` is an **optional** peer: a service whose rules file has no `keto`
 term never imports this subpath. A rule that carries a `keto` term with no
 evaluator supplied **throws**; it is never an allow.
 
@@ -756,10 +852,8 @@ const policed = applyGraphqlPolicy(schema, rawRules, {
 });
 ```
 
-Reads `ory.subject` and the `ketoChecks` DataLoader off the GraphQL context —
-what `useOryAuth(ory)` and `useKetoChecks(ory)` from `@softistx/shared-graphql`
-publish, so `useKetoChecks` must be registered before the policed schema is
-served. Same consequence as REST: a `@permission` on the field and a `keto` rung
+Reads `ory.subject` and the `ketoChecks` DataLoader off the GraphQL context,
+which your auth plugin must put there before the policed schema is served. Same consequence as REST: a `@permission` on the field and a `keto` rung
 asking the same question cost one round trip.
 
 As on REST, `permissions` is called only for a field whose rule reaches a
