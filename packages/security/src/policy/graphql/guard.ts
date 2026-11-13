@@ -3,6 +3,7 @@ import type { PolicyClaims } from '../claims.types';
 import type { CompiledPolicy } from '../compile';
 import { isAuthenticated } from '../evaluation.utils';
 import { lazyKetoDeps } from '../keto-rungs';
+import type { PolicyLogger } from '../logger';
 import type {
 	PermissionEvaluator,
 	PolicySubject,
@@ -37,6 +38,12 @@ export interface GuardOptions {
 		evaluatePermissions?: PermissionEvaluator;
 		checkRelations?: RelationChecker;
 	};
+
+	/**
+	 * Where a policy outage (a `PolicySource` holding no policy) and a skipped
+	 * `strict` check are logged. Logs nothing by default.
+	 */
+	logger?: PolicyLogger;
 }
 
 /** One call of a resolver or a `subscribe` function: the type, the field and the four arguments. */

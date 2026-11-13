@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { USER_HEADERS } from '@softistx/shared/models';
-import { CustomException } from '@softistx/shared-exceptions';
 import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { PermissionEvaluator, PolicySubject } from '../../policy';
-import { type PolicyGuardOptions, policyGuard } from './policy-guard';
+import {
+	POLICY_CLAIMS_KEY,
+	type PolicyGuardOptions,
+	policyGuard,
+} from './policy-guard';
+import { answerRefusal } from './refusal-handler.fixtures';
 
 /**
  * Every spec here goes through a real Hono app and `app.request`. The two
@@ -13,31 +15,23 @@ import { type PolicyGuardOptions, policyGuard } from './policy-guard';
  * smallest real middleware that does the same job:
  *
  * - a token resolver: `Authorization: Bearer <sub>` puts `{ sub }` on the
- *   `USER_HEADERS.CLAIMS` context variable, which is what `bearerAuth` /
- *   `currentUser` / `oryAuth` do with a verified token;
- * - an error handler that answers a `CustomException` with its `code`, which
- *   is what `@softistx/shared-hono`'s handler does.
+ *   `POLICY_CLAIMS_KEY` context variable, which is what an auth middleware
+ *   does with a verified token;
+ * - an error handler that answers a `PolicyRefusal` with its `status` and
+ *   `messageKey`, which is what the app's error handler does.
  */
 function appWith(rules: unknown, options?: PolicyGuardOptions) {
 	const app = new Hono();
 	const reached: { method: string; path: string; body?: unknown }[] = [];
 
-	app.onError((err, c) => {
-		if (err instanceof CustomException) {
-			return c.json(
-				{ message: err.message, debugMessage: err.debugMessage },
-				err.code as ContentfulStatusCode,
-			);
-		}
-		return c.json({ error: err.message }, 500);
-	});
+	app.onError(answerRefusal);
 
 	app.use('*', async (c, next) => {
 		const auth = c.req.header('authorization');
 		if (auth?.startsWith('Bearer ')) {
 			const token = auth.slice('Bearer '.length);
 			c.set(
-				USER_HEADERS.CLAIMS as never,
+				POLICY_CLAIMS_KEY as never,
 				(token.startsWith('client:')
 					? { clientId: token.slice('client:'.length) }
 					: { sub: token, authorities: ['USER'] }) as never,
@@ -70,14 +64,10 @@ const bearer = (sub: string) => ({ authorization: `Bearer ${sub}` });
  */
 function bareApp(rules: unknown, claims?: Record<string, unknown>) {
 	const app = new Hono();
-	app.onError((err, c) =>
-		err instanceof CustomException
-			? c.json({}, err.code as ContentfulStatusCode)
-			: c.json({ error: err.message }, 500),
-	);
+	app.onError(answerRefusal);
 	if (claims) {
 		app.use('*', async (c, next) => {
-			c.set(USER_HEADERS.CLAIMS as never, claims as never);
+			c.set(POLICY_CLAIMS_KEY as never, claims as never);
 			await next();
 		});
 	}
@@ -492,7 +482,7 @@ describe('policyGuard — where the caller and the request come from', () => {
 		});
 		const res = await app.request('/api/me', {
 			headers: {
-				[USER_HEADERS.CLAIMS]: JSON.stringify({ sub: 'mallory' }),
+				[POLICY_CLAIMS_KEY]: JSON.stringify({ sub: 'mallory' }),
 				'x-user-id': 'mallory',
 			},
 		});

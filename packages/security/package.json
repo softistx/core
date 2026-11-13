@@ -109,26 +109,27 @@
 	},
 	"dependencies": {
 		"@graphql-tools/utils": "^12.0.0",
-		"@softistx/shared": "workspace:^",
-		"@softistx/shared-exceptions": "workspace:^",
-		"@softistx/shared-logging": "workspace:^",
 		"graphql": "^17.0.2",
-		"hono": "^4.13.4",
 		"jose": "^6.2.12",
 		"path-to-regexp": "^8.4.2",
 		"yaml": "^2.9.0",
 		"zod": "^4.4.3"
 	},
 	"devDependencies": {
+		"@nxgt/ory-sdk": ">=0.1.0 <1",
 		"@types/bun": "^1.4.4",
-		"@nxgt/ory-sdk": ">=0.1.0 <1"
+		"hono": "^4.13.4"
 	},
 	"peerDependencies": {
 		"@nxgt/ory-sdk": ">=0.1.0 <1",
+		"hono": "^4.13.4",
 		"typescript": "^6.0.3 || ^7.0.0"
 	},
 	"peerDependenciesMeta": {
 		"@nxgt/ory-sdk": {
+			"optional": true
+		},
+		"hono": {
 			"optional": true
 		}
 	}

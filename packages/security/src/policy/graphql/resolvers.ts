@@ -1,9 +1,9 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
-import { logger } from '@softistx/shared-logging';
 import type { GraphQLFieldResolver, GraphQLSchema } from 'graphql';
 import { isNonNullType } from 'graphql';
 import { graphqlEntry } from '../compile/lookup';
 import { parseRules } from '../load-rules';
+import { NOOP_LOGGER } from '../logger';
 import { isPolicySource } from '../source';
 import { assertNotSourceLike } from '../source/source-like';
 import { guardField } from './field-guard';
@@ -115,7 +115,7 @@ export function applyGraphqlPolicy(
 ): GraphQLSchema {
 	if (isPolicySource(rawRules)) {
 		if (options.strict === true) {
-			logger.warn(
+			(options.logger ?? NOOP_LOGGER).warn(
 				'applyGraphqlPolicy: `strict` is skipped for a PolicySource, the rules are not known at wrap time',
 			);
 		}

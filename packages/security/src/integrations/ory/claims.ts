@@ -4,10 +4,9 @@ import type { PolicyClaims } from '../../policy';
 /**
  * The one mapper from a resolved Ory caller to the claims a rule sees.
  *
- * It exists because there were two, and they had drifted. `oryAuth()` in
- * `@softistx/shared-hono` wrote `exp` as an **ISO string** into a field declared
- * `number`, and `toPrincipal` in `@softistx/shared-graphql` wrote it as seconds
- * but dropped `email_verified`, `aal` and `aud` altogether. The same caller
+ * It exists because there were two, and they had drifted. The REST auth
+ * middleware wrote `exp` as an **ISO string** into a field declared `number`,
+ * and the GraphQL one wrote it as seconds but dropped `email_verified`, `aal` and `aud` altogether. The same caller
  * therefore reached the same rule as two different objects depending on the
  * transport — so `expression: "claims.aal === 'aal2'"` guarded a REST route
  * and silently guarded nothing on a GraphQL field.
@@ -22,7 +21,7 @@ import type { PolicyClaims } from '../../policy';
  *
  * @example
  * ```ts
- * ctx.set(USER_HEADERS.CLAIMS, claimsFromOryPrincipal(resolved));
+ * ctx.set(POLICY_CLAIMS_KEY, claimsFromOryPrincipal(resolved));
  * ```
  */
 export function claimsFromOryPrincipal(principal: OryPrincipal): PolicyClaims {

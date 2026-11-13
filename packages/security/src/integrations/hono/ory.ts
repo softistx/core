@@ -16,11 +16,11 @@ export type { OryRelationsDeps };
  * or `keto` term never imports it, so the optional peer never has to be
  * installed.
  *
- * It reads two things `@softistx/shared-hono` already puts on the context:
+ * It reads two things your auth middleware puts on the context:
  *
- * - `ory.subject`, the caller — from `oryAuth()`.
- * - `ketoChecks`, the per-request `DataLoader` — from `oryChecks(ory)`, which
- *   must therefore be mounted **before** the guard.
+ * - `ory.subject`, the caller.
+ * - `ketoChecks`, the per-request `DataLoader` of Keto checks, which must
+ *   therefore be set by a middleware mounted **before** the guard.
  *
  * ```ts
  * app.use('/api/*', policyGuard(rawRules, { permissions: oryRelations() }));

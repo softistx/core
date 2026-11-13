@@ -1,4 +1,5 @@
 import type { JSONWebKeySet } from 'jose';
+import type { PolicyLogger } from '../logger';
 import type { PolicySource } from '../source';
 import type { RemotePolicyError } from './errors';
 
@@ -26,11 +27,8 @@ export interface PolicyStore {
 	write(value: StoredPolicy): Promise<void>;
 }
 
-export interface RemotePolicyLogger {
-	info(message: string, data?: Record<string, unknown>): void;
-	warn(message: string, data?: Record<string, unknown>): void;
-	error(message: string, data?: Record<string, unknown>): void;
-}
+/** The logger `remotePolicy()` writes to: the same shape as the guards'. */
+export type RemotePolicyLogger = PolicyLogger;
 
 export interface RemotePolicyOptions {
 	/** Where the signed rules (a compact JWS) are pulled from. */

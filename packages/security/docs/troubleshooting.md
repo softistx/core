@@ -334,3 +334,44 @@ both are bound to it).
 as a class instance without `policySource()`. It throws a `TypeError` at wrap
 time instead of reading the object as rules, which would allow everything.
 **Fix:** wrap it: `policySource({ current, subscribe })`.
+
+## The guard logs nothing (no `Policy DENY: …` lines)
+
+**When:** `policyGuard` or `applyGraphqlPolicy` runs, refuses or allows, and
+no decision or outage line reaches your logs.
+
+**Why:** since 5.0.0 the default logger is a no-op; the package no longer
+writes to a shared logger of its own.
+
+**Fix:** pass one; any object with `info`, `warn` and `error` fits:
+
+```ts
+import type { PolicyLogger } from '@softistx/security/policy';
+
+const logger: PolicyLogger = console;
+app.use('/api/*', policyGuard(rawRules, { logger }));
+const schema = applyGraphqlPolicy(rawSchema, rawRules, { getClaims, logger });
+```
+
+## A refusal answers 500, or a plain-text body
+
+**When:** a request `policyGuard` refuses answers 500, or answers 401/403/404/503
+with `errors.forbidden` (the bare `messageKey`) as text instead of your JSON
+error body.
+
+**Why:** the guard throws a `PolicyRefusal`, an `HTTPException`. With no
+`app.onError`, Hono's default answers its status with its message as text. A
+500 means your `onError` does not recognise it and treats it as an unknown
+error (for instance it still matches only `CustomException`).
+
+**Fix:** recognise it in your error handler:
+
+```ts
+import { PolicyRefusal } from '@softistx/security/integrations/hono';
+
+app.onError((err, c) =>
+  PolicyRefusal.is(err)
+    ? c.json({ message: err.messageKey, code: err.errorCode }, err.status)
+    : c.json({ message: 'errors.internal' }, 500),
+);
+```
