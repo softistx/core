@@ -4,10 +4,12 @@ import { join, relative } from 'node:path';
 
 /**
  * 5.0 depends on no `@softistx/shared*` package and peers `@nxgt/ory-sdk`, so
- * the npm page, the guides and the release notes must not send a consumer to
+ * the package page, the guides and the release notes must not send a consumer to
  * a package it does not install. The migration guide words what was removed
  * without naming it, so no line needs an exception.
  */
+/** @softistx/security is published to GitHub Packages only: no install line may point at npmjs. */
+const NPMJS = [/\bnpm i\s/, /npmjs\.(org|com)/];
 const STALE = [
 	'@softistx/shared',
 	'shared-hono',
@@ -63,5 +65,15 @@ describe('docs', () => {
 
 	it('names no removed shared package and no stx-sdk', () => {
 		expect(files.flatMap(staleLines)).toEqual([]);
+	});
+
+	it('installs from GitHub Packages only, never from npmjs', () => {
+		const hits = files.flatMap((path) =>
+			readFileSync(path, 'utf8')
+				.split('\n')
+				.filter((line) => NPMJS.some((re) => re.test(line)))
+				.map((line) => `${relative(repoDir, path)}: ${line.trim()}`),
+		);
+		expect(hits).toEqual([]);
 	});
 });

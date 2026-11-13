@@ -2,9 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import manifest from '../package.json';
 
 /**
- * 5.0 depends on no `@softistx/*` package: an app installs it from npm with
- * nothing else of this workspace, and the error handlers recognise its
- * refusals by their brand rather than by a shared class.
+ * 5.0 depends on no `@softistx/*` package: an app installs it from GitHub
+ * Packages with nothing else of this workspace, and the error handlers
+ * recognise its refusals by their brand rather than by a shared class.
  */
 type Deps = Record<string, string>;
 
@@ -24,6 +24,10 @@ describe('package.json', () => {
 			expect(names.filter((name) => name.startsWith('@softistx/'))).toEqual([]);
 		});
 	}
+
+	it('opts in to no npm publish: @softistx stays on GitHub Packages', () => {
+		expect((manifest as { nxgt?: { npm?: boolean } }).nxgt?.npm).toBeFalsy();
+	});
 
 	it('peers hono, and installs it for its own specs only', () => {
 		expect(manifest.peerDependencies.hono).toBeDefined();

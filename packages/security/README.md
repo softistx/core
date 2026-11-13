@@ -8,11 +8,16 @@ Upgrading from 4.x? See [Migrating to 5.0](./docs/guide/migrating-to-5.md).
 
 ## Install
 
-From the public npm registry, with no token and no registry entry:
+`@softistx/security` is published to GitHub Packages. Map the `@softistx`
+scope to it once, with a token that can read packages:
+
+```toml
+# bunfig.toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
 
 ```bash
-npm i @softistx/security
-# or
 bun add @softistx/security
 ```
 
@@ -22,15 +27,6 @@ It depends on no other `@softistx/*` package. Add `hono` when you import
 itself (16.9+ or 17), also an optional peer, needed by every GraphQL subpath
 (`…/policy/graphql`, `…/policy/coverage`, and `…/integrations/graphql/*` for
 its types).
-
-Existing setups on GitHub Packages keep working: every version is also
-published there, so a project that maps the `@softistx` scope to it for the
-other `@softistx/*` packages installs this one from there, unchanged:
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
-```
 
 TypeScript is a peer:
 `^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
