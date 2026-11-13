@@ -1,5 +1,6 @@
 # `@softistx/security` docs
 
+- [Migrating to 5.0](./guide/migrating-to-5.md): every breaking change from 4.x, with before and after code.
 - [Permissions and relations](./guide/permissions-and-relations.md): the `permissions` and `relations` rule terms, `RelationChecker`, `oryRelations()`.
 - [Coverage](./guide/coverage.md): `coverage()` and `graphqlOperations()`, unmatched `deny` on GraphQL root fields and subscriptions.
 - [Restricted profile](./guide/restricted-profile.md): `parseRules(raw, { profile: 'restricted' })`, `RestrictedRulesError`, `PolicySource`.

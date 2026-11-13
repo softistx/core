@@ -6,7 +6,20 @@ One entry per error, headed by the message as the code throws it.
 
 **When:** `parseRules`, `loadRulesFromFile`, `policyGuard` or `applyGraphqlPolicy`
 throws a Zod `unrecognized_keys` error whose `keys` lists a top-level key of the
-document.
+document. The thrown message is the issue list as JSON:
+
+```text
+[
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "rule"
+    ],
+    "path": [],
+    "message": "Unrecognized key: \"rule\""
+  }
+]
+```
 
 **Why:** a rules document accepts `global`, `rest` and `graphql` at its top
 level, and keys starting with `x-`. Since 5.0.0 any other key throws; before, it
@@ -23,6 +36,8 @@ rest:
   /users:
     GET: *admin
 ```
+
+See [Migrating to 5.0](./guide/migrating-to-5.md#unknown-top-level-keys-throw).
 
 ## `Policy: <rule> declares a `relations` check, but no relation checker was supplied. Pass one ...`
 
