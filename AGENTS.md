@@ -368,8 +368,10 @@ applies `@permission`'s defaults itself. `bun run test:graphql17`
 (`scripts/graphql-17.ts`, spec'd beside it) moves the package's `graphql`
 devDependency to 17, installs, asserts 17 is what resolves, runs the package's
 typecheck and suite, and puts `package.json` and `bun.lock` back whatever
-happened. CI runs it after the artifact check. `@softistx/security` depends on
-graphql 17 directly and is not part of this run.
+happened. CI runs it after the artifact check. `@softistx/security` peers
+`graphql` by the same range (optional, since 5.0) and is not part of this run:
+its specs run on its graphql 17 devDependency, and it imports nothing that 16.9
+lacks.
 
 ### CI's "Newest peers" job tests the other end of every peer range
 
@@ -589,10 +591,13 @@ no tag: the tag is what started it.
    `verify:artifacts`, then `scripts/publish.ts`) publishes every
    new version to GitHub Packages and creates one annotated tag
    `<pkg>@<ver>` per version it published.
-3. `git push origin <pkg>@<ver> ...`, naming each tag explicitly. Do not
-   count on `git push --follow-tags`: it pushes only the annotated tags
-   reachable from what it pushes, so a tag can stay on the laptop and
-   `publish.yml` never fires.
+3. Push each tag on its own: `git push origin @softistx/security@<ver>`
+   first, then the other tags one push each
+   (`for t in <pkg>@<ver> ...; do git push origin "$t"; done`). GitHub fires
+   no push event at all when more than 3 tags are pushed at once, so a bulk
+   push (or `--follow-tags`) starts no `publish.yml`. Do not count on
+   `git push --follow-tags` either: it pushes only the annotated tags
+   reachable from what it pushes, so a tag can stay on the laptop.
 4. Each pushed tag starts `publish.yml`, which publishes the opted-in
    versions to npm.
 5. Check each version on npm (`npm view <pkg>@<ver> version`).

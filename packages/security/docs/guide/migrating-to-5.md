@@ -233,6 +233,10 @@ now an alias of `PolicyLogger`.
 lists it as an optional peer, needed only by the `…/integrations/hono` subpaths. A
 GraphQL-only or engine-only service no longer installs it.
 
+`graphql` moved the same way: it is an optional peer (`^16.9.0 || ^17.0.0`),
+so a GraphQL app installs `graphql` itself (16.9+ or 17), and the package uses
+that copy instead of bringing its own.
+
 Before (4.x `package.json`):
 
 ```json

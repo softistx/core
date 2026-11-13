@@ -19,7 +19,8 @@ const translate = (key: string) => key;
  * The `graphql` `@softistx/security` resolves. In this workspace it is not this
  * package's copy (each tests against its own devDependency), and `mapSchema`
  * refuses a schema built by another copy, so the guarded schema is built and
- * run with that one. An app installs one copy; this only affects the spec.
+ * run with that one. In an app both packages peer `graphql`, so they share the
+ * one copy the app installs; this only affects the spec.
  */
 const securityGraphql: typeof import('graphql') = await import(
 	Bun.resolveSync(

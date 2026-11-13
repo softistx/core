@@ -110,7 +110,6 @@
 	},
 	"dependencies": {
 		"@graphql-tools/utils": "^12.0.0",
-		"graphql": "^17.0.2",
 		"jose": "^6.2.12",
 		"path-to-regexp": "^8.4.2",
 		"yaml": "^2.9.0",
@@ -119,15 +118,20 @@
 	"devDependencies": {
 		"@nxgt/ory-sdk": ">=0.1.0 <1",
 		"@types/bun": "^1.4.4",
+		"graphql": "^17.0.2",
 		"hono": "^4.13.4"
 	},
 	"peerDependencies": {
 		"@nxgt/ory-sdk": ">=0.1.0 <1",
+		"graphql": "^16.9.0 || ^17.0.0",
 		"hono": "^4.13.4",
 		"typescript": "^6.0.3 || ^7.0.0"
 	},
 	"peerDependenciesMeta": {
 		"@nxgt/ory-sdk": {
+			"optional": true
+		},
+		"graphql": {
 			"optional": true
 		},
 		"hono": {
