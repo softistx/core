@@ -1,5 +1,11 @@
 # @nxgt/security
 
+## 5.0.1
+
+### Patch Changes
+
+- [#396](https://github.com/softistx/nxgt-core/pull/396) [`65eca69`](https://github.com/softistx/nxgt-core/commit/65eca69c2d0ee375b592ca265eabe746b189cbe5) Thanks [@SteveGT96](https://github.com/SteveGT96)! - 5.0.x is published to GitHub Packages only. The README and the migration guide no longer point to npm: install with the `@softistx` scope entry and a token, as in 4.x.
+
 ## 5.0.0
 
 ### Major Changes
