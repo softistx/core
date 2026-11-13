@@ -95,12 +95,12 @@ When the repository has `plugins/<repository>/` (the thin plugin of an
 in-house package repository: skill `use-<repository>`, generated
 `references/packages.md`, agent `<repository>-upgrade-assistant`), audit it
 with the packages. Its rules are in `keep-docs-current`, "The repository
-plugin". Report as `bug`: an index (`references/packages.md`) that is stale
-against the packages' exports or was edited by hand; a skill or agent that
-points at a README or `docs/` path that does not exist, or that copies API
-content instead of pointing at it; a private application named anywhere in
-it; a `version` field in its `plugin.json`. A repository used by two or more
-apps with no plugin is a `suggestion`. Owner: `documentation-writer`.
+plugin". Report as `bug`: an index (`references/packages.md`) stale against
+the packages' exports or edited by hand, and a skill or agent that points at a
+README or `docs/` path that does not exist, and a private application named
+in it. Report as `suggestion`: API content copied instead of pointed at, a
+`version` field in its `plugin.json`, and a repository used by two or more
+apps with no plugin. Owner: `documentation-writer`.
 
 ## Gaps to report
 

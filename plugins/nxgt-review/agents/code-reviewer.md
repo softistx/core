@@ -287,15 +287,12 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   moved off the shared range in one package alone.
 - An asset the code reads at runtime that is not in its own directory named
   in `files`.
-- A public surface that changed with no `README.md` or `docs/` change, or,
-  when the repository has `plugins/<repository>/`, with no regenerated
-  `references/packages.md` (staleness spec green) and no update of the skill
-  where it names what changed: a finding that blocks `ready: true`. Also a
-  plugin that copies API content, or a `version` field in its `plugin.json`
-  (blocks), and a repository used by two or more apps with no plugin
-  (advisory). Read `${CLAUDE_PLUGIN_ROOT}/references/package-docs-and-plugin.md`
-  (resolved like the repository reference above) for the rule. Name the
-  `documentation-auditor` agent; do not audit the docs yourself.
+- A public surface that changed with no `README.md` or `docs/` change, or
+  with its repository plugin (`plugins/<repository>/`) not updated: docs or
+  plugin not moved with a public-surface change blocks; details in
+  `references/package-docs-and-plugin.md` (resolved like the repository
+  reference above). Name the `documentation-auditor` agent; do not audit the
+  docs yourself.
 
 **Repository conventions**
 - A new `.sh` file: automation is a TypeScript file run by Bun, with Bun
