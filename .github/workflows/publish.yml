@@ -54,12 +54,15 @@ jobs:
         run: bun run verify:artifacts
         env:
           GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-      # Skips versions already on npm; the staged bunfig.toml reads
+      # Skips versions already on npm, and versions GitHub Packages does not
+      # have yet (read with PACKAGES_TOKEN), so a dispatch on an unmerged
+      # branch never reaches npm first; the staged bunfig.toml reads
       # $NPM_TOKEN. Errors fail the job. Not changeset:publish: it would build
       # a second time and publish to GitHub Packages.
       - name: Publish
         run: bun run scripts/publish.ts --registry npm
         env:
+          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       # A consumer with no GitHub token: a fresh HOME (no ~/.npmrc, no
       # ~/.bunfig.toml), a fresh cache, no bunfig.toml in the directory, and

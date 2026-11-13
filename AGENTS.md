@@ -553,7 +553,6 @@ The cost is a token to install, in every CI job and every Docker build (a
 BuildKit secret, never a build arg). Before this move they were `@nxgt/*` on the
 public npmjs; those names get no new version.
 
-
 ### A package can opt in to npm as well — CI only
 
 A package whose `package.json` carries `"nxgt": { "npm": true }` (today
@@ -574,7 +573,11 @@ registry, and imports it. `scripts/publish-npm.ts` packs the package, stages
 the tarball with `publishConfig` rewritten to npm and `public` and a
 `bunfig.toml` mapping the scope to npm with `$NPM_TOKEN`, and skips a version
 npm already serves (`GET /<name>/<version>`: 404 publishes, 200 skips,
-anything else throws). It creates no tag: the tag is what started it.
+anything else throws), and a version GitHub Packages does not have yet
+(`isPublished`), so a `workflow_dispatch` on an unmerged branch never reaches
+npm first. npm's republish refusal (`EPUBLISHCONFLICT`, "cannot publish over
+the previously published version") is a skip; a 5xx still fails. It creates
+no tag: the tag is what started it.
 
 `verify-artifacts` (`scripts/artifacts/npm.ts`) refuses an opted-in package
 that lists an `@softistx/*` in `dependencies` or `peerDependencies`, optional

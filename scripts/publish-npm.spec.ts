@@ -2,12 +2,15 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { $ } from 'bun';
 import {
 	isOnNpm,
+	isRepublishConflict,
 	NPM_BUNFIG,
 	NPM_REGISTRY,
 	npmManifest,
 	optsInToNpm,
+	publishOneToNpm,
 	publishToNpm,
 	requireNpmToken,
 	targetOf,
@@ -135,8 +138,22 @@ describe('publishToNpm (dry run on a fixture)', () => {
 		);
 		await Bun.write(join(pkg, 'dist/index.js'), 'export const x = 1;\n');
 
+		await Bun.write(
+			join(pkg, '.npmrc'),
+			'//npm.pkg.github.com/:_authToken=x\n',
+		);
+
 		const result = await publishToNpm(pkg, workdir, { dryRun: true });
 		expect(result.exitCode).toBe(0);
+		// The packed file list `bun publish --dry-run` prints: what npm gets.
+		const listed = `${result.stdout.toString()}${result.stderr.toString()}`
+			.split('\n')
+			.filter((line) => line.startsWith('packed '));
+		expect(listed.some((line) => line.endsWith(' dist/index.js'))).toBe(true);
+		expect(listed.some((line) => line.endsWith(' package.json'))).toBe(true);
+		expect(listed.some((line) => /bunfig\.toml|\.npmrc/.test(line))).toBe(
+			false,
+		);
 
 		const staged = join(workdir, 'package');
 		expect(
@@ -148,5 +165,90 @@ describe('publishToNpm (dry run on a fixture)', () => {
 		expect(
 			(await Bun.file(join(pkg, 'package.json')).json()).publishConfig.registry,
 		).toBe('https://npm.pkg.github.com');
+	});
+});
+
+describe('isRepublishConflict', () => {
+	test("npm's republish refusal is a conflict", () => {
+		expect(
+			isRepublishConflict(
+				'error: 403 Forbidden - PUT https://registry.npmjs.org/@softistx%2fsecurity - You cannot publish over the previously published versions: 5.0.0.',
+			),
+		).toBe(true);
+		expect(isRepublishConflict('npm error code EPUBLISHCONFLICT')).toBe(true);
+	});
+
+	test('a 5xx or a token error is not', () => {
+		expect(isRepublishConflict('error: 503 Service Unavailable')).toBe(false);
+		expect(
+			isRepublishConflict(
+				'error: 403 Forbidden - Two-factor authentication or granular access token with bypass 2fa enabled is required',
+			),
+		).toBe(false);
+	});
+});
+
+describe('publishOneToNpm', () => {
+	const pkg = { name: '@softistx/security', version: '5.0.0', dir: '/nowhere' };
+	const shell = async (exitCode: number, stderr = '') =>
+		({
+			exitCode,
+			stdout: Buffer.from(''),
+			stderr: Buffer.from(stderr),
+		}) as unknown as $.ShellOutput;
+	const run = (over: {
+		onGithub?: boolean;
+		onNpm?: boolean;
+		exitCode?: number;
+		stderr?: string;
+	}) => {
+		const lines: string[] = [];
+		let published = 0;
+		const outcome = publishOneToNpm(pkg, {
+			onGithub: async () => over.onGithub ?? true,
+			onNpm: async () => over.onNpm ?? false,
+			publish: async () => {
+				published++;
+				return shell(over.exitCode ?? 0, over.stderr);
+			},
+			log: (line) => lines.push(line),
+		});
+		return { outcome, lines, published: () => published };
+	};
+
+	test('publishes a version GitHub Packages has and npm does not', async () => {
+		const r = run({});
+		expect(await r.outcome).toBe('published');
+		expect(r.published()).toBe(1);
+	});
+
+	test('skips a version already on npm without asking GitHub Packages', async () => {
+		const r = run({ onNpm: true, onGithub: false });
+		expect(await r.outcome).toBe('skipped');
+		expect(r.published()).toBe(0);
+		expect(r.lines.join()).toContain('already on npm');
+	});
+
+	test('skips a version GitHub Packages does not have yet: npm never goes first', async () => {
+		const r = run({ onGithub: false });
+		expect(await r.outcome).toBe('skipped');
+		expect(r.published()).toBe(0);
+		expect(r.lines.join()).toContain('not on GitHub Packages yet');
+	});
+
+	test('a republish conflict is a skip, not a failure', async () => {
+		const r = run({
+			exitCode: 1,
+			stderr:
+				'error: 403 Forbidden - You cannot publish over the previously published versions: 5.0.0.',
+		});
+		expect(await r.outcome).toBe('skipped');
+		expect(r.lines.join()).toContain('publish conflict');
+	});
+
+	test('a 5xx still throws', async () => {
+		await expect(
+			run({ exitCode: 1, stderr: 'error: 502 Bad Gateway' }).outcome,
+		).rejects.toThrow('502');
 	});
 });

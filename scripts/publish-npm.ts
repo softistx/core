@@ -30,7 +30,7 @@ export const NPM_REGISTRY = 'https://registry.npmjs.org';
 
 export type Target = 'github' | 'npm';
 
-type NpmPkg = { name: string; version: string; dir: string };
+export type NpmPkg = { name: string; version: string; dir: string };
 
 /** `--registry npm` (or `--registry=npm`) selects the npm target; nothing selects GitHub Packages. */
 export function targetOf(argv: readonly string[]): Target {
@@ -132,22 +132,66 @@ export async function publishToNpm(
 		.nothrow();
 }
 
-/** The npm target: no tag, no changesets output, a scratch directory per package. */
-async function publishOneToNpm(pkg: NpmPkg): Promise<boolean> {
-	if (await isOnNpm(pkg.name, pkg.version)) {
-		console.log(`  skip      ${pkg.name}@${pkg.version} (already on npm)`);
-		return false;
+/**
+ * npm's answer when the version is already there, which the version read can
+ * miss while npm propagates (a second run racing the first). The version is
+ * on npm either way, so it is a skip; a 5xx or any other error still fails.
+ */
+export function isRepublishConflict(output: string): boolean {
+	return /EPUBLISHCONFLICT|cannot publish over (the )?previously published version/i.test(
+		output,
+	);
+}
+
+export type NpmOutcome = 'published' | 'skipped';
+
+export type NpmDeps = {
+	/** Whether GitHub Packages has the version (`isPublished` in publish.ts). */
+	onGithub: (name: string, version: string) => Promise<boolean>;
+	onNpm?: (name: string, version: string) => Promise<boolean>;
+	publish?: (pkgDir: string, workdir: string) => Promise<$.ShellOutput>;
+	log?: (line: string) => void;
+};
+
+/**
+ * The npm target for one package: no tag, no changesets output, a scratch
+ * directory. A version reaches npm only once GitHub Packages has it, so a
+ * `workflow_dispatch` on an unmerged branch cannot put on npm a version the
+ * release never made.
+ */
+export async function publishOneToNpm(
+	pkg: NpmPkg,
+	{
+		onGithub,
+		onNpm = isOnNpm,
+		publish = publishToNpm,
+		log = console.log,
+	}: NpmDeps,
+): Promise<NpmOutcome> {
+	const id = `${pkg.name}@${pkg.version}`;
+	if (await onNpm(pkg.name, pkg.version)) {
+		log(`  skip      ${id} (already on npm)`);
+		return 'skipped';
+	}
+	if (!(await onGithub(pkg.name, pkg.version))) {
+		log(
+			`  skip      ${id} (not on GitHub Packages yet: release it there first, npm follows)`,
+		);
+		return 'skipped';
 	}
 	const workdir = await mkdtemp(join(tmpdir(), 'nxgt-core-npm-'));
 	try {
-		const result = await publishToNpm(pkg.dir, workdir);
+		const result = await publish(pkg.dir, workdir);
+		const output = `${result.stdout.toString()}${result.stderr.toString()}`;
 		if (result.exitCode !== 0) {
-			throw new Error(
-				`${result.stdout.toString()}${result.stderr.toString()}`.trim(),
-			);
+			if (isRepublishConflict(output)) {
+				log(`  skip      ${id} (npm already has it: publish conflict)`);
+				return 'skipped';
+			}
+			throw new Error(output.trim());
 		}
-		console.log(`  published ${pkg.name}@${pkg.version} to npm`);
-		return true;
+		log(`  published ${id} to npm`);
+		return 'published';
 	} finally {
 		await rm(workdir, { recursive: true, force: true });
 	}
@@ -156,13 +200,14 @@ async function publishOneToNpm(pkg: NpmPkg): Promise<boolean> {
 /** Publishes each package not on npm yet; exits 1 when one failed. */
 export async function publishAllToNpm(
 	packages: readonly NpmPkg[],
+	deps: NpmDeps,
 ): Promise<void> {
 	requireNpmToken(process.env);
 	let published = 0;
 	let failed = 0;
 	for (const pkg of packages) {
 		try {
-			if (await publishOneToNpm(pkg)) published++;
+			if ((await publishOneToNpm(pkg, deps)) === 'published') published++;
 		} catch (error) {
 			failed++;
 			console.error(`  FAILED    ${pkg.name}@${pkg.version} (npm)`);
@@ -176,7 +221,7 @@ export async function publishAllToNpm(
 	}
 	console.log(
 		`\n${published} published to npm, ${failed} failed, ` +
-			`${packages.length - published - failed} already up to date.`,
+			`${packages.length - published - failed} skipped.`,
 	);
 	if (failed > 0) process.exit(1);
 }

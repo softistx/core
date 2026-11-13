@@ -159,7 +159,9 @@ export async function isPublished(
 async function main(): Promise<void> {
 	const target = targetOf(process.argv.slice(2));
 	const packages = forTarget(inDependencyOrder(await readPackages()), target);
-	if (target === 'npm') return publishAllToNpm(packages);
+	if (target === 'npm') {
+		return publishAllToNpm(packages, { onGithub: isPublished });
+	}
 	let published = 0;
 	let failed = 0;
 	const changesetsOutput = process.env['CHANGESETS_OUTPUT'];
