@@ -38,6 +38,14 @@ Not for a one-line typo, a changeset-only change, or a Version PR.
 3. In parallel, when a public surface changed, delegate to
    `documentation-auditor` (plugin `nxgt-docs`). The reviewer does not audit
    documentation.
+   The reviewer still checks that the docs **moved**: a public-surface change
+   needs the package's README and `docs/` in the same PR and, when the
+   repository has `plugins/<repository>/`, its regenerated
+   `references/packages.md` (staleness spec green) and its skill where it
+   names what changed. A missing one blocks `ready: true`. It also flags a
+   plugin that copies API content, a `version` field in its `plugin.json`, and,
+   as advisory, a repository used by two or more apps with no plugin (see
+   `references/package-docs-and-plugin.md`).
 4. Apply every finding that breaks an invariant, a layering rule or a
    packaging rule, in this branch. Apply structural findings too. For a
    file with several responsibilities, or one over the file threshold (250

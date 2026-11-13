@@ -89,6 +89,19 @@ and private helpers are out of scope — say so and stop.
 5. `AGENTS.md` only if the change is a trap that already cost more than an
    hour — that file, not the README, is where repository-specific detail lives.
 
+## The repository plugin
+
+When the repository has `plugins/<repository>/` (the thin plugin of an
+in-house package repository: skill `use-<repository>`, generated
+`references/packages.md`, agent `<repository>-upgrade-assistant`), audit it
+with the packages. Its rules are in `keep-docs-current`, "The repository
+plugin". Report as `bug`: an index (`references/packages.md`) that is stale
+against the packages' exports or was edited by hand; a skill or agent that
+points at a README or `docs/` path that does not exist, or that copies API
+content instead of pointing at it; a private application named anywhere in
+it; a `version` field in its `plugin.json`. A repository used by two or more
+apps with no plugin is a `suggestion`. Owner: `documentation-writer`.
+
 ## Gaps to report
 
 | Gap | Severity |
