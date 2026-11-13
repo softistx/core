@@ -1,5 +1,37 @@
 # @nxgt/security
 
+## 5.0.0
+
+### Major Changes
+
+- [#387](https://github.com/softistx/nxgt-core/pull/387) [`7cce51d`](https://github.com/softistx/nxgt-core/commit/7cce51d50fb09388e4758b84761cc356fb481e16) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@softistx/security` now depends on no other `@softistx/*` package: the internal shared packages it used for its exception class, its logger and its claims key are gone from its dependencies. See the [migration guide](https://github.com/softistx/nxgt-core/blob/develop/packages/security/docs/guide/migrating-to-5.md) for before and after code.
+  
+  - `policyGuard` refuses by throwing a `PolicyRefusal` (exported from `@softistx/security/integrations/hono`), an `HTTPException` carrying `errorCode`, `messageKey` and `debugMessage`, instead of a `CustomException`: 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 404 `NOT_FOUND` (a `keto`/`relations` rung with `onDeny: NOT_FOUND`) and 503 `SERVICE_UNAVAILABLE` (a `PolicySource` holding no policy). `PolicyRefusal.is(err)` recognises one by its registered brand, across copies of the package. A refusal now answers its own status even with no error handler: `CustomException` extended `Error`, so Hono's default handler answered it 500.
+  - `applyGraphqlPolicy` no longer sends the rule's reason to GraphQL clients. A refusal's `message` is its i18n key (`errors.forbidden` for a plain DENY, which used to answer the reason itself) and `extensions` drop `reason`, keeping `code` (and `http.status` 503 for an outage). The reason goes to `logger.error` and stays on the error as `debugMessage`; the error carries the `PolicyRefusal` brand, `status`, `messageKey` and `errorCode`, so an error mask that recognises the brand can translate `messageKey` and show `debugMessage` in development only.
+  - The guard reads the claims from `ctx.get(POLICY_CLAIMS_KEY)` (`'X-Claims'`), or from the new `getClaims(ctx)` option.
+  - `hono` is now an optional peer dependency, needed only by `…/integrations/hono`.
+  - `graphql` is now an optional peer dependency (`^16.9.0 || ^17.0.0`) instead of a dependency, needed only by `…/policy/graphql` and `…/policy/coverage`, so the guard uses the app's own copy of `graphql`.
+  - `policyGuard` and `applyGraphqlPolicy` log nothing by default: pass `logger` (a `PolicyLogger`, `{ info, warn, error }`) to keep the decision and outage logs. `remotePolicy()` already logged nothing by default; `RemotePolicyLogger` is now an alias of `PolicyLogger`.
+  
+  Migration:
+  
+  - An error handler that matched `CustomException` for policy refusals: match `PolicyRefusal.is(err)` in your own `app.onError` and answer `err.status` with `err.messageKey`.
+  - A service importing `@softistx/security/integrations/hono` adds `hono` to its own dependencies.
+  - A GraphQL app installs `graphql` itself (16.9+ or 17).
+  - Your auth middleware sets the claims with `ctx.set(POLICY_CLAIMS_KEY, claims)`, or pass `getClaims`.
+  - A GraphQL client that read `extensions.reason` or a FORBIDDEN message text: match `extensions.code`; read the reason in the logs.
+  - To keep the logs: `policyGuard(rules, { logger })`, `applyGraphqlPolicy(schema, rules, { logger })`.
+
+- [#385](https://github.com/softistx/nxgt-core/pull/385) [`639946b`](https://github.com/softistx/nxgt-core/commit/639946bfb8ce289efa0f85bfe886b4607e6c90cb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A rules document now rejects unknown top-level keys at construction: `parseRules`, `loadRulesFromFile`, `policyGuard` and `applyGraphqlPolicy` throw an error naming the key, where they used to strip it silently. Keys starting with `x-` are accepted (for YAML anchors) and dropped from the parsed output. The shipped `schema/rules.schema.json` declares them with `patternProperties`.
+  
+  Migration: unknown top-level keys now throw; rename typos, keep extension blocks under an `x-` prefix. `RulesSchema` is now a `ZodPipe` (`z.preprocess` that drops the `x-` keys, then the strict object), so `.shape`, `.extend`, `.pick` and `.strict` are gone from it: use `RulesSchema.out` for the strict object schema (it does not drop `x-` keys), or compose `zGlobalConfig`, `zRestRules` and `zGraphqlRules`; `RulesSchema.parse` and `Rules` are unchanged. See the [migration guide](https://github.com/softistx/nxgt-core/blob/develop/packages/security/docs/guide/migrating-to-5.md#unknown-top-level-keys-throw).
+
+### Patch Changes
+
+- [#384](https://github.com/softistx/nxgt-core/pull/384) [`050b3b1`](https://github.com/softistx/nxgt-core/commit/050b3b149d9dc0e1549dfeb10ff02f50bfa09f9e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The roadmap lists the remote policy as shipped in 4.7.0.
+
+- [#390](https://github.com/softistx/nxgt-core/pull/390) [`c2b3983`](https://github.com/softistx/nxgt-core/commit/c2b39837162e51935731a7e0d7e3a39a33c1d753) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Also published to the public npm registry (`https://registry.npmjs.org`, public access), so it installs without a GitHub token: `bun add @softistx/security` with no `@softistx` scope entry in `bunfig.toml`. Every version still goes to GitHub Packages too, so an install that maps `@softistx` to `https://npm.pkg.github.com` keeps working unchanged. See the [migration guide](https://github.com/softistx/nxgt-core/blob/develop/packages/security/docs/guide/migrating-to-5.md#install-from-npm-or-from-github-packages).
+
 ## 4.7.0
 
 ### Minor Changes

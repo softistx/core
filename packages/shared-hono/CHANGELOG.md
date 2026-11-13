@@ -1,5 +1,17 @@
 # @nxgt/shared-hono
 
+## 4.6.0
+
+### Minor Changes
+
+- [#386](https://github.com/softistx/nxgt-core/pull/386) [`3ab148e`](https://github.com/softistx/nxgt-core/commit/3ab148e79a37769c72b8c9e8b1a1e07fff03afe0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createErrorHandler` recognises the 5.0 `PolicyRefusal` of `@softistx/security` by its registered brand symbol (no import of `@softistx/security`), translates its `messageKey` and answers its status with the same body as a `CustomException`. It takes effect with `@softistx/security` 5.0 and relies on the new `@softistx/shared-exceptions` minor. It now depends on `@softistx/security` `^5`: bump `@softistx/security` to 5 in the same change, so the app installs one copy of it and its policy types match those this package uses (see the [migration guide](https://github.com/softistx/nxgt-core/blob/develop/packages/security/docs/guide/migrating-to-5.md)).
+
+### Patch Changes
+
+- Updated dependencies [[`3ab148e`](https://github.com/softistx/nxgt-core/commit/3ab148e79a37769c72b8c9e8b1a1e07fff03afe0), [`050b3b1`](https://github.com/softistx/nxgt-core/commit/050b3b149d9dc0e1549dfeb10ff02f50bfa09f9e), [`c2b3983`](https://github.com/softistx/nxgt-core/commit/c2b39837162e51935731a7e0d7e3a39a33c1d753), [`7cce51d`](https://github.com/softistx/nxgt-core/commit/7cce51d50fb09388e4758b84761cc356fb481e16), [`639946b`](https://github.com/softistx/nxgt-core/commit/639946bfb8ce289efa0f85bfe886b4607e6c90cb)]:
+  - @softistx/shared-exceptions@1.3.0
+  - @softistx/security@5.0.0
+
 ## 4.5.0
 
 ### Minor Changes
