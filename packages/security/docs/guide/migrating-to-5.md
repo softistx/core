@@ -53,8 +53,10 @@ GITHUB_TOKEN=... bun add @softistx/security@^5
 
 A rules document's top level holds `global`, `rest` and `graphql`. 4.x
 dropped any other key silently, so a typo such as `rset:` left an empty
-policy. 5.0 throws `Unrecognized key: "rset"` from `parseRules`,
-`loadRulesFromFile`, `policyGuard` and `applyGraphqlPolicy`. Keys starting with
+policy. 5.0 throws a `ZodError` from `parseRules`, `loadRulesFromFile`,
+`policyGuard` and `applyGraphqlPolicy`; its message lists the issues as JSON,
+including `"message": "Unrecognized key: \"rset\""` (see
+[Troubleshooting](../troubleshooting.md#unrecognized-key-rule-a-rules-document-that-no-longer-loads)). Keys starting with
 `x-` are accepted, for YAML anchors, and dropped from the parsed result.
 
 Before (4.x, loaded, and the anchors block was ignored):
@@ -109,11 +111,14 @@ app.onError((err, c) =>
 After (5.0):
 
 ```ts
+import type { PolicyLogger } from '@softistx/security/policy';
 import { PolicyRefusal } from '@softistx/security/integrations/hono';
+
+const logger: PolicyLogger = console; // or your app's logger
 
 app.onError((err, c) => {
   if (PolicyRefusal.is(err)) {
-    logger.warn(err.debugMessage); // the rule's reason: logs only
+    logger.warn(err.debugMessage ?? ''); // the rule's reason: logs only
     return c.json({ message: translate(err.messageKey), code: err.errorCode }, err.status);
   }
   return c.json({ message: 'errors.internal' }, 500);
@@ -150,8 +155,9 @@ for a refused request now gets 401, 403, 404 or 503.
 
 4.x `applyGraphqlPolicy` sent the rule's reason to the client: as the
 `message` of a plain DENY and in `extensions.reason`. 5.0 sends the i18n key as
-the `message` (`errors.forbidden`, `errors.unauthenticated`, or the rule's
-`message`) and only `code` in `extensions` (plus `http.status` 503 for an
+the `message` (`errors.forbidden`, `errors.unauthenticated`,
+`errors.not-found` for a `keto` / `relations` rung with `onDeny: NOT_FOUND`, or
+the rule's `message`) and only `code` in `extensions` (plus `http.status` 503 for an
 outage). The reason goes to `logger.error` and stays on the error as
 `debugMessage`.
 
@@ -265,7 +271,11 @@ app.use('/api/*', policyGuard(rawRules));
 After (5.0):
 
 ```ts
+import { Hono } from 'hono';
+import type { PolicyClaims } from '@softistx/security/policy';
 import { POLICY_CLAIMS_KEY, policyGuard } from '@softistx/security/integrations/hono';
+
+const app = new Hono<{ Variables: { [POLICY_CLAIMS_KEY]: PolicyClaims } }>();
 
 app.use('/api/*', async (c, next) => {
   c.set(POLICY_CLAIMS_KEY, await verify(c.req.header('authorization'))); // 'X-Claims'
