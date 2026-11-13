@@ -47,6 +47,17 @@ describe('restricted profile: refusals', () => {
 		expect(message({ extra: {} })).toContain('Section `extra` is not allowed');
 	});
 
+	// On purpose: the default profile accepts `x-` keys for YAML anchors, but a
+	// restricted document is signed JSON, which has no anchors to hold.
+	it('refuses an `x-` top-level key, which the default profile accepts', () => {
+		const raw = {
+			'x-rungs': { admin: { authenticated: true } },
+			rest: { '/x': { GET: { authenticated: true } } },
+		};
+		expect(message(raw)).toContain('Section `x-rungs` is not allowed');
+		expect(() => parseRules(raw)).not.toThrow();
+	});
+
 	it('refuses an explicit unmatched: allow', () => {
 		expect(message({ global: { unmatched: 'allow' } })).toContain(
 			'global.unmatched',

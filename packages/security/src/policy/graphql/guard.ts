@@ -1,3 +1,4 @@
+import { callerOf } from '../caller';
 import type { PolicyClaims } from '../claims.types';
 import type { CompiledPolicy } from '../compile';
 import { isAuthenticated } from '../evaluation.utils';
@@ -40,8 +41,11 @@ export interface GuardOptions {
 	};
 
 	/**
-	 * Where a policy outage (a `PolicySource` holding no policy) and a skipped
-	 * `strict` check are logged. Logs nothing by default.
+	 * Where the refusals (`DENY` and `UNAUTHENTICATED`, at `error`, the field
+	 * and the rule's reason, the caller too on a `DENY`), a policy outage (a
+	 * `PolicySource` holding no policy) and a skipped `strict` check are
+	 * logged. Unlike the Hono guard it logs no `ALLOW`, which would be one line
+	 * per resolved field. Logs nothing by default.
 	 */
 	logger?: PolicyLogger;
 }
@@ -116,6 +120,7 @@ export function assertAllowed(
 	result: EvaluateResult,
 	field: string,
 	logger: PolicyLogger = NOOP_LOGGER,
+	claims: () => PolicyClaims = () => ({}) as PolicyClaims,
 ): void {
 	if (result.decision === 'UNAUTHENTICATED') {
 		logger.error(`Policy UNAUTHENTICATED: ${field}, reason: ${result.reason}`);
@@ -126,7 +131,9 @@ export function assertAllowed(
 		);
 	}
 	if (result.decision === 'DENY') {
-		logger.error(`Policy DENY: ${field}, reason: ${result.reason}`);
+		logger.error(
+			`Policy DENY: ${field}, user: ${callerOf(claims())}, reason: ${result.reason}`,
+		);
 		throw result.denial
 			? graphqlRefusal(
 					result.denial,

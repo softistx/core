@@ -10,6 +10,7 @@ import {
 import type { PolicyClaims } from '../claims.types';
 import { recordingLogger } from '../logger.fixtures';
 import { mutableSource } from '../source/mutable-source.fixtures';
+import type { GuardOptions } from './guard';
 import { applyGraphqlPolicy } from './resolvers';
 
 /**
@@ -46,9 +47,14 @@ async function refusalOf(
 	rules: unknown,
 	source: string,
 	getClaims: () => PolicyClaims,
+	options: Partial<GuardOptions> = {},
 ) {
 	const { logger, lines } = recordingLogger();
-	const guarded = applyGraphqlPolicy(schema(), rules, { getClaims, logger });
+	const guarded = applyGraphqlPolicy(schema(), rules, {
+		getClaims,
+		logger,
+		...options,
+	});
 	const result: ExecutionResult = await graphql({ schema: guarded, source });
 	const error = result.errors?.[0] as GraphQLError;
 	const refusal = error.originalError as GraphQLError & {
@@ -74,6 +80,50 @@ describe('a GraphQL policy refusal (#388)', () => {
 		expect(wire).not.toContain('Insufficient authorities');
 		expect(wire).not.toContain('reason');
 		expect(lines.error.join('\n')).toContain(refusal.debugMessage);
+		expect(lines.error.join('\n')).toContain(
+			'Policy DENY: Query.secret, user: user-1, reason:',
+		);
+	});
+
+	it('answers a keto rung with onDeny NOT_FOUND as a branded 404, reason off the wire', async () => {
+		const keto = {
+			graphql: {
+				Query: {
+					secret: {
+						keto: [
+							{
+								permissions: [
+									[{ namespace: 'Secret', permit: 'view', id: 'args.id' }],
+								],
+								onDeny: 'NOT_FOUND',
+							},
+						],
+					},
+				},
+			},
+		};
+		const { error, refusal, wire } = await refusalOf(
+			keto,
+			'{ secret }',
+			signedIn,
+			{
+				permissions: () => ({
+					subject: 'user-1',
+					evaluatePermissions: async () => false,
+				}),
+			},
+		);
+		const brand = Symbol.for('@softistx/security/policy-refusal');
+
+		expect((refusal as unknown as Record<symbol, unknown>)[brand]).toBe(true);
+		expect(refusal.status).toBe(404);
+		expect(refusal.errorCode).toBe('NOT_FOUND');
+		expect(refusal.messageKey).toBe('errors.not-found');
+		expect(error.message).toBe('errors.not-found');
+		expect(error.extensions).toEqual({ code: 'NOT_FOUND' });
+		expect(refusal.debugMessage.length).toBeGreaterThan(0);
+		expect(wire).not.toContain(refusal.debugMessage);
+		expect(wire).not.toContain('reason');
 	});
 
 	it('keeps the reason of an unmatched root field off the wire', async () => {

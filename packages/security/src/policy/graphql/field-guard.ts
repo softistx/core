@@ -35,7 +35,7 @@ export function guardField(
 		options,
 		subscription,
 	}: {
-		options: FieldGuardOptions & Pick<GuardOptions, 'logger'>;
+		options: FieldGuardOptions & Pick<GuardOptions, 'logger' | 'getClaims'>;
 		subscription: boolean;
 	},
 ): GraphQLFieldConfig<unknown, unknown> {
@@ -52,7 +52,9 @@ export function guardField(
 			});
 			if (decision === null) return original(source, args, context, info);
 			return Promise.resolve(decision).then((result) => {
-				assertAllowed(result, `${typeName}.${fieldName}`, options.logger);
+				assertAllowed(result, `${typeName}.${fieldName}`, options.logger, () =>
+					options.getClaims(context),
+				);
 				return original(source, args, context, info);
 			});
 		};

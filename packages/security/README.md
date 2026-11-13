@@ -18,7 +18,10 @@ bun add @softistx/security
 
 It depends on no other `@softistx/*` package. Add `hono` when you import
 `…/integrations/hono` and `@nxgt/ory-sdk` when you import an `…/ory` or
-`…/keto` subpath; both are optional peers.
+`…/keto` subpath; both are optional peers. A GraphQL app installs `graphql`
+itself (16.9+ or 17), also an optional peer, needed by every GraphQL subpath
+(`…/policy/graphql`, `…/policy/coverage`, and `…/integrations/graphql/*` for
+its types).
 
 Existing setups on GitHub Packages keep working: every version is also
 published there, so a project that maps the `@softistx` scope to it for the
@@ -94,7 +97,9 @@ Most Hono services never call the evaluator themselves:
 
 A document's top level holds `global`, `rest` and `graphql`; any other key
 throws, naming it. Keys starting with `x-` are the exception: they hold YAML
-anchors and are dropped from the parsed result.
+anchors and are dropped from the parsed result. The restricted profile
+(`remotePolicy`, `parseRules(raw, { profile: 'restricted' })`) still refuses
+them: a signed document is JSON and has no anchors.
 
 ```yaml
 x-rungs:

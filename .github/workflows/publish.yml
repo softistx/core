@@ -6,8 +6,9 @@ name: Publish
 #
 # Only the packages that opt in with `"nxgt": { "npm": true }` go to npm
 # (`scripts/publish.ts --registry npm`); every package, those included, still
-# goes to GitHub Packages through release.yml, so the consumers whose
-# bunfig.toml maps @softistx there keep working.
+# goes to GitHub Packages through release.yml, or the local scripts/publish.ts
+# while workflows are off, so the consumers whose bunfig.toml maps @softistx
+# there keep working.
 #
 # A release that creates a tag fires both events, and a release pushes one tag
 # per package; the concurrency group makes the later runs wait, and

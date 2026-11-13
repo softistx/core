@@ -55,9 +55,10 @@ describe('docs', () => {
 		...securityChangesets(),
 	];
 
+	// No `.changeset` file naming this package is a pass: `changeset version`
+	// consumes them, and the Version PR must stay green.
 	it('finds the files it checks', () => {
 		expect(files.some((path) => path.endsWith('migrating-to-5.md'))).toBe(true);
-		expect(files.some((path) => path.includes('.changeset'))).toBe(true);
 	});
 
 	it('names no removed shared package and no stx-sdk', () => {

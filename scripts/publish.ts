@@ -57,6 +57,20 @@ export async function appendChangesetsOutput(
 	await appendFile(outputPath, changesetsGitTagEvent(packageName, tag));
 }
 
+/**
+ * Creates the release tag `<name>@<version>` at `HEAD`, annotated, the way
+ * `changeset publish` would. Annotated because a lightweight tag is invisible
+ * to `git push --follow-tags` (and skipped by `changeset tag`), so it never
+ * reaches GitHub and `publish.yml` never fires. `--force` because a re-run
+ * after a partial failure must not stop on a tag it already made.
+ */
+export function createReleaseTag(
+	tag: string,
+	cwd: string,
+): Promise<{ exitCode: number; stderr: Buffer }> {
+	return $`git tag -a -f -m ${tag} ${tag}`.cwd(cwd).quiet().nothrow();
+}
+
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const REGISTRY = 'https://npm.pkg.github.com';
 
@@ -179,14 +193,8 @@ async function main(): Promise<void> {
 			published++;
 			console.log(`  published ${pkg.name}@${pkg.version}`);
 
-			// `changesets/action` pushes this tag straight after, so create it
-			// here the way `changeset publish` would. `--force` because a re-run
-			// after a partial failure must not stop on a tag it already made.
 			const tag = `${pkg.name}@${pkg.version}`;
-			const tagged = await $`git tag --force ${tag}`
-				.cwd(ROOT)
-				.quiet()
-				.nothrow();
+			const tagged = await createReleaseTag(tag, ROOT);
 			if (tagged.exitCode !== 0) {
 				console.error(`  warning   could not tag ${tag}`);
 				console.error(`            ${tagged.stderr.toString().trim()}`);
