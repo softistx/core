@@ -250,7 +250,12 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   read-only view and Edit action first. Only a creation form opens editable.
   **Fix:** a read-only view with in-place `EditableSection` /
   `EditableSectionForm`, or Edit opening the dedicated editor for a dense
-  document. **Evidence:** the route's component and the loader it reads.
+  document. A short, self-contained edit (a few fields, a write-only secret,
+  a one-off setting, a row of a list) may instead open in a dialog from the
+  record's read-only Edit (owner, 2026-11-13): not a finding when the slice PR
+  argues the choice (and the repository's AGENTS.md when it sets a pattern);
+  it is one when a record's sections are edited in a dialog without that
+  argument. **Evidence:** the route's component and the loader it reads.
 - An Edit button shown without a permission gate (write permission, record
   not locked). **Evidence:** the button's `file:line` and the condition
   around it, or its absence.
