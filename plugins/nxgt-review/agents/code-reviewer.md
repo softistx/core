@@ -287,9 +287,12 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   moved off the shared range in one package alone.
 - An asset the code reads at runtime that is not in its own directory named
   in `files`.
-- A public surface that changed with no `README.md` or `docs/` change. Say
-  so and name the `documentation-auditor` agent; do not audit the docs
-  yourself.
+- A public surface that changed with no `README.md` or `docs/` change, or
+  with its repository plugin (`plugins/<repository>/`) not updated: docs or
+  plugin not moved with a public-surface change blocks; details in
+  `references/package-docs-and-plugin.md` (resolved like the repository
+  reference above). Name the `documentation-auditor` agent; do not audit the
+  docs yourself.
 
 **Repository conventions**
 - A new `.sh` file: automation is a TypeScript file run by Bun, with Bun
@@ -340,7 +343,7 @@ The tally blocks nothing on its own. An entry the diff touched is also a
 finding above, under the rules of **Structure**.
 
 `ready: true` only when no finding breaks an invariant, a layering rule, the
-packaging rules or the UI rule above. Structural findings alone may leave it `true`; say so.
+packaging rules (package docs and repository plugin included) or the UI rule above. Structural findings alone may leave it `true`; say so.
 A rule a reference marks *observed* — not stated in `AGENTS.md` — is
 reported as a question, never counted against `ready`.
 

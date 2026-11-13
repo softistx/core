@@ -38,6 +38,8 @@ Not for a one-line typo, a changeset-only change, or a Version PR.
 3. In parallel, when a public surface changed, delegate to
    `documentation-auditor` (plugin `nxgt-docs`). The reviewer does not audit
    documentation.
+   Docs or plugin not moved with a public-surface change blocks; details in
+   `references/package-docs-and-plugin.md`.
 4. Apply every finding that breaks an invariant, a layering rule or a
    packaging rule, in this branch. Apply structural findings too. For a
    file with several responsibilities, or one over the file threshold (250
