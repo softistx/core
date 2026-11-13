@@ -1,8 +1,7 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
-import { ErrorCode } from '@softistx/shared-exceptions';
-import { logger } from '@softistx/shared-logging';
 import { GraphQLError, type GraphQLSchema } from 'graphql';
 import { graphqlEntry } from '../compile/lookup';
+import { NOOP_LOGGER } from '../logger';
 import type { PolicySource } from '../source';
 import { OUTAGE_MESSAGE, outageReporter } from '../source/outage';
 import { type Decide, type FieldGuardOptions, guardField } from './field-guard';
@@ -15,7 +14,7 @@ export type SourceGuardOptions = GuardOptions & FieldGuardOptions;
 export function unavailable(): GraphQLError {
 	return new GraphQLError('errors.service-unavailable', {
 		extensions: {
-			code: ErrorCode.ServiceUnavailable,
+			code: 'SERVICE_UNAVAILABLE',
 			http: { status: 503 },
 			reason: 'the policy source holds no policy',
 		},
@@ -33,6 +32,7 @@ export function applySourcePolicy(
 	options: SourceGuardOptions,
 ): GraphQLSchema {
 	const { rootNames, subscriptionName } = rootTypeNames(schema);
+	const logger = options.logger ?? NOOP_LOGGER;
 	const noteOutage = outageReporter(() => logger.error(OUTAGE_MESSAGE));
 	return mapSchema(schema, {
 		[MapperKind.OBJECT_FIELD]: (fieldConfig, fieldName, typeName) => {

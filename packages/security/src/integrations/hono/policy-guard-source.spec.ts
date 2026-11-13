@@ -1,28 +1,27 @@
-import { describe, expect, it, spyOn } from 'bun:test';
-import { USER_HEADERS } from '@softistx/shared/models';
-import { CustomException } from '@softistx/shared-exceptions';
-import { logger } from '@softistx/shared-logging';
+import { describe, expect, it } from 'bun:test';
 import { Hono } from 'hono';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { recordingLogger } from '../../policy/logger.fixtures';
 import { mutableSource } from '../../policy/source/mutable-source.fixtures';
-import { policyGuard } from './policy-guard';
+import { OUTAGE_MESSAGE } from '../../policy/source/outage';
+import {
+	POLICY_CLAIMS_KEY,
+	type PolicyGuardOptions,
+	policyGuard,
+} from './policy-guard';
+import { answerRefusal } from './refusal-handler.fixtures';
 
-function appWith(rulesOrSource: unknown) {
+function appWith(rulesOrSource: unknown, options?: PolicyGuardOptions) {
 	const app = new Hono();
 	const reached: string[] = [];
-	app.onError((err, c) =>
-		err instanceof CustomException
-			? c.json({ message: err.message }, err.code as ContentfulStatusCode)
-			: c.json({ error: err.message }, 500),
-	);
+	app.onError(answerRefusal);
 	app.use('*', async (c, next) => {
 		c.set(
-			USER_HEADERS.CLAIMS as never,
+			POLICY_CLAIMS_KEY as never,
 			{ sub: 'user-1', authorities: ['USER'] } as never,
 		);
 		await next();
 	});
-	app.use('/api/*', policyGuard(rulesOrSource));
+	app.use('/api/*', policyGuard(rulesOrSource, options));
 	app.all('/api/*', (c) => {
 		reached.push(c.req.path);
 		return c.json({ ok: true });
@@ -89,22 +88,16 @@ describe('policyGuard over a PolicySource', () => {
 
 	it('logs the outage once per withdrawal, not once per request', async () => {
 		const held = mutableSource(allow);
-		const { app } = appWith(held.source);
-		const spy = spyOn(logger, 'error').mockImplementation(
-			(() => logger) as never,
-		);
-		try {
-			await app.request('/api/x');
-			held.set(null);
-			for (let i = 0; i < 3; i++) await app.request('/api/x');
-			expect(spy).toHaveBeenCalledTimes(1);
-			held.set(allow);
-			await app.request('/api/x');
-			held.set(null);
-			await app.request('/api/x');
-			expect(spy).toHaveBeenCalledTimes(2);
-		} finally {
-			spy.mockRestore();
-		}
+		const { logger, lines } = recordingLogger();
+		const { app } = appWith(held.source, { logger });
+		await app.request('/api/x');
+		held.set(null);
+		for (let i = 0; i < 3; i++) await app.request('/api/x');
+		expect(lines.error).toEqual([OUTAGE_MESSAGE]);
+		held.set(allow);
+		await app.request('/api/x');
+		held.set(null);
+		await app.request('/api/x');
+		expect(lines.error).toEqual([OUTAGE_MESSAGE, OUTAGE_MESSAGE]);
 	});
 });

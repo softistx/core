@@ -672,9 +672,17 @@ none; see [Remote rules](#remote-rules-softistxsecuritypolicyremote)). If a serv
 `evaluateRest` calls, load the raw document once and derive both:
 `const rawRules = await loadRawRulesFromEnv(...); const policy = compilePolicy(rawRules);`.
 
-Must run after the token-resolution middleware (`bearerAuth` / `currentUser` /
-`oryAuth` / …) that populates the `USER_HEADERS` **context variables** — not
-request headers, so nothing a client sends can reach the decision directly.
+Must run after the token-resolution middleware that puts the caller's claims
+on the **context** — `ctx.set(POLICY_CLAIMS_KEY, claims)` (`'X-Claims'`), or
+wherever the `getClaims(ctx)` option reads them — not on request headers, so
+nothing a client sends can reach the decision directly.
+
+```ts
+app.use('/api/*', policyGuard(rawRules, {
+  getClaims: (c) => c.get('user')?.claims, // default: c.get(POLICY_CLAIMS_KEY)
+  logger: console,                          // default: logs nothing
+}));
+```
 
 A rule's `req` is read the way the handler reads the request: `req.query` is
 `c.req.query()` and `req.cookies` is `getCookie(c)` — the first value of a
@@ -688,13 +696,28 @@ type parses what the guard did not, so write a body expression to fail on
 handler still reads the exact bytes sent, through `c.req.text()` or
 `c.req.raw`, which a signature check needs.
 
-On DENY it throws a 403 `CustomException` — or a 404 when the refusal came from
-a `keto` rung declaring `onDeny: NOT_FOUND`. On ALLOW / NOT_APPLICABLE it calls
-`next()`.
+It refuses by throwing a `PolicyRefusal`, an `HTTPException` carrying
+`errorCode`, `messageKey` (also its `message`) and `debugMessage` (the rule's
+reason, for logs only): 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` on DENY — or 404
+`NOT_FOUND` when the refusal came from a `keto` rung declaring
+`onDeny: NOT_FOUND` — and 503 `SERVICE_UNAVAILABLE` while a `PolicySource`
+holds no policy. On ALLOW / NOT_APPLICABLE it calls `next()`. Recognise it with
+`PolicyRefusal.is(err)`, which reads a registered brand, so it holds across two
+installed copies; `@softistx/shared-hono`'s error handler already does.
 
-This subpath depends on `@softistx/shared`, `@softistx/shared-exceptions`,
-`@softistx/shared-logging`, and `hono`. Consumers that never import it never pull
-those in.
+```ts
+import { PolicyRefusal } from '@softistx/security/integrations/hono';
+
+app.onError((err, c) =>
+  PolicyRefusal.is(err)
+    ? c.json({ message: err.messageKey, code: err.errorCode }, err.status)
+    : c.json({ message: 'errors.internal' }, 500),
+);
+```
+
+The decision logs go to the `logger` option (`PolicyLogger`: `info`, `warn`,
+`error`); there are none by default. This subpath needs `hono`, an optional
+peer: install it when you import `…/integrations/hono`.
 
 ### `oryRelations` for REST (`@softistx/security/integrations/hono/ory`)
 

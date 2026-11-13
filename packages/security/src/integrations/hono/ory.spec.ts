@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import type { Permission, Subject } from '@nxgt/ory-sdk';
-import { USER_HEADERS } from '@softistx/shared/models';
-import { CustomException } from '@softistx/shared-exceptions';
 import { Hono } from 'hono';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ketoPermissions } from './keto';
 import { oryRelations } from './ory';
-import { policyGuard } from './policy-guard';
+import { POLICY_CLAIMS_KEY, policyGuard } from './policy-guard';
+import { answerRefusal } from './refusal-handler.fixtures';
 
 function appWith(rules: unknown, grants: string[]) {
 	const asked: string[] = [];
@@ -16,14 +14,10 @@ function appWith(rules: unknown, grants: string[]) {
 		return grants.includes(tuple);
 	};
 	const app = new Hono();
-	app.onError((err, c) =>
-		err instanceof CustomException
-			? c.json({ message: err.message }, err.code as ContentfulStatusCode)
-			: c.json({ error: err.message }, 500),
-	);
+	app.onError(answerRefusal);
 	app.use('*', async (c, next) => {
 		c.set('ory' as never, { subject: 'idn-7' } as never);
-		c.set(USER_HEADERS.CLAIMS as never, { sub: 'idn-7' } as never);
+		c.set(POLICY_CLAIMS_KEY as never, { sub: 'idn-7' } as never);
 		c.set('ketoChecks' as never, check as never);
 		await next();
 	});
@@ -107,7 +101,7 @@ describe('oryRelations (Hono)', () => {
 		let called = 0;
 		const app = new Hono();
 		app.use('*', async (c, next) => {
-			c.set(USER_HEADERS.CLAIMS as never, { sub: 'idn-7' } as never);
+			c.set(POLICY_CLAIMS_KEY as never, { sub: 'idn-7' } as never);
 			await next();
 		});
 		app.use(

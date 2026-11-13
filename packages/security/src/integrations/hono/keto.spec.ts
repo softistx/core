@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import type { Permission, Subject } from '@nxgt/ory-sdk';
-import { USER_HEADERS } from '@softistx/shared/models';
-import { CustomException } from '@softistx/shared-exceptions';
 import { Hono } from 'hono';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ketoPermissions } from './keto';
-import { policyGuard } from './policy-guard';
+import { POLICY_CLAIMS_KEY, policyGuard } from './policy-guard';
+import { answerRefusal } from './refusal-handler.fixtures';
 
 /**
  * A stub of the per-request `ketoChecks` loader `oryChecks(ory)` publishes:
@@ -41,18 +39,11 @@ interface Wiring {
  */
 function appWith(rules: unknown, wiring: Wiring) {
 	const app = new Hono();
-	app.onError((err, c) =>
-		err instanceof CustomException
-			? c.json(
-					{ message: err.message, debugMessage: err.debugMessage },
-					err.code as ContentfulStatusCode,
-				)
-			: c.json({ error: err.message }, 500),
-	);
+	app.onError(answerRefusal);
 	app.use('*', async (c, next) => {
 		if (wiring.subject !== undefined) {
 			c.set('ory' as never, { subject: wiring.subject } as never);
-			c.set(USER_HEADERS.CLAIMS as never, { sub: 'idn-7' } as never);
+			c.set(POLICY_CLAIMS_KEY as never, { sub: 'idn-7' } as never);
 		}
 		if (wiring.check) c.set('ketoChecks' as never, wiring.check as never);
 		await next();
@@ -274,11 +265,9 @@ describe('ketoPermissions (Hono) — error paths', () => {
 		// nobody to ask Keto about, so it fails closed.
 		const { asked, check } = recordingCheck([]);
 		const app = new Hono();
-		app.onError((err, c) =>
-			c.json({}, (err as CustomException).code as ContentfulStatusCode),
-		);
+		app.onError(answerRefusal);
 		app.use('*', async (c, next) => {
-			c.set(USER_HEADERS.CLAIMS as never, { sub: 'idn-7' } as never);
+			c.set(POLICY_CLAIMS_KEY as never, { sub: 'idn-7' } as never);
 			c.set('ketoChecks' as never, check as never);
 			await next();
 		});

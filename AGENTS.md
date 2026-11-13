@@ -37,13 +37,12 @@ the owner and how sessions work together are the owner's global rules, in
 ## Layering
 
 ```
-shared-logging   shared-openapi   shared-events   i18n   env   i18n-vue   dns   (no internal dependencies)
+shared-logging   shared-openapi   shared-events   i18n   env   i18n-vue   dns   security   (no internal dependencies)
 
 package             depends on
 shared-exceptions   i18n
 shared              shared-logging, shared-events
 shared-mongo        shared, shared-exceptions, i18n, shared-logging
-security            shared, shared-exceptions, shared-logging
 shared-storage      shared-mongo, shared, shared-exceptions, i18n, shared-logging
 shared-hono         shared-mongo, security, shared, shared-exceptions, i18n, shared-logging
 shared-graphql      shared-mongo, security, shared, shared-exceptions, i18n, shared-logging

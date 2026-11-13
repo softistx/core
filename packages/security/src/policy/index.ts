@@ -4,6 +4,7 @@ export * from './evaluation.utils';
 export * from './graphql/evaluator';
 export * from './graphql/schema';
 export * from './load-rules';
+export type { PolicyLogger } from './logger';
 export * from './permissions.types';
 export * from './rest/coverage';
 export * from './rest/evaluator';

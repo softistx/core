@@ -9,8 +9,8 @@ import { z } from 'zod';
  * transports have two different things to read an object id out of — the same
  * split `ketoCheck()` and the `@check` directive already make.
  *
- * Kept in step by hand with `assertReadablePath` in `@softistx/shared-hono` and
- * `assertReadablePath` in `@softistx/shared-graphql`. Enforced in the schema
+ * Kept in step by hand with the path check of the `ketoCheck()` middleware and
+ * of the `@check` directive in your auth middleware. Enforced in the schema
  * rather than at startup, so a bad path is underlined in the editor as it is
  * typed — and, more usefully, so REST's `param.id` written under `graphql:`
  * is refused by the schema that annotates that half of the document.
