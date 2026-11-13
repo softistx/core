@@ -1,7 +1,7 @@
 import type { GraphQLFieldConfig, GraphQLFieldResolver } from 'graphql';
 import { defaultFieldResolver } from 'graphql';
 import type { EvaluateResult } from '../rest/evaluator';
-import { assertAllowed, type FieldCall } from './guard';
+import { assertAllowed, type FieldCall, type GuardOptions } from './guard';
 
 /** `null`: nothing guards this call, the original resolver runs as it is. */
 export type Decide = (
@@ -34,7 +34,10 @@ export function guardField(
 	{
 		options,
 		subscription,
-	}: { options: FieldGuardOptions; subscription: boolean },
+	}: {
+		options: FieldGuardOptions & Pick<GuardOptions, 'logger'>;
+		subscription: boolean;
+	},
 ): GraphQLFieldConfig<unknown, unknown> {
 	const guard =
 		(original: GraphQLFieldResolver<unknown, unknown>) =>
@@ -49,7 +52,7 @@ export function guardField(
 			});
 			if (decision === null) return original(source, args, context, info);
 			return Promise.resolve(decision).then((result) => {
-				assertAllowed(result);
+				assertAllowed(result, `${typeName}.${fieldName}`, options.logger);
 				return original(source, args, context, info);
 			});
 		};

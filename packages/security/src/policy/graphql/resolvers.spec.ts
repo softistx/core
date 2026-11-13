@@ -8,6 +8,7 @@ import {
 	graphql,
 } from 'graphql';
 import type { Rules } from '../rules.schema';
+import { reasonOf } from './refusal.fixtures';
 import { applyGraphqlPolicy, NonNullRuleFieldError } from './resolvers';
 
 function buildSchema() {
@@ -128,7 +129,7 @@ describe('applyGraphqlPolicy', () => {
 
 		expect(result.data?.['me']).toEqual({ email: null });
 		expect(result.errors).toHaveLength(1);
-		expect(result.errors?.[0]?.message).toContain('Insufficient authorities');
+		expect(reasonOf(result.errors?.[0])).toContain('Insufficient authorities');
 		expect(result.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
 	});
 
@@ -278,7 +279,9 @@ describe('applyGraphqlPolicy', () => {
 
 			expect(result.data).toEqual({ me: null });
 			expect(result.errors).toHaveLength(1);
-			expect(result.errors?.[0]?.message).toContain('Insufficient authorities');
+			expect(reasonOf(result.errors?.[0])).toContain(
+				'Insufficient authorities',
+			);
 		});
 	});
 });

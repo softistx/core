@@ -5,6 +5,7 @@
 `@softistx/security` now depends on no `@softistx/*` package: `@softistx/shared`, `@softistx/shared-exceptions` and `@softistx/shared-logging` are gone from its dependencies.
 
 - `policyGuard` refuses by throwing a `PolicyRefusal` (exported from `@softistx/security/integrations/hono`), an `HTTPException` carrying `errorCode`, `messageKey` and `debugMessage`, instead of a `CustomException`: 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 404 `NOT_FOUND` (a `keto`/`relations` rung with `onDeny: NOT_FOUND`) and 503 `SERVICE_UNAVAILABLE` (a `PolicySource` holding no policy). `PolicyRefusal.is(err)` recognises one by its registered brand, across copies of the package. A refusal now answers its own status even with no error handler: `CustomException` extended `Error`, so Hono's default handler answered it 500.
+- `applyGraphqlPolicy` no longer sends the rule's reason to GraphQL clients. A refusal's `message` is its i18n key (`errors.forbidden` for a plain DENY, which used to answer the reason itself) and `extensions` drop `reason`, keeping `code` (and `http.status` 503 for an outage). The reason goes to `logger.error` and stays on the error as `debugMessage`; the error carries the `PolicyRefusal` brand, `status`, `messageKey` and `errorCode`, so `isPolicyRefusal` recognises it and `createMaskError` / `createFormatError` show `debugMessage` in development only.
 - The guard reads the claims from `ctx.get(POLICY_CLAIMS_KEY)` (`'X-Claims'`), or from the new `getClaims(ctx)` option.
 - `hono` is now an optional peer dependency, needed only by `…/integrations/hono`.
 - `policyGuard` and `applyGraphqlPolicy` log nothing by default: pass `logger` (a `PolicyLogger`, `{ info, warn, error }`) to keep the decision and outage logs. `remotePolicy()` already logged nothing by default; `RemotePolicyLogger` is now an alias of `PolicyLogger`.
@@ -14,4 +15,5 @@ Migration:
 - An error handler that matched `CustomException` for policy refusals: match `PolicyRefusal.is(err)` in your own `app.onError` and answer `err.status` with `err.messageKey`.
 - A service importing `@softistx/security/integrations/hono` adds `hono` to its own dependencies.
 - Your auth middleware sets the claims with `ctx.set(POLICY_CLAIMS_KEY, claims)`, or pass `getClaims`.
+- A GraphQL client that read `extensions.reason` or a FORBIDDEN message text: match `extensions.code`; read the reason in the logs.
 - To keep the logs: `policyGuard(rules, { logger })`, `applyGraphqlPolicy(schema, rules, { logger })`.
