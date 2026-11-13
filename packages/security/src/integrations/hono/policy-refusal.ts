@@ -28,10 +28,10 @@ export type { PolicyRefusalCode, PolicyRefusalStatus };
 export class PolicyRefusal extends HTTPException {
 	declare readonly status: PolicyRefusalStatus;
 	readonly [POLICY_REFUSAL_BRAND] = true;
-	readonly errorCode: PolicyRefusalCode;
-	readonly messageKey: string;
+	declare readonly errorCode: PolicyRefusalCode;
+	declare readonly messageKey: string;
 	/** Why the rule refused, for the logs. Never shown to the caller. */
-	readonly debugMessage?: string | undefined;
+	declare readonly debugMessage?: string | undefined;
 
 	constructor(
 		errorCode: PolicyRefusalCode,
@@ -40,9 +40,14 @@ export class PolicyRefusal extends HTTPException {
 	) {
 		super(STATUS_BY_CODE[errorCode], { message: messageKey });
 		this.name = 'PolicyRefusal';
-		this.errorCode = errorCode;
-		this.messageKey = messageKey;
-		this.debugMessage = debugMessage;
+		// Not enumerable, as `graphqlRefusal` does: a handler or a logger that
+		// serialises the error (`JSON.stringify(err)`, a spread) never carries
+		// the rule's reason. A property read still sees them.
+		Object.defineProperties(this, {
+			errorCode: { value: errorCode },
+			messageKey: { value: messageKey },
+			debugMessage: { value: debugMessage },
+		});
 	}
 
 	/** Whether `err` is a `PolicyRefusal`, from this copy of the package or another. */

@@ -2,9 +2,11 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { $ } from 'bun';
 import {
 	appendChangesetsOutput,
 	changesetsGitTagEvent,
+	createReleaseTag,
 	forTarget,
 	isPublished,
 } from './publish';
@@ -136,5 +138,42 @@ describe('forTarget', () => {
 		expect(forTarget(pkgs, 'npm').map((p) => p.name)).toEqual([
 			'@softistx/security',
 		]);
+	});
+});
+
+describe('createReleaseTag', () => {
+	const dirs: string[] = [];
+	afterAll(() =>
+		Promise.all(dirs.map((dir) => rm(dir, { recursive: true, force: true }))),
+	);
+
+	/** A scratch repository with one commit and a local identity to tag with. */
+	async function repo(): Promise<string> {
+		const dir = await mkdtemp(join(tmpdir(), 'release-tag-'));
+		dirs.push(dir);
+		await $`git init -q`.cwd(dir).quiet();
+		await $`git config user.name release-tag-spec`.cwd(dir).quiet();
+		await $`git config user.email spec@example.invalid`.cwd(dir).quiet();
+		await $`git commit -q --allow-empty -m init`.cwd(dir).quiet();
+		return dir;
+	}
+
+	test('makes an annotated tag, the kind `git push --follow-tags` pushes', async () => {
+		const dir = await repo();
+		const tag = '@softistx/security@5.0.0';
+		expect((await createReleaseTag(tag, dir)).exitCode).toBe(0);
+		const type = await $`git cat-file -t ${tag}`.cwd(dir).quiet();
+		expect(type.stdout.toString().trim()).toBe('tag');
+		const subject = await $`git tag -l --format=${'%(contents:subject)'} ${tag}`
+			.cwd(dir)
+			.quiet();
+		expect(subject.stdout.toString().trim()).toBe(tag);
+	});
+
+	test('a re-run over the tag it already made succeeds', async () => {
+		const dir = await repo();
+		const tag = '@softistx/shared@1.0.0';
+		expect((await createReleaseTag(tag, dir)).exitCode).toBe(0);
+		expect((await createReleaseTag(tag, dir)).exitCode).toBe(0);
 	});
 });

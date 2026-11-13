@@ -94,7 +94,9 @@ Most Hono services never call the evaluator themselves:
 
 A document's top level holds `global`, `rest` and `graphql`; any other key
 throws, naming it. Keys starting with `x-` are the exception: they hold YAML
-anchors and are dropped from the parsed result.
+anchors and are dropped from the parsed result. The restricted profile
+(`remotePolicy`, `parseRules(raw, { profile: 'restricted' })`) still refuses
+them: a signed document is JSON and has no anchors.
 
 ```yaml
 x-rungs:

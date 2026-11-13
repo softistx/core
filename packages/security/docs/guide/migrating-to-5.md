@@ -57,7 +57,10 @@ policy. 5.0 throws a `ZodError` from `parseRules`, `loadRulesFromFile`,
 `policyGuard` and `applyGraphqlPolicy`; its message lists the issues as JSON,
 including `"message": "Unrecognized key: \"rset\""` (see
 [Troubleshooting](../troubleshooting.md#unrecognized-key-rule-a-rules-document-that-no-longer-loads)). Keys starting with
-`x-` are accepted, for YAML anchors, and dropped from the parsed result.
+`x-` are accepted, for YAML anchors, and dropped from the parsed result,
+except in the restricted profile (`remotePolicy`,
+`parseRules(raw, { profile: 'restricted' })`), which still refuses them: a
+signed document is JSON and has no anchors.
 
 Before (4.x, loaded, and the anchors block was ignored):
 

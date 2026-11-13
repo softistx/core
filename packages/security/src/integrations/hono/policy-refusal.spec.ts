@@ -146,6 +146,24 @@ describe('PolicyRefusal — what policyGuard throws', () => {
 		expect(await res.text()).toBe('errors.unauthenticated');
 	});
 
+	it('JSON.stringify carries neither the reason nor the refusal fields', () => {
+		const refusal = new PolicyRefusal(
+			'FORBIDDEN',
+			'errors.forbidden',
+			'Insufficient authorities for GET /api/admin',
+		);
+		const wire = JSON.stringify(refusal);
+		expect(wire).not.toContain('Insufficient authorities');
+		expect(wire).not.toContain('debugMessage');
+		expect(Object.keys(refusal)).not.toContain('messageKey');
+		expect(Object.keys(refusal)).not.toContain('errorCode');
+		expect(refusal.debugMessage).toBe(
+			'Insufficient authorities for GET /api/admin',
+		);
+		expect(isPolicyRefusal(refusal)).toBe(true);
+		expect(PolicyRefusal.is(refusal)).toBe(true);
+	});
+
 	it('is() refuses what carries no brand', () => {
 		expect(PolicyRefusal.is(new HTTPException(403))).toBe(false);
 		expect(PolicyRefusal.is(new Error('errors.forbidden'))).toBe(false);
