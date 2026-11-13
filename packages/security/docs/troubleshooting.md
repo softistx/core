@@ -104,10 +104,38 @@ GraphQL ones. `openapiOperations()` (from `@softistx/security/policy`) returns
 const operations = openapiOperations(doc.paths).map((o) => `${o.method} ${o.path}`);
 ```
 
+## A GraphQL refusal says `errors.forbidden`, not why the rule refused
+
+**When:** since 5.0.0, a field `applyGraphqlPolicy` refuses answers its i18n
+key (`errors.forbidden`, `errors.unauthenticated`, the rule's `message`) with
+only `extensions.code`, where it used to answer the rule's reason as the
+`FORBIDDEN` message and in `extensions.reason`.
+
+**Why:** a `GraphQLError` thrown on purpose passes `createMaskError`
+unchanged, so the reason (which authorities or expression failed) reached
+every client. It now matches the Hono guard: the reason is for the logs.
+
+**Fix:** read the reason in the guard's `logger`, or in `debugMessage` in
+development:
+
+```ts
+applyGraphqlPolicy(schema, rules, { getClaims, logger });
+createYoga({
+  schema,
+  maskedErrors: {
+    maskError: createMaskError(translate),
+    isDev: process.env.NODE_ENV === 'development',
+  },
+});
+```
+
+A client that matched on the reason text matches `extensions.code` instead.
+
 ## No rule matched Type.field, and `global.unmatched` is deny
 
 **When:** a request to a `Query`, `Mutation` or `Subscription` field answers
-`FORBIDDEN` (or `UNAUTHENTICATED` for an anonymous caller) with this message.
+`FORBIDDEN` (or `UNAUTHENTICATED` for an anonymous caller), and this line is in
+the guard's `logger` (or the error's `debugMessage` in development).
 Typically right after turning on `global.unmatched: deny`. A subscription gets
 it as `errors` from `subscribe()` with no async iterator: it is refused before
 anything is subscribed to.

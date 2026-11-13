@@ -1,9 +1,8 @@
-import { GraphQLError } from 'graphql';
 import type { PolicyClaims } from '../claims.types';
 import type { CompiledPolicy } from '../compile';
 import { isAuthenticated } from '../evaluation.utils';
 import { lazyKetoDeps } from '../keto-rungs';
-import type { PolicyLogger } from '../logger';
+import { NOOP_LOGGER, type PolicyLogger } from '../logger';
 import type {
 	PermissionEvaluator,
 	PolicySubject,
@@ -11,6 +10,7 @@ import type {
 } from '../permissions.types';
 import type { EvaluateResult } from '../rest/evaluator';
 import { evaluateGraphql } from './evaluator';
+import { graphqlRefusal } from './refusal';
 
 export interface GuardOptions {
 	/**
@@ -107,20 +107,36 @@ export function decideUnmatched(
  * was already wrong; with a Keto rung it would also mean asking Keto about
  * nobody. `denial` is only ever set by a Keto rung, so an authority or
  * expression refusal throws exactly what it always did.
+ *
+ * The client reads the message key, never the rule's reason: the reason goes to
+ * `logger.error` and stays on the error as `debugMessage` (see
+ * `graphqlRefusal`), as the Hono guard keeps it.
  */
-export function assertAllowed(result: EvaluateResult): void {
+export function assertAllowed(
+	result: EvaluateResult,
+	field: string,
+	logger: PolicyLogger = NOOP_LOGGER,
+): void {
 	if (result.decision === 'UNAUTHENTICATED') {
-		throw new GraphQLError(result.message ?? 'errors.unauthenticated', {
-			extensions: { code: 'UNAUTHENTICATED', reason: result.reason },
-		});
+		logger.error(`Policy UNAUTHENTICATED: ${field}, reason: ${result.reason}`);
+		throw graphqlRefusal(
+			'UNAUTHENTICATED',
+			result.message ?? 'errors.unauthenticated',
+			result.reason,
+		);
 	}
 	if (result.decision === 'DENY') {
+		logger.error(`Policy DENY: ${field}, reason: ${result.reason}`);
 		throw result.denial
-			? new GraphQLError(result.message ?? 'errors.not-found', {
-					extensions: { code: result.denial, reason: result.reason },
-				})
-			: new GraphQLError(result.reason, {
-					extensions: { code: 'FORBIDDEN' },
-				});
+			? graphqlRefusal(
+					result.denial,
+					result.message ?? 'errors.not-found',
+					result.reason,
+				)
+			: graphqlRefusal(
+					'FORBIDDEN',
+					result.message ?? 'errors.forbidden',
+					result.reason,
+				);
 	}
 }

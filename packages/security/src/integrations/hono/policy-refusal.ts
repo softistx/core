@@ -1,24 +1,12 @@
 import { HTTPException } from 'hono/http-exception';
+import {
+	POLICY_REFUSAL_BRAND,
+	type PolicyRefusalCode,
+	type PolicyRefusalStatus,
+	STATUS_BY_CODE,
+} from '../../policy/refusal';
 
-/**
- * The registered symbol a `PolicyRefusal` carries, set to `true`. Registered
- * (`Symbol.for`), so a refusal thrown by a second copy of this package is
- * still recognised, and an error handler can check it without importing this
- * package.
- */
-const POLICY_REFUSAL_BRAND = Symbol.for('@softistx/security/policy-refusal');
-
-/** Why the guard refused, and the HTTP status each reason answers. */
-const STATUS_BY_CODE = {
-	UNAUTHENTICATED: 401,
-	FORBIDDEN: 403,
-	NOT_FOUND: 404,
-	SERVICE_UNAVAILABLE: 503,
-} as const;
-
-export type PolicyRefusalCode = keyof typeof STATUS_BY_CODE;
-
-export type PolicyRefusalStatus = (typeof STATUS_BY_CODE)[PolicyRefusalCode];
+export type { PolicyRefusalCode, PolicyRefusalStatus };
 
 /**
  * What `policyGuard` throws when it refuses a request. An `HTTPException`, so

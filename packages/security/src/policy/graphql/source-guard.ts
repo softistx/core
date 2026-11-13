@@ -1,24 +1,24 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
-import { GraphQLError, type GraphQLSchema } from 'graphql';
+import type { GraphQLError, GraphQLSchema } from 'graphql';
 import { graphqlEntry } from '../compile/lookup';
 import { NOOP_LOGGER } from '../logger';
 import type { PolicySource } from '../source';
 import { OUTAGE_MESSAGE, outageReporter } from '../source/outage';
 import { type Decide, type FieldGuardOptions, guardField } from './field-guard';
 import { decideNamed, decideUnmatched, type GuardOptions } from './guard';
+import { graphqlRefusal } from './refusal';
 import { rootTypeNames } from './root-names';
 
 export type SourceGuardOptions = GuardOptions & FieldGuardOptions;
 
 /** The refusal while the source holds no policy: fail closed, never allow. */
 export function unavailable(): GraphQLError {
-	return new GraphQLError('errors.service-unavailable', {
-		extensions: {
-			code: 'SERVICE_UNAVAILABLE',
-			http: { status: 503 },
-			reason: 'the policy source holds no policy',
-		},
-	});
+	return graphqlRefusal(
+		'SERVICE_UNAVAILABLE',
+		'errors.service-unavailable',
+		'the policy source holds no policy',
+		{ http: { status: 503 } },
+	);
 }
 
 /**

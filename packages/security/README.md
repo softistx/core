@@ -526,6 +526,14 @@ For every `typeName.fieldName` covered by a rule, the resolver is replaced with
 a wrapper that runs the same authorities + expression check as
 `evaluateGraphql`, delegating to the original (or `defaultFieldResolver`) on
 ALLOW, and throwing a `GraphQLError` (`extensions.code: 'FORBIDDEN'`) on DENY.
+Its `message` is the i18n key (`errors.forbidden`, `errors.unauthenticated`,
+the rule's `message`) and its `extensions` hold only `code` (plus
+`http.status` 503 for an outage): the rule's reason never reaches the client.
+It goes to `logger.error` and stays on the error as `debugMessage`, beside the
+`status`, `messageKey` and `errorCode` a Hono `PolicyRefusal` carries, so
+`isPolicyRefusal` (`@softistx/shared-exceptions`) recognises it and
+`createMaskError` / `createFormatError` (`@softistx/shared-graphql`) show
+`debugMessage` in development only.
 Fields with no rule entry are left untouched, except the root fields of
 `Query`, `Mutation` and `Subscription` under `global.unmatched: deny`, which
 are refused. A subscription field is checked twice: its `subscribe` function is

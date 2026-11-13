@@ -10,6 +10,7 @@ import {
 	subscribe,
 } from 'graphql';
 import type { Rules } from '../rules.schema';
+import { reasonOf } from './refusal.fixtures';
 import { applyGraphqlPolicy } from './resolvers';
 
 /** The counters show which resolvers and which `subscribe` ran. */
@@ -83,7 +84,7 @@ describe('applyGraphqlPolicy: unmatched deny on root fields', () => {
 		const result = await run(guarded, '{ open }');
 		expect(result.data).toEqual({ open: null });
 		expect(result.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
-		expect(result.errors?.[0]?.message).toContain(
+		expect(reasonOf(result.errors?.[0])).toContain(
 			'No rule matched Query.open, and `global.unmatched` is deny',
 		);
 		expect(calls.resolved).toEqual([]);
@@ -96,7 +97,7 @@ describe('applyGraphqlPolicy: unmatched deny on root fields', () => {
 		});
 		const result = await run(guarded, 'mutation { open }');
 		expect(result.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
-		expect(result.errors?.[0]?.message).toContain('Mutation.open');
+		expect(reasonOf(result.errors?.[0])).toContain('Mutation.open');
 		expect(calls.resolved).toEqual([]);
 	});
 
@@ -166,7 +167,7 @@ describe('applyGraphqlPolicy: unmatched deny on root fields', () => {
 			document: parse('subscription { open }'),
 			contextValue: {},
 		})) as ExecutionResult;
-		expect(sub.errors?.[0]?.message).toContain('Subscription.open');
+		expect(reasonOf(sub.errors?.[0])).toContain('Subscription.open');
 		expect(calls.subscribed).toEqual([]);
 	});
 
@@ -214,7 +215,7 @@ describe('applyGraphqlPolicy: unmatched deny on root fields', () => {
 			getClaims: signedIn,
 		});
 		const result = await run(guarded, '{ open }');
-		expect(result.errors?.[0]?.message).toContain('Root.open');
+		expect(reasonOf(result.errors?.[0])).toContain('Root.open');
 	});
 
 	it('keeps introspection open under deny, for an anonymous caller', async () => {
@@ -258,7 +259,7 @@ describe('applyGraphqlPolicy: unmatched deny on root fields', () => {
 			},
 		);
 		const result = await run(denied, '{ constructor }');
-		expect(result.errors?.[0]?.message).toContain(
+		expect(reasonOf(result.errors?.[0])).toContain(
 			'No rule matched Query.constructor',
 		);
 	});
@@ -286,7 +287,7 @@ describe('applyGraphqlPolicy: subscriptions', () => {
 		});
 		const result = (await start(guarded, 'open')) as ExecutionResult;
 		expect(result.errors?.[0]?.extensions?.['code']).toBe('FORBIDDEN');
-		expect(result.errors?.[0]?.message).toContain('Subscription.open');
+		expect(reasonOf(result.errors?.[0])).toContain('Subscription.open');
 		expect(Symbol.asyncIterator in result).toBe(false);
 		expect(calls.subscribed).toEqual([]);
 	});
@@ -299,7 +300,7 @@ describe('applyGraphqlPolicy: subscriptions', () => {
 			{ getClaims: signedIn },
 		);
 		const result = (await start(guarded, 'named')) as ExecutionResult;
-		expect(result.errors?.[0]?.message).toContain('Insufficient authorities');
+		expect(reasonOf(result.errors?.[0])).toContain('Insufficient authorities');
 		expect(calls.subscribed).toEqual([]);
 	});
 
