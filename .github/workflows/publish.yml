@@ -1,0 +1,94 @@
+name: Publish
+
+# Publishing to npm happens here and only here: a tag or a GitHub release
+# triggers it, with the organisation secret NPM_TOKEN. Never publish to npm
+# locally; the laptops hold no npm token.
+#
+# Only the packages that opt in with `"nxgt": { "npm": true }` go to npm
+# (`scripts/publish.ts --registry npm`); every package, those included, still
+# goes to GitHub Packages through release.yml, so the consumers whose
+# bunfig.toml maps @softistx there keep working.
+#
+# A release that creates a tag fires both events, and a release pushes one tag
+# per package; the concurrency group makes the later runs wait, and
+# scripts/publish.ts skips every version npm already has, so nothing is
+# published twice.
+on:
+  push:
+    tags: ['v*', '**@*']
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: publish-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
+    timeout-minutes: 25
+    # No `environment: npm`: its develop-only branch policy blocks tag refs.
+    # NPM_TOKEN is the softistx organisation secret, passed to the publish
+    # step alone. PACKAGES_TOKEN reads the private @softistx/* packages in the
+    # install, the build and verify:artifacts, and never reaches the smoke
+    # test, which must prove an install without it.
+    steps:
+      - name: Checkout the tagged commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          token: ${{ secrets.PACKAGES_TOKEN }}
+      - name: Build packages
+        run: bun run build
+        env:
+          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      - name: Verify the artifacts
+        run: bun run verify:artifacts
+        env:
+          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      # Skips versions already on npm; the staged bunfig.toml reads
+      # $NPM_TOKEN. Errors fail the job. Not changeset:publish: it would build
+      # a second time and publish to GitHub Packages.
+      - name: Publish
+        run: bun run scripts/publish.ts --registry npm
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # A consumer with no GitHub token: a fresh HOME (no ~/.npmrc, no
+      # ~/.bunfig.toml), a fresh cache, no bunfig.toml in the directory, and
+      # neither token in the environment. Retries while npm propagates.
+      - name: Smoke-test the install from npm
+        shell: bash
+        run: |
+          set -euo pipefail
+          specs=$(bun -e '
+            for (const rel of [...new Bun.Glob("packages/*/package.json").scanSync(".")].sort()) {
+              const m = await Bun.file(rel).json();
+              if (!m.private && m.nxgt?.npm === true) console.log(m.name + "@" + m.version);
+            }')
+          for spec in $specs; do
+            name=${spec%@*}
+            dir=$(mktemp -d)
+            echo '{"name":"npm-smoke","private":true,"type":"module"}' > "$dir/package.json"
+            for attempt in 1 2 3 4 5 6 7 8; do
+              if (cd "$dir" && env -u GITHUB_TOKEN -u NPM_TOKEN HOME="$dir" XDG_CONFIG_HOME="$dir" \
+                BUN_INSTALL_CACHE_DIR="$dir/.cache" \
+                bun add "$spec" --registry https://registry.npmjs.org); then
+                break
+              fi
+              if [ "$attempt" = 8 ]; then
+                echo "::error::$spec did not install from npm"
+                exit 1
+              fi
+              sleep 15
+            done
+            (cd "$dir" && env -u GITHUB_TOKEN -u NPM_TOKEN HOME="$dir" \
+              bun -e "await import('$name'); console.log('imported $spec from npm')")
+          done

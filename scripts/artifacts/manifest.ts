@@ -1,3 +1,4 @@
+import { npmDependencyProblems } from './npm';
 import { onRegistry } from './registry';
 import { type SiblingManifest, siblingRangeProblems } from './siblings';
 import { type Tarball, tarballProblems } from './tarball';
@@ -50,6 +51,9 @@ import { type Tarball, tarballProblems } from './tarball';
  *     publish without a word.
  *   - **test code**: a `*.spec.*`, a `*.test.*`, a snapshot, or a
  *     `<subject>.fixtures.*` file.
+ *   - a package that **publishes to npm** (`"nxgt": { "npm": true }`) and
+ *     depends on or peers an `@softistx/*`, which is on GitHub Packages only;
+ *     `npm.ts` holds that check.
  */
 export async function manifestProblems(
 	tarballs: readonly Tarball[],
@@ -61,6 +65,7 @@ export async function manifestProblems(
 		...manifestShapeProblems(manifests),
 		...siblingRangeProblems(manifests, sources),
 		...manifests.flatMap(accessProblems),
+		...manifests.flatMap(npmDependencyProblems),
 	];
 	const own = new Set(manifests.map((m) => m['name'] as string));
 

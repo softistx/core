@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import {
 	appendChangesetsOutput,
 	changesetsGitTagEvent,
+	forTarget,
 	isPublished,
 } from './publish';
 
@@ -115,5 +116,25 @@ describe('isPublished', () => {
 			withToken('t', () => isPublished('@softistx/janus', v, answer(200, doc)));
 		expect(await ask('1.0.0')).toBe(true);
 		expect(await ask('1.0.1')).toBe(false);
+	});
+});
+
+describe('forTarget', () => {
+	const pkgs = [
+		{ name: '@softistx/shared', npm: false },
+		{ name: '@softistx/security', npm: true },
+	];
+
+	test('GitHub Packages keeps every package, opted in or not, in order', () => {
+		expect(forTarget(pkgs, 'github').map((p) => p.name)).toEqual([
+			'@softistx/shared',
+			'@softistx/security',
+		]);
+	});
+
+	test('npm takes only the packages that opt in', () => {
+		expect(forTarget(pkgs, 'npm').map((p) => p.name)).toEqual([
+			'@softistx/security',
+		]);
 	});
 });

@@ -23,11 +23,23 @@
  *
  * Credentials come from `bunfig.toml`, which reads `$GITHUB_TOKEN` from the
  * environment (GitHub Packages). Nothing is written to `~/.npmrc`.
+ *
+ * `--registry npm` is the other target: it publishes only the packages that
+ * opt in with `"nxgt": { "npm": true }`, to the public npm registry, with
+ * `$NPM_TOKEN`, and creates no tag (the tag is what started it). It runs in
+ * CI only, from `.github/workflows/publish.yml`; `scripts/publish-npm.ts`
+ * says how and why those packages go to both registries.
  */
 
 import { appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { $ } from 'bun';
+import {
+	optsInToNpm,
+	publishAllToNpm,
+	type Target,
+	targetOf,
+} from './publish-npm';
 
 /** One NDJSON event `changesets/action@v2` reads from `$CHANGESETS_OUTPUT`. */
 export function changesetsGitTagEvent(
@@ -48,7 +60,21 @@ export async function appendChangesetsOutput(
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const REGISTRY = 'https://npm.pkg.github.com';
 
-type Pkg = { name: string; version: string; dir: string; deps: Set<string> };
+type Pkg = {
+	name: string;
+	version: string;
+	dir: string;
+	deps: Set<string>;
+	npm: boolean;
+};
+
+/** The packages a target publishes: every one to GitHub Packages, the opted-in ones to npm. */
+export function forTarget<P extends { npm: boolean }>(
+	pkgs: readonly P[],
+	target: Target,
+): P[] {
+	return target === 'npm' ? pkgs.filter((p) => p.npm) : [...pkgs];
+}
 
 async function readPackages(): Promise<Pkg[]> {
 	const pkgs: Pkg[] = [];
@@ -68,6 +94,7 @@ async function readPackages(): Promise<Pkg[]> {
 			version: m.version,
 			dir: join(ROOT, rel.replace(/\/package\.json$/, '')),
 			deps,
+			npm: optsInToNpm(m),
 		});
 	}
 	return pkgs;
@@ -130,7 +157,9 @@ export async function isPublished(
 }
 
 async function main(): Promise<void> {
-	const packages = inDependencyOrder(await readPackages());
+	const target = targetOf(process.argv.slice(2));
+	const packages = forTarget(inDependencyOrder(await readPackages()), target);
+	if (target === 'npm') return publishAllToNpm(packages);
 	let published = 0;
 	let failed = 0;
 	const changesetsOutput = process.env['CHANGESETS_OUTPUT'];

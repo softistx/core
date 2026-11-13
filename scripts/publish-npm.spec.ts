@@ -1,0 +1,152 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+	isOnNpm,
+	NPM_BUNFIG,
+	NPM_REGISTRY,
+	npmManifest,
+	optsInToNpm,
+	publishToNpm,
+	requireNpmToken,
+	targetOf,
+} from './publish-npm';
+
+describe('targetOf', () => {
+	test('GitHub Packages when no --registry is given, as today', () => {
+		expect(targetOf([])).toBe('github');
+	});
+
+	test('reads --registry npm and --registry=npm', () => {
+		expect(targetOf(['--registry', 'npm'])).toBe('npm');
+		expect(targetOf(['--registry=npm'])).toBe('npm');
+		expect(targetOf(['--registry=github'])).toBe('github');
+	});
+
+	test('refuses anything else rather than guessing', () => {
+		expect(() => targetOf(['--registry', 'npmjs'])).toThrow(
+			'--registry must be',
+		);
+		expect(() => targetOf(['--registry'])).toThrow('--registry must be');
+	});
+});
+
+describe('optsInToNpm', () => {
+	test('only "nxgt": { "npm": true } opts in', () => {
+		expect(optsInToNpm({ nxgt: { npm: true } })).toBe(true);
+		expect(optsInToNpm({ nxgt: { npm: 'true' } })).toBe(false);
+		expect(optsInToNpm({ nxgt: { entrypoints: [] } })).toBe(false);
+		expect(optsInToNpm({})).toBe(false);
+	});
+});
+
+describe('npmManifest', () => {
+	test('sends the package to npm, public, and keeps everything else', () => {
+		const source = {
+			name: '@softistx/security',
+			version: '5.0.0',
+			publishConfig: {
+				registry: 'https://npm.pkg.github.com',
+				access: 'restricted',
+			},
+		};
+		expect(npmManifest(source)).toEqual({
+			name: '@softistx/security',
+			version: '5.0.0',
+			publishConfig: { registry: NPM_REGISTRY, access: 'public' },
+		});
+		expect(source.publishConfig.registry).toBe('https://npm.pkg.github.com');
+	});
+
+	test('the staged bunfig maps the scope to npm with $NPM_TOKEN, never GitHub', () => {
+		expect(NPM_BUNFIG).toContain(`"@softistx" = { url = "${NPM_REGISTRY}/"`);
+		expect(NPM_BUNFIG).toContain('token = "$NPM_TOKEN"');
+		expect(NPM_BUNFIG).not.toContain('npm.pkg.github.com');
+		expect(NPM_BUNFIG).not.toContain('GITHUB_TOKEN');
+	});
+});
+
+describe('isOnNpm', () => {
+	const answer = (status: number) => {
+		const urls: string[] = [];
+		const fetcher = (async (url: string) => {
+			urls.push(url);
+			return new Response('{}', { status });
+		}) as unknown as typeof fetch;
+		return { fetcher, urls };
+	};
+
+	test('a 200 on the version document means already published: skip', async () => {
+		const { fetcher, urls } = answer(200);
+		expect(await isOnNpm('@softistx/security', '5.0.0', fetcher)).toBe(true);
+		expect(urls).toEqual([`${NPM_REGISTRY}/@softistx/security/5.0.0`]);
+	});
+
+	test('a 404 means never published', async () => {
+		expect(
+			await isOnNpm('@softistx/security', '5.0.0', answer(404).fetcher),
+		).toBe(false);
+	});
+
+	test('any other status throws instead of answering no', async () => {
+		for (const status of [401, 403, 500]) {
+			await expect(
+				isOnNpm('@softistx/security', '5.0.0', answer(status).fetcher),
+			).rejects.toThrow(String(status));
+		}
+	});
+});
+
+describe('requireNpmToken', () => {
+	test('fails fast without NPM_TOKEN', () => {
+		expect(() => requireNpmToken({})).toThrow('NPM_TOKEN is unset');
+		expect(() => requireNpmToken({ NPM_TOKEN: '' })).toThrow(
+			'NPM_TOKEN is unset',
+		);
+		expect(() => requireNpmToken({ NPM_TOKEN: 'npm_x' })).not.toThrow();
+	});
+});
+
+describe('publishToNpm (dry run on a fixture)', () => {
+	const dirs: string[] = [];
+	afterAll(() =>
+		Promise.all(dirs.map((dir) => rm(dir, { recursive: true, force: true }))),
+	);
+
+	test('stages the packed tarball with the npm manifest and bunfig', async () => {
+		const root = await mkdtemp(join(tmpdir(), 'publish-npm-spec-'));
+		dirs.push(root);
+		const pkg = join(root, 'pkg');
+		const workdir = join(root, 'work');
+		await mkdir(join(pkg, 'dist'), { recursive: true });
+		await mkdir(workdir);
+		await Bun.write(
+			join(pkg, 'package.json'),
+			JSON.stringify({
+				name: '@softistx/npm-probe',
+				version: '0.0.1',
+				files: ['dist'],
+				publishConfig: {
+					registry: 'https://npm.pkg.github.com',
+					access: 'restricted',
+				},
+			}),
+		);
+		await Bun.write(join(pkg, 'dist/index.js'), 'export const x = 1;\n');
+
+		const result = await publishToNpm(pkg, workdir, { dryRun: true });
+		expect(result.exitCode).toBe(0);
+
+		const staged = join(workdir, 'package');
+		expect(
+			(await Bun.file(join(staged, 'package.json')).json()).publishConfig,
+		).toEqual({ registry: NPM_REGISTRY, access: 'public' });
+		expect(await Bun.file(join(staged, 'bunfig.toml')).text()).toBe(NPM_BUNFIG);
+		expect(await Bun.file(join(staged, 'dist/index.js')).exists()).toBe(true);
+		// The source manifest still targets GitHub Packages.
+		expect(
+			(await Bun.file(join(pkg, 'package.json')).json()).publishConfig.registry,
+		).toBe('https://npm.pkg.github.com');
+	});
+});

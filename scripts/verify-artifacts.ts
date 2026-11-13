@@ -93,8 +93,9 @@ async function tarballsSound(
 			'peer that is on no registry, a sibling range other than the one its\n' +
 			'`workspace:` spec produces, an exact pin on a sibling, a package that\n' +
 			'lists itself, a license other than MIT or no LICENSE shipped, a\n' +
-			'`files` entry the tarball does not hold, test code shipped, or a\n' +
-			'scoped package not published as public. See AGENTS.md.',
+			'`files` entry the tarball does not hold, test code shipped, a\n' +
+			'scoped package not published as public, or an npm package that\n' +
+			'depends on an @softistx/* only GitHub Packages holds. See AGENTS.md.',
 	);
 	return false;
 }
