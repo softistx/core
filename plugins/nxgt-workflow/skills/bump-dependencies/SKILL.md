@@ -47,7 +47,8 @@ the `bump-dependencies` agent.
 | `ceiling` | the owner's documented upper bound (`graphql <1`); never moved |
 | `manual` | GitHub Actions and Docker image tags the script lists but does not look up |
 
-Before 1.0 a minor step is a `major` (breaking by semver).
+A pre-1.0 minor step (0.x to 0.y) is a `minor` and is bumped; 0.x to 1.0 is a
+`major`. A range with an upper bound (`<1`) is a `ceiling`, never crossed.
 
 ## Traps
 

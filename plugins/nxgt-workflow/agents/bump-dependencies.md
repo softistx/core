@@ -28,7 +28,7 @@ Each item has a `class`:
 
 | class | you |
 | --- | --- |
-| `patch`, `minor` | bump |
+| `patch`, `minor` (a pre-1.0 step, 0.x to 0.y, is a `minor`) | bump |
 | `major`, third-party | do not bump: one issue (step 6) |
 | `major`, `inHouse: true` | bump: "Every consumer bumps to each published version" |
 | `ceiling` | never touch; the owner set it (see `AGENTS.md`) |

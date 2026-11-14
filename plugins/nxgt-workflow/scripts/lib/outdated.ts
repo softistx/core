@@ -73,8 +73,9 @@ function parts(version: string): [number, number, number] {
 }
 
 /**
- * The size of the step from `current` to `latest`. Before 1.0 a minor is
- * breaking by semver's own convention, so it counts as `major`.
+ * The size of the step from `current` to `latest`. A pre-1.0 minor step
+ * (0.x -> 0.y) counts as `minor` (owner, 2026-11-13); only a new major
+ * number, 0.x -> 1.0 included, is `major`.
  */
 export function stepOf(
 	current: string,
@@ -84,7 +85,6 @@ export function stepOf(
 	const [x, y, z] = parts(latest);
 	if (x < a || (x === a && (y < b || (y === b && z <= c)))) return 'none';
 	if (x > a) return 'major';
-	if (a === 0) return y > b ? 'major' : 'patch';
 	if (y > b) return 'minor';
 	return 'patch';
 }
