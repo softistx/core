@@ -291,15 +291,20 @@ credential are declared:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
-`@softistx/*` are private on GitHub Packages, which demands a token to install
-as well as to publish. Locally `export GITHUB_TOKEN=$(gh auth token)` (it needs
-`read:packages`); in CI the install uses the org secret `PACKAGES_TOKEN` (passed
-to `.github/actions/setup` as `token`, since a composite action cannot read
-secrets) and the release job publishes with its own `GITHUB_TOKEN`
-(`packages: write`). `@nxgt/ory-sdk`, which is not in this repository, still
+`@softistx/*` are on the self-hosted registry npm.softistx.com (since
+2026-11-14, tracking SteveGT96/nxgt-docker#58), which demands a token to
+install as well as to publish. Locally `~/.zshenv` exports
+`NPM_REGISTRY_TOKEN` (read) and `NPM_REGISTRY_PUBLISH_TOKEN` (publish); in CI
+the install uses the org secret `NPM_REGISTRY_TOKEN` (passed to
+`.github/actions/setup` as `token`, since a composite action cannot read
+secrets). `scripts/publish.ts` publishes every version to npm.softistx.com
+(the primary, with `NPM_REGISTRY_PUBLISH_TOKEN`) and, for 30 days, to GitHub
+Packages as well (with `GITHUB_TOKEN`, `packages: write`), each from a staged
+copy and each skipping a version it already has; `--dry-run` proves it
+without publishing. `@nxgt/ory-sdk`, which is not in this repository, still
 comes from npmjs and needs nothing.
 
 A `.npmrc` gets the same job wrong: `${GITHUB_TOKEN}` unset expands to an
@@ -825,7 +830,7 @@ CI enforces two things a green build does not:
   consumer resolves, or a **required** peer that is on no registry — and a
   package that is not MIT or ships no `LICENSE`, or a tarball that ships
   test code or holds nothing under one of its `files` entries, or a scoped
-  package whose `publishConfig` is not `{ registry: "https://npm.pkg.github.com",
+  package whose `publishConfig` is not `{ registry: "https://npm.softistx.com",
   access: "restricted" }` (`bun publish` never reads the changeset config's
   `access`). Once the tarballs are installed it also reads every
   built import, the `.js` through Bun's own scanner and the `.d.ts` through

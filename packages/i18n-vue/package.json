@@ -60,7 +60,7 @@
 		"directory": "packages/i18n-vue"
 	},
 	"publishConfig": {
-		"registry": "https://npm.pkg.github.com",
+		"registry": "https://npm.softistx.com",
 		"access": "restricted"
 	},
 	"scripts": {

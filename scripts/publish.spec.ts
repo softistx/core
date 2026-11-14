@@ -75,23 +75,24 @@ describe('isPublished', () => {
 		token: string | undefined,
 		run: () => Promise<T>,
 	): Promise<T> {
-		const before = process.env['GITHUB_TOKEN'];
-		if (token === undefined) delete process.env['GITHUB_TOKEN'];
-		else process.env['GITHUB_TOKEN'] = token;
+		const before = process.env['NPM_REGISTRY_PUBLISH_TOKEN'];
+		if (token === undefined) delete process.env['NPM_REGISTRY_PUBLISH_TOKEN'];
+		else process.env['NPM_REGISTRY_PUBLISH_TOKEN'] = token;
 		try {
 			return await run();
 		} finally {
-			if (before === undefined) delete process.env['GITHUB_TOKEN'];
-			else process.env['GITHUB_TOKEN'] = before;
+			if (before === undefined)
+				delete process.env['NPM_REGISTRY_PUBLISH_TOKEN'];
+			else process.env['NPM_REGISTRY_PUBLISH_TOKEN'] = before;
 		}
 	}
 
-	test('fails fast when GITHUB_TOKEN is unset', async () => {
+	test('fails fast when NPM_REGISTRY_PUBLISH_TOKEN is unset', async () => {
 		await expect(
 			withToken(undefined, () =>
 				isPublished('@softistx/janus', '1.0.0', answer(200)),
 			),
-		).rejects.toThrow('GITHUB_TOKEN is unset');
+		).rejects.toThrow('NPM_REGISTRY_PUBLISH_TOKEN is unset');
 	});
 
 	test('a 404 means never published', async () => {

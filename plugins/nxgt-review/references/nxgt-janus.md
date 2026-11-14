@@ -408,7 +408,7 @@ drift the table does not describe.
   (CI installs frozen); a lock-only bump of an `@nxgt/*` or `@softistx/*` devDependency gets an
   empty changeset.
 - `bunfig.toml` carries the registry and the token (`[install.scopes]`,
-  `@softistx` on `https://npm.pkg.github.com/`, `$GITHUB_TOKEN`), never
+  `@softistx` on `https://npm.softistx.com/`, `$NPM_REGISTRY_TOKEN`), never
   `.npmrc`; `@nxgt/*` and `@alxia/*` devDependencies still come from npmjs. Every package MIT with
   its own `LICENSE`, and `typescript` `^6.0.3 || ^7.0.0` as a peer in every package (the
   root pins `~6.0.3`) — *observed, not stated in `AGENTS.md`*.

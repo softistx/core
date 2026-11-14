@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { $ } from 'bun';
 import {
+	GITHUB_TARGET,
 	isOnNpm,
 	isRepublishConflict,
 	NPM_BUNFIG,
@@ -13,6 +14,9 @@ import {
 	publishOneToNpm,
 	publishToNpm,
 	requireNpmToken,
+	SOFTISTX_TARGET,
+	stagedBunfig,
+	stagedManifest,
 	targetOf,
 } from './publish-npm';
 
@@ -161,7 +165,7 @@ describe('publishToNpm (dry run on a fixture)', () => {
 		).toEqual({ registry: NPM_REGISTRY, access: 'public' });
 		expect(await Bun.file(join(staged, 'bunfig.toml')).text()).toBe(NPM_BUNFIG);
 		expect(await Bun.file(join(staged, 'dist/index.js')).exists()).toBe(true);
-		// The source manifest still targets GitHub Packages.
+		// The source manifest still targets the fixture's registry.
 		expect(
 			(await Bun.file(join(pkg, 'package.json')).json()).publishConfig.registry,
 		).toBe('https://npm.pkg.github.com');
@@ -197,7 +201,7 @@ describe('publishOneToNpm', () => {
 			stderr: Buffer.from(stderr),
 		}) as unknown as $.ShellOutput;
 	const run = (over: {
-		onGithub?: boolean;
+		onPrimary?: boolean;
 		onNpm?: boolean;
 		exitCode?: number;
 		stderr?: string;
@@ -205,7 +209,7 @@ describe('publishOneToNpm', () => {
 		const lines: string[] = [];
 		let published = 0;
 		const outcome = publishOneToNpm(pkg, {
-			onGithub: async () => over.onGithub ?? true,
+			onPrimary: async () => over.onPrimary ?? true,
 			onNpm: async () => over.onNpm ?? false,
 			publish: async () => {
 				published++;
@@ -216,24 +220,24 @@ describe('publishOneToNpm', () => {
 		return { outcome, lines, published: () => published };
 	};
 
-	test('publishes a version GitHub Packages has and npm does not', async () => {
+	test('publishes a version npm.softistx.com has and npm does not', async () => {
 		const r = run({});
 		expect(await r.outcome).toBe('published');
 		expect(r.published()).toBe(1);
 	});
 
-	test('skips a version already on npm without asking GitHub Packages', async () => {
-		const r = run({ onNpm: true, onGithub: false });
+	test('skips a version already on npm without asking npm.softistx.com', async () => {
+		const r = run({ onNpm: true, onPrimary: false });
 		expect(await r.outcome).toBe('skipped');
 		expect(r.published()).toBe(0);
 		expect(r.lines.join()).toContain('already on npm');
 	});
 
-	test('skips a version GitHub Packages does not have yet: npm never goes first', async () => {
-		const r = run({ onGithub: false });
+	test('skips a version npm.softistx.com does not have yet: npm never goes first', async () => {
+		const r = run({ onPrimary: false });
 		expect(await r.outcome).toBe('skipped');
 		expect(r.published()).toBe(0);
-		expect(r.lines.join()).toContain('not on GitHub Packages yet');
+		expect(r.lines.join()).toContain('not on npm.softistx.com yet');
 	});
 
 	test('a republish conflict is a skip, not a failure', async () => {
@@ -250,5 +254,23 @@ describe('publishOneToNpm', () => {
 		await expect(
 			run({ exitCode: 1, stderr: 'error: 502 Bad Gateway' }).outcome,
 		).rejects.toThrow('502');
+	});
+});
+
+describe('staged targets of the dual publish', () => {
+	test('npm.softistx.com is restricted and reads NPM_REGISTRY_PUBLISH_TOKEN', () => {
+		expect(
+			stagedManifest({ name: '@softistx/x' }, SOFTISTX_TARGET)['publishConfig'],
+		).toEqual({ registry: 'https://npm.softistx.com', access: 'restricted' });
+		const bunfig = stagedBunfig(SOFTISTX_TARGET);
+		expect(bunfig).toContain('url = "https://npm.softistx.com/"');
+		expect(bunfig).toContain('token = "$NPM_REGISTRY_PUBLISH_TOKEN"');
+	});
+
+	test('GitHub Packages is restricted and reads GITHUB_TOKEN', () => {
+		expect(
+			stagedManifest({ name: '@softistx/x' }, GITHUB_TARGET)['publishConfig'],
+		).toEqual({ registry: 'https://npm.pkg.github.com', access: 'restricted' });
+		expect(stagedBunfig(GITHUB_TARGET)).toContain('token = "$GITHUB_TOKEN"');
 	});
 });

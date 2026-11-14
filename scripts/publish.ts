@@ -21,8 +21,14 @@
  * announcing one without creating it fails the release after every package is
  * already on the registry, which is the worst place to fail.
  *
- * Credentials come from `bunfig.toml`, which reads `$GITHUB_TOKEN` from the
- * environment (GitHub Packages). Nothing is written to `~/.npmrc`.
+ * Every package goes to two registries (owner, 2026-11-14, tracking
+ * SteveGT96/nxgt-docker#58): npm.softistx.com first, the primary, with
+ * `$NPM_REGISTRY_PUBLISH_TOKEN`, then GitHub Packages with `$GITHUB_TOKEN`,
+ * for 30 days after the switch. Each is published from a staged copy of the
+ * packed tarball (`publishStaged`), whose manifest and bunfig both name the
+ * registry, and each skips a version it already has. Nothing is written to
+ * `~/.npmrc`. `--dry-run` reads both registries and stops at
+ * `bun publish --dry-run`: nothing is published nor tagged.
  *
  * `--registry npm` is the other target: it publishes only the packages that
  * opt in with `"nxgt": { "npm": true }`, to the public npm registry, with
@@ -31,12 +37,17 @@
  * says how and why those packages go to both registries.
  */
 
-import { appendFile } from 'node:fs/promises';
+import { appendFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { $ } from 'bun';
 import {
+	GITHUB_TARGET,
 	optsInToNpm,
 	publishAllToNpm,
+	publishStaged,
+	SOFTISTX_TARGET,
+	type StageTarget,
 	type Target,
 	targetOf,
 } from './publish-npm';
@@ -72,7 +83,6 @@ export function createReleaseTag(
 }
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
-const REGISTRY = 'https://npm.pkg.github.com';
 
 type Pkg = {
 	name: string;
@@ -138,30 +148,31 @@ function inDependencyOrder(pkgs: Pkg[]): Pkg[] {
 }
 
 /**
- * Already on the registry at this exact version? Then there is nothing to do.
- * GitHub Packages has no per-version document, so this reads the package's
- * document and looks the version up. Only a 404 means "never published"; a
- * 401 or 403 is a token problem and throws rather than letting `bun publish`
- * try a version that may exist.
+ * Already on `target` at this exact version? Then there is nothing to do.
+ * Both registries have no per-version document that answers without a token,
+ * so this reads the package's document and looks the version up. Only a 404
+ * means "never published"; a 401 or 403 is a token problem and throws rather
+ * than letting `bun publish` try a version that may exist.
  */
-export async function isPublished(
+export async function isOn(
+	target: StageTarget,
 	name: string,
 	version: string,
 	fetcher: typeof fetch = fetch,
 ): Promise<boolean> {
-	const token = process.env['GITHUB_TOKEN'];
+	const token = process.env[target.tokenEnv];
 	if (!token) {
 		throw new Error(
-			'GITHUB_TOKEN is unset: it authenticates the GitHub Packages reads and publishes',
+			`${target.tokenEnv} is unset: it authenticates the reads and publishes on ${target.registry}`,
 		);
 	}
-	const res = await fetcher(`${REGISTRY}/${name.replace('/', '%2F')}`, {
+	const res = await fetcher(`${target.registry}/${name.replace('/', '%2F')}`, {
 		headers: { authorization: `Bearer ${token}` },
 	});
 	if (res.status === 404) return false;
 	if (!res.ok) {
 		throw new Error(
-			`${name}: GitHub Packages answered ${res.status} (a 401 or 403 means the token lacks packages access)`,
+			`${name}: ${target.registry} answered ${res.status} (a 401 or 403 means the token ${target.tokenEnv} lacks access)`,
 		);
 	}
 	const doc = (await res.json().catch(() => null)) as {
@@ -170,64 +181,121 @@ export async function isPublished(
 	return doc?.versions?.[version] !== undefined;
 }
 
+/** On the primary registry, npm.softistx.com. */
+export function isPublished(
+	name: string,
+	version: string,
+	fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+	return isOn(SOFTISTX_TARGET, name, version, fetcher);
+}
+
+/** The registries every package goes to, the primary first. */
+export const DUAL_TARGETS: readonly StageTarget[] = [
+	SOFTISTX_TARGET,
+	GITHUB_TARGET,
+];
+
+type Outcome = 'published' | 'skipped' | 'failed';
+
+/** One package to one registry: skip a version it has, else publish the staged copy. */
+async function publishTo(
+	pkg: Pkg,
+	target: StageTarget,
+	dryRun: boolean,
+): Promise<Outcome> {
+	const id = `${pkg.name}@${pkg.version}`;
+	if (await isOn(target, pkg.name, pkg.version)) {
+		console.log(`  skip      ${id} (already on ${target.registry})`);
+		return 'skipped';
+	}
+	const workdir = await mkdtemp(join(tmpdir(), 'nxgt-core-pub-'));
+	try {
+		const result = await publishStaged(pkg.dir, workdir, target, { dryRun });
+		if (result.exitCode === 0) {
+			console.log(
+				`  ${dryRun ? 'dry-run  ' : 'published'} ${id} to ${target.registry}`,
+			);
+			return 'published';
+		}
+		console.error(`  FAILED    ${id} (${target.registry})`);
+		console.error(
+			`${result.stdout.toString()}${result.stderr.toString()}`
+				.trim()
+				.split('\n')
+				.map((l) => `            ${l}`)
+				.join('\n'),
+		);
+		return 'failed';
+	} finally {
+		await rm(workdir, { recursive: true, force: true });
+	}
+}
+
 async function main(): Promise<void> {
-	const target = targetOf(process.argv.slice(2));
+	const argv = process.argv.slice(2);
+	const target = targetOf(argv);
+	const dryRun = argv.includes('--dry-run');
+	if (dryRun && target === 'npm') {
+		throw new Error('--dry-run is not supported with --registry npm');
+	}
 	const packages = forTarget(inDependencyOrder(await readPackages()), target);
 	if (target === 'npm') {
-		return publishAllToNpm(packages, { onGithub: isPublished });
+		return publishAllToNpm(packages, { onPrimary: isPublished });
 	}
 	let published = 0;
 	let failed = 0;
+	let skipped = 0;
 	const changesetsOutput = process.env['CHANGESETS_OUTPUT'];
 
 	for (const pkg of packages) {
-		if (await isPublished(pkg.name, pkg.version)) {
-			console.log(`  skip      ${pkg.name}@${pkg.version} (already published)`);
+		// The primary first: when it fails, GitHub Packages is not tried.
+		const [primary, ...others] = DUAL_TARGETS as [
+			StageTarget,
+			...StageTarget[],
+		];
+		const outcomes = [await publishTo(pkg, primary, dryRun)];
+		if (outcomes[0] !== 'failed') {
+			for (const other of others) {
+				outcomes.push(await publishTo(pkg, other, dryRun));
+			}
+		}
+		if (outcomes.includes('failed')) {
+			failed++;
 			continue;
 		}
+		if (!outcomes.includes('published')) {
+			skipped++;
+			continue;
+		}
+		published++;
+		if (dryRun) continue;
 
-		const result = await $`bun publish`.cwd(pkg.dir).quiet().nothrow();
-		const output = `${result.stdout.toString()}${result.stderr.toString()}`;
+		const tag = `${pkg.name}@${pkg.version}`;
+		const tagged = await createReleaseTag(tag, ROOT);
+		if (tagged.exitCode !== 0) {
+			console.error(`  warning   could not tag ${tag}`);
+			console.error(`            ${tagged.stderr.toString().trim()}`);
+		}
 
-		if (result.exitCode === 0) {
-			published++;
-			console.log(`  published ${pkg.name}@${pkg.version}`);
-
-			const tag = `${pkg.name}@${pkg.version}`;
-			const tagged = await createReleaseTag(tag, ROOT);
-			if (tagged.exitCode !== 0) {
-				console.error(`  warning   could not tag ${tag}`);
-				console.error(`            ${tagged.stderr.toString().trim()}`);
-			}
-
-			// v1 parsed this stdout line; keep it so a leftover runner still
-			// creates GitHub releases. v2 reads `$CHANGESETS_OUTPUT` instead.
-			console.log(`New tag: ${tag}`);
-			if (changesetsOutput) {
-				await appendChangesetsOutput(changesetsOutput, pkg.name, tag);
-			}
-		} else {
-			failed++;
-			console.error(`  FAILED    ${pkg.name}@${pkg.version}`);
-			console.error(
-				output
-					.trim()
-					.split('\n')
-					.map((l) => `            ${l}`)
-					.join('\n'),
-			);
+		// v1 parsed this stdout line; keep it so a leftover runner still
+		// creates GitHub releases. v2 reads `$CHANGESETS_OUTPUT` instead.
+		console.log(`New tag: ${tag}`);
+		if (changesetsOutput) {
+			await appendChangesetsOutput(changesetsOutput, pkg.name, tag);
 		}
 	}
 
 	console.log(
-		`\n${published} published, ${failed} failed, ` +
-			`${packages.length - published - failed} already up to date.`,
+		`\n${published} ${dryRun ? 'would publish' : 'published'}, ${failed} failed, ` +
+			`${skipped} already up to date.`,
 	);
 
 	if (failed > 0) {
 		console.error(
 			'\nA publish failed. If it says two-factor authentication is required, the\n' +
-				'$GITHUB_TOKEN must carry `packages: write` (the job token in CI).\n' +
+				'$GITHUB_TOKEN must carry `packages: write` (the job token in CI) and\n' +
+				'$NPM_REGISTRY_PUBLISH_TOKEN must be the npm.softistx.com publish token.\n' +
 				'See AGENTS.md.',
 		);
 		process.exit(1);

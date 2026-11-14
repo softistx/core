@@ -24,7 +24,7 @@ same way 4.x did. The `@softistx` scope maps to GitHub Packages with a token:
 ```toml
 # bunfig.toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ```bash
