@@ -22,7 +22,7 @@ included — consumes them by enabling the plugin in its own committed
 
 | plugin | skills |
 | --- | --- |
-| `nxgt-workflow` | `large-feature-branch-workflow`, `write-a-repo-script` |
+| `nxgt-workflow` | `large-feature-branch-workflow`, `write-a-repo-script`, `bump-dependencies`; agent `bump-dependencies`; a `SessionStart` hook listing the dependencies, Bun pins and images behind their latest version (`NXGT_OUTDATED_DISABLE=1` opts out) — see its README |
 | `nxgt-package` | `create-a-package`, `release-a-package-change` (with the nxgt-issues release steps: `Fixes #n`, `issues.ts released`, notify the app sessions) |
 | `ory-app` (moved to `softistx/plugins`, marketplace `softistx-plugins`; formerly `nxgt-ory-app` here) | `create-ory-native-rest-api`, `create-ory-native-graphql-api`, `create-ory-native-ui`, `admin-screen-pattern` — enable `ory-app@softistx-plugins` |
 | `nxgt-docs` | `keep-docs-current`; agents `documentation-writer`, `troubleshooting-writer`, `roadmap-keeper`, `documentation-auditor` |

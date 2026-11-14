@@ -1,0 +1,21 @@
+{
+	"description": "nxgt-workflow: at session start, list the dependencies, Bun pins and Docker images that are behind their latest version in the repository, and point at the bump-dependencies agent. Reads a 24-hour cache, is silent when nothing is behind or there is no package.json, fails open, and NXGT_OUTDATED_DISABLE=1 turns it off.",
+	"hooks": {
+		"SessionStart": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/session-start.ts"
+						],
+						"timeout": 8
+					}
+				]
+			}
+		]
+	}
+}
