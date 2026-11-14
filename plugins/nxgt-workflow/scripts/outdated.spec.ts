@@ -37,13 +37,14 @@ describe('isRegistryRange', () => {
 });
 
 describe('stepOf', () => {
-	test('sizes the step, a 0.x minor counting as major', () => {
+	test('sizes the step, a 0.x minor counting as minor', () => {
 		expect(stepOf('1.2.3', '1.2.3')).toBe('none');
 		expect(stepOf('1.2.3', '1.2.9')).toBe('patch');
 		expect(stepOf('1.2.3', '1.3.0')).toBe('minor');
 		expect(stepOf('1.2.3', '2.0.0')).toBe('major');
 		expect(stepOf('0.4.1', '0.4.2')).toBe('patch');
-		expect(stepOf('0.4.1', '0.5.0')).toBe('major');
+		expect(stepOf('0.4.1', '0.5.0')).toBe('minor');
+		expect(stepOf('0.4.1', '1.0.0')).toBe('major');
 		expect(stepOf('2.0.0', '1.9.0')).toBe('none');
 	});
 });
@@ -55,6 +56,17 @@ describe('classify', () => {
 			admitted: true,
 			current: '1.2.1',
 		});
+	});
+	test('a 0.x minor step is a minor, 0.x to 1.0 a major, `<1` a ceiling', () => {
+		expect(classify('^0.4.1', '0.5.0', undefined, satisfies)?.class).toBe(
+			'minor',
+		);
+		expect(classify('^0.4.1', '1.0.0', undefined, satisfies)?.class).toBe(
+			'major',
+		);
+		expect(classify('>=0.4.1 <1', '1.0.0', undefined, satisfies)?.class).toBe(
+			'ceiling',
+		);
 	});
 	test('a range that excludes the latest, with an upper bound, is a ceiling', () => {
 		expect(classify('>=1 <2', '3.0.0', undefined, satisfies)?.class).toBe(

@@ -1,6 +1,6 @@
 {
 	"name": "nxgt-workflow",
 	"description": "How an effort is split into branches, and how repository automation is written, across the nxgt repositories.",
-	"version": "1.4.0",
+	"version": "1.4.1",
 	"author": { "name": "softistx" }
 }
