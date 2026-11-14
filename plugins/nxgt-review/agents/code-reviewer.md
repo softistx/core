@@ -259,6 +259,17 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
 - An Edit button shown without a permission gate (write permission, record
   not locked). **Evidence:** the button's `file:line` and the condition
   around it, or its absence.
+- Tabs used as filters (owner, 2026-11-14 15:50 EST, "Tabs are never
+  filters" in ~/.claude/CLAUDE.md; `ui-ux` check 19 of `ux-reviewer`): a tab
+  bar (`TabsNav`, `RecordTabs`, `Tabs`) whose tabs slice one dataset by a
+  status, a date or a category (a Publications page with Aperçu / À venir /
+  Publiées / En échec), each rendering the same list or table with another
+  query. Tabs separate different content (peer sections, a record's
+  sections). A screen that breaks it scores 2 at most on "structure" and on
+  "best experience", so `ready: false`. **Fix:** one list or table with
+  filter chips, a select or a search, and counts per status in the filter.
+  **Evidence:** the tab definitions' `file:line` and the shared list they
+  render.
 - A list, table, tile grid, feed, card, panel, section, sheet or sticky bar
   that holds content, or its rows, drawn transparent over the page or its
   background (`bg-transparent`, no card or
