@@ -259,13 +259,16 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
 - An Edit button shown without a permission gate (write permission, record
   not locked). **Evidence:** the button's `file:line` and the condition
   around it, or its absence.
-- A list, table, tile grid or feed whose container or rows are drawn
-  transparent over the page or its background (`bg-transparent`, no card or
+- A list, table, tile grid, feed, card, panel, section, sheet or sticky bar
+  that holds content, or its rows, drawn transparent over the page or its
+  background (`bg-transparent`, no card or
   list surface class, a hover or selected state that removes the background),
   in light or in dark (owner, 2026-11-14, "Lists never have a transparent
   background" in ~/.claude/CLAUDE.md; `ui-ux` section 20, check 21 of
   `ux-reviewer`). A list and its rows sit on an opaque surface; only the gaps
-  between cards show the page. A screen that breaks it scores 2 at most on
+  between cards show the page. The page's main content container is the
+  exception and stays transparent (owner: « pas le conteneur principal des
+  éléments »): not a finding. A screen that breaks it scores 2 at most on
   "structure" and on "best experience", so `ready: false`. **Fix:** put the
   list on a card or list surface. **Evidence:** the component's `file:line`
   and the classes or tokens that set its background.
