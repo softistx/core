@@ -196,7 +196,17 @@ export const DUAL_TARGETS: readonly StageTarget[] = [
 	GITHUB_TARGET,
 ];
 
-type Outcome = 'published' | 'skipped' | 'failed';
+export type Outcome = 'published' | 'skipped' | 'failed';
+
+/**
+ * What a package's per-registry outcomes add up to. Any failure fails it (and
+ * it is never tagged: a rerun skips what went out and tags once the rest
+ * has); otherwise one publish makes it published, and nothing else skipped.
+ */
+export function verdictOf(outcomes: readonly Outcome[]): Outcome {
+	if (outcomes.includes('failed')) return 'failed';
+	return outcomes.includes('published') ? 'published' : 'skipped';
+}
 
 /** One package to one registry: skip a version it has, else publish the staged copy. */
 async function publishTo(
@@ -260,11 +270,12 @@ async function main(): Promise<void> {
 				outcomes.push(await publishTo(pkg, other, dryRun));
 			}
 		}
-		if (outcomes.includes('failed')) {
+		const verdict = verdictOf(outcomes);
+		if (verdict === 'failed') {
 			failed++;
 			continue;
 		}
-		if (!outcomes.includes('published')) {
+		if (verdict === 'skipped') {
 			skipped++;
 			continue;
 		}

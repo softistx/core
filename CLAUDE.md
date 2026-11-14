@@ -60,8 +60,8 @@ a deep review must check. `references/nxgt-core.md` is this one's.
 ## Related repositories
 
 the two consumer repositories consume every package here from the
-GitHub Packages (private): the `@softistx` scope in `bunfig.toml` and a token
-with `read:packages`. Their
+npm.softistx.com (private): the `@softistx` scope in `bunfig.toml` and the
+`NPM_REGISTRY_TOKEN`. Their
 `AGENTS.md` files carry the import rule (`Types`, `ObjectId`, `Connection` come
 from `@softistx/shared-mongo`, never from `mongoose`), which this split did not
 change. Keep the three in step by hand.

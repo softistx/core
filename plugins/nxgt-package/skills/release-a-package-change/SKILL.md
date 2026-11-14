@@ -165,7 +165,7 @@ the change is:
 
 | Change | Also update |
 | --- | --- |
-| any new or changed public API | the package's **`README.md`** — it is the package's page on GitHub Packages, read by people who will never see this repository |
+| any new or changed public API | the package's **`README.md`** — it is the package's page on the registry, read by people who will never see this repository |
 | a trap that cost you more than an hour | **`AGENTS.md`**, in the same PR, in the section that owns it |
 | something that changes how a *consumer* works | the consuming repo's `AGENTS.md`, in the consumer PR |
 | a rule a future package must follow | the relevant **skill**, not just `AGENTS.md` — a skill is what gets loaded before the work, `AGENTS.md` is what gets read after the surprise |
@@ -272,8 +272,7 @@ the moment it isn't, and that moment is usually someone else's CI.
 
 ## What the consumer side looks like
 
-Both monorepos consume `@softistx/*` from GitHub Packages (private): the
-`@softistx` scope in `bunfig.toml` and a token with `read:packages` in every
-install. A consumer PR is a version bump plus whatever code the new version
-requires. Read the "Why GitHub Packages and not npmjs" section of `AGENTS.md`
+Both monorepos consume `@softistx/*` from npm.softistx.com (private): the
+`@softistx` scope in `bunfig.toml` and `NPM_REGISTRY_TOKEN` in every install. A consumer PR is a version bump plus whatever code the new version
+requires. Read the "Why a private registry and not npmjs" section of `AGENTS.md`
 before going further.

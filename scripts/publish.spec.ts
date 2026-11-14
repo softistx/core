@@ -9,6 +9,7 @@ import {
 	createReleaseTag,
 	forTarget,
 	isPublished,
+	verdictOf,
 } from './publish';
 
 describe('changesets/action@v2 output', () => {
@@ -176,5 +177,21 @@ describe('createReleaseTag', () => {
 		const tag = '@softistx/shared@1.0.0';
 		expect((await createReleaseTag(tag, dir)).exitCode).toBe(0);
 		expect((await createReleaseTag(tag, dir)).exitCode).toBe(0);
+	});
+});
+
+describe('verdictOf', () => {
+	test('a failure on either registry fails the package, so it is never tagged', () => {
+		expect(verdictOf(['failed'])).toBe('failed');
+		expect(verdictOf(['published', 'failed'])).toBe('failed');
+	});
+
+	test('one publish makes it published; the retry after a GitHub failure is published too', () => {
+		expect(verdictOf(['published', 'published'])).toBe('published');
+		expect(verdictOf(['skipped', 'published'])).toBe('published');
+	});
+
+	test('everything already there is skipped', () => {
+		expect(verdictOf(['skipped', 'skipped'])).toBe('skipped');
 	});
 });
