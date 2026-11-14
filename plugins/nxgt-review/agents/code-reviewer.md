@@ -270,6 +270,14 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   filter chips, a select or a search, and counts per status in the filter.
   **Evidence:** the tab definitions' `file:line` and the shared list they
   render.
+- An Aperçu / overview tab that only shows counts or totals of the other
+  tabs (owner, 2026-11-14 16:05 EST: « il faut éviter les onglets Aperçu qui
+  ne montrent que les totaux des autres onglets »): the default tab is the
+  most meaningful content tab and the counts go in the tab labels; an
+  overview stays only with content of its own (a summary, a timeline, key
+  facts shown nowhere else). Same cap: 2 at most on "structure" and on
+  "best experience", so `ready: false`. **Evidence:** the overview tab's
+  `file:line` and what it renders.
 - A list, table, tile grid, feed, card, panel, section, sheet or sticky bar
   that holds content, or its rows, drawn transparent over the page or its
   background (`bg-transparent`, no card or
