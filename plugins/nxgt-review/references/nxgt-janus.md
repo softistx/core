@@ -2,8 +2,9 @@
 
 nxgt-janus is an embeddable, typed alternative to the Ory suite: a library the
 application runs in its own process, whose persistence is a **port** the
-developer may implement. A Bun workspace published privately to GitHub
-Packages under `@softistx` with changesets, fourteen packages:
+developer may implement. A Bun workspace published privately under
+`@softistx` to the owner's registry, npm.softistx.com (Verdaccio, since
+2026-11-14; also to GitHub Packages for 30 days), with changesets, fourteen packages:
 `@softistx/janus` (entry points `.` for identities,
 `./permissions`, `./conformance`), the adapters `@softistx/janus-drizzle`,
 `@softistx/janus-mongo` and `@softistx/janus-redis`, the wiring kit
@@ -72,7 +73,7 @@ there is read, not required): the whole workspace on a real PostgreSQL 17 and
 newest-peers matrix (`newest-peers`), and a `floors` job (*Floors*) that runs
 the suites a README floor concerns on PostgreSQL 15, Redis 7.0 and Valkey 7.2,
 then the library peers' floors, each the exact lower bound of its peer range
-(fetched from GitHub Packages with a token). A floor or newest-peers fault is
+(fetched from npm.softistx.com with `$NPM_REGISTRY_TOKEN`). A floor or newest-peers fault is
 therefore found by the nightly run, not by the pull request:
 
 - `scripts/run-on-peer-floor.ts` (its stages in `scripts/peer-floor/`:
@@ -187,8 +188,8 @@ of up to three suites build the Redis while the others wait.
 - **A new package starts `"private": true`, and a private package gets no
   changeset.** Removing the flag is a commit of its own, with the changeset
   that versions it. `changeset:private` enforces the second half. All
-  fourteen packages are publishable now (`publishConfig` points at GitHub
-  Packages, access `restricted`): a `"private": true` in an existing
+  fourteen packages are publishable now (`publishConfig` points at
+  `https://npm.softistx.com/`, access `restricted`): a `"private": true` in an existing
   package's manifest is a finding, and a new package starts with it.
 
 ## Structure
@@ -412,6 +413,14 @@ drift the table does not describe.
   `.npmrc`; `@nxgt/*` and `@alxia/*` devDependencies still come from npmjs. Every package MIT with
   its own `LICENSE`, and `typescript` `^6.0.3 || ^7.0.0` as a peer in every package (the
   root pins `~6.0.3`) — *observed, not stated in `AGENTS.md`*.
+- `scripts/publish.ts` publishes each unpublished version to npm.softistx.com
+  first (`$NPM_REGISTRY_PUBLISH_TOKEN`) and, for 30 days, to GitHub Packages
+  (`$GITHUB_TOKEN`), asking each registry on its own and skipping a version it
+  holds; each `bun publish` gets a throwaway bunfig (`--config`) with that
+  registry's token, since Bun sends the loaded bunfig's `@softistx` token to
+  any `--registry`. A dependent of a failed package is skipped
+  (`publishInOrder`, `scripts/publish-package.ts`; the registry checks are in `scripts/publish-registries.ts`). A consumer's `bun.lock`
+  holding `npm.pkg.github.com` is a finding.
 - A README is the npm page, with the six sections *Install*, *API*,
   *Traps*, *Documentation*, *Type safety, counted*, *Licence*, and the
   refusal count; the detail lives in the package's `docs/`, and the words
