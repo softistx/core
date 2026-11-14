@@ -10,7 +10,7 @@ registry, pagination, filters, validators and the shared schema plugins.
 bun add @softistx/shared-mongo
 ```
 
-Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+Private, on npm.softistx.com: add the `@softistx` scope to `bunfig.toml`, with the registry token (`NPM_REGISTRY_TOKEN`):
 
 ```toml
 [install.scopes]

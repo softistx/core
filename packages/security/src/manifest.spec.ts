@@ -25,7 +25,7 @@ describe('package.json', () => {
 		});
 	}
 
-	it('opts in to no npm publish: @softistx stays on GitHub Packages', () => {
+	it('opts in to no public npm publish: @softistx stays private', () => {
 		expect((manifest as { nxgt?: { npm?: boolean } }).nxgt?.npm).toBeFalsy();
 	});
 

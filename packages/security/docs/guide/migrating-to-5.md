@@ -2,12 +2,12 @@
 
 5.0 makes `@softistx/security` stand alone: it depends on no other
 `@softistx/*` package, and its refusals carry their own error class. It is
-published to GitHub Packages, as 4.x was. Each section below is one breaking
+published to npm.softistx.com (4.x was on GitHub Packages). Each section below is one breaking
 change, with the 4.x code and the 5.0 code side by side.
 
 Upgrade checklist:
 
-1. [Install from GitHub Packages, as before](#install-from-github-packages).
+1. [Install from npm.softistx.com](#install-from-npmsoftistxcom).
 2. [Fix unknown top-level keys in your rules files](#unknown-top-level-keys-throw).
 3. [Recognise `PolicyRefusal` in your error handler](#policyrefusal-replaces-the-shared-exception).
 4. [Expect the refusal's own status without an error handler](#a-refusal-answers-its-status-without-an-error-handler).
@@ -16,10 +16,9 @@ Upgrade checklist:
 7. [Add `hono` to a service that uses the Hono guard](#hono-is-an-optional-peer).
 8. [Put the claims where the guard reads them](#no-other-softistx-package-is-installed).
 
-## Install from GitHub Packages
+## Install from npm.softistx.com
 
-`@softistx/security` is published to GitHub Packages, and 5.0 installs the
-same way 4.x did. The `@softistx` scope maps to GitHub Packages with a token:
+`@softistx/security` is published to npm.softistx.com. The `@softistx` scope maps to it with the registry token:
 
 ```toml
 # bunfig.toml
@@ -28,7 +27,7 @@ same way 4.x did. The `@softistx` scope maps to GitHub Packages with a token:
 ```
 
 ```bash
-GITHUB_TOKEN=... bun add @softistx/security@^5
+NPM_REGISTRY_TOKEN=... bun add @softistx/security@^5
 ```
 
 No change to the install is needed to move from 4.x to 5.0: keep the scope

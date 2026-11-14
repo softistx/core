@@ -8,8 +8,8 @@ Upgrading from 4.x? See [Migrating to 5.0](./docs/guide/migrating-to-5.md).
 
 ## Install
 
-`@softistx/security` is published to GitHub Packages. Map the `@softistx`
-scope to it once, with a token that can read packages:
+`@softistx/security` is published to npm.softistx.com. Map the `@softistx`
+scope to it once, with the registry token (`NPM_REGISTRY_TOKEN`):
 
 ```toml
 # bunfig.toml

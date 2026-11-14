@@ -9,7 +9,7 @@ on — the `ErrorCode` enum, and `zErrorHandling` for Hono's Zod validator.
 bun add @softistx/shared-exceptions
 ```
 
-Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a token that has `read:packages`:
+Private, on npm.softistx.com: add the `@softistx` scope to `bunfig.toml`, with the registry token (`NPM_REGISTRY_TOKEN`):
 
 ```toml
 [install.scopes]

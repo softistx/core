@@ -1,7 +1,7 @@
 # `code-reviewer` in nxgt-core
 
 nxgt-core is the Bun workspace behind the shared `@nxgt/*` packages that
-the two consumer repositories install from GitHub Packages (private), and it is the
+the two consumer repositories install from npm.softistx.com (private), and it is the
 marketplace for the nxgt plugins under `plugins/`. It is upstream of every
 other repository: a defect here reaches consumers only after a release, and
 the build proves almost nothing about the artifact they install, because
@@ -78,7 +78,7 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   shared OpenAPI or GraphQL schema with no code consuming it in the same
   change is a finding — `sort` on `SearchRequest` was documented and
   discarded by twenty-three endpoints.
-- **Every package is MIT, published restricted on GitHub Packages, and ships its own `LICENSE`.** No
+- **Every package is MIT, published restricted on npm.softistx.com, and ships its own `LICENSE`.** No
   `private: true`, ever (restricted is the `publishConfig`, not the manifest flag). A new package copies the root `LICENSE` and names it
   in `files`.
 - **Mongoose comes from `@softistx/shared-mongo`** in every package above it.

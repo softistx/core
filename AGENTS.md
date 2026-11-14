@@ -7,7 +7,7 @@ Instructions for any coding agent working in `nxgt-core`.
 The shared `@softistx/*` packages that the two consumer repositories both
 depend on. Until 2026-09-06 each monorepo carried its own copy under
 `packages/`, and the copies had forked: `shared-mongo` differed by ~1430 lines,
-`shared` by ~260. This repository is the single copy, published to GitHub Packages (private) under
+`shared` by ~260. This repository is the single copy, published to npm.softistx.com (private, and to GitHub Packages for 30 days from 2026-11-14) under
 the `@softistx` scope; until 2026-11-05 they were `@nxgt/*` on the public npm
 registry.
 
@@ -449,7 +449,7 @@ npm no longer accepts a classic token for publishing, whatever the account's
 bypass 2fa enabled is required to publish packages.
 ```
 
-Publishing to GitHub Packages needs `packages: write`: the release job's own
+Publishing to GitHub Packages (the second target) needs `packages: write`: the release job's own
 `GITHUB_TOKEN` carries it. (The npm two-factor notes below are history from
 the npmjs era.)
 
@@ -552,7 +552,9 @@ The script writes those, creates the local git tag, and still prints `New tag:`
 so a leftover `@v1` runner is not silently broken. Do not drop the file write
 — without it the packages land on the registry and GitHub releases never appear.
 
-### Why GitHub Packages and not npmjs
+### Why a private registry and not npmjs
+
+Since 2026-11-14 the private registry is npm.softistx.com; GitHub Packages stays a second target for 30 days. The text below tells the GitHub Packages history.
 
 Moved on 2026-11-05 (owner): the packages are private and live under the
 `@softistx` scope, which GitHub Packages ties to the repository owner's login.
@@ -562,13 +564,14 @@ public npmjs; those names get no new version.
 
 ### A package can opt in to npm as well — CI only
 
-No @softistx package opts in: the owner decided on 2026-11-12 that @softistx stays on GitHub Packages; only @alxia publishes to npm.
+No @softistx package opts in: the owner decided on 2026-11-12 that @softistx stays private (npm.softistx.com, plus GitHub Packages for 30 days); only @alxia publishes to npm.
 
 A package whose `package.json` carries `"nxgt": { "npm": true }` (none today)
 is published to the public npm registry **in
-addition to** GitHub Packages, never instead: every consumer's `bunfig.toml`
-maps `@softistx` to GitHub Packages, so a version on npm alone would 404 for
-all of them. Its source `publishConfig` stays the GitHub Packages pair that
+addition to** the private registries, never instead: every consumer's
+`bunfig.toml` maps `@softistx` to npm.softistx.com, so a version on npm alone
+would 404 for all of them. Its source `publishConfig` stays the
+npm.softistx.com pair that
 `accessProblems` requires; `release.yml`, or the local `scripts/publish.ts`
 while workflows are off, publishes it there with the others.
 
@@ -583,7 +586,7 @@ registry, and imports it. `scripts/publish-npm.ts` packs the package, stages
 the tarball with `publishConfig` rewritten to npm and `public` and a
 `bunfig.toml` mapping the scope to npm with `$NPM_TOKEN`, and skips a version
 npm already serves (`GET /<name>/<version>`: 404 publishes, 200 skips,
-anything else throws), and a version GitHub Packages does not have yet
+anything else throws), and a version npm.softistx.com does not have yet
 (`isPublished`), so a `workflow_dispatch` on an unmerged branch never reaches
 npm first. npm's republish refusal (`EPUBLISHCONFLICT`, "cannot publish over
 the previously published version") is a skip; a 5xx still fails. It creates
@@ -815,7 +818,7 @@ idempotent).
 ## Releasing, and what it means for a consumer
 
 Changesets, independent versions. `bun changeset` describes a change; merging to
-`develop` opens a "Version packages" PR; merging that PR publishes to GitHub Packages
+`develop` opens a "Version packages" PR; merging that PR publishes to npm.softistx.com and GitHub Packages
 (private).
 
 CI enforces two things a green build does not:
@@ -959,7 +962,7 @@ Established here, and applying to all four repositories:
   no build, lint or test could see it: the parameter type-checked, validated,
   and went nowhere. When you add a field to a shared schema, follow it to the
   code that consumes it in the same change, or do not add it.
-- **A package's `README.md` is its page on GitHub Packages.** It is published, and it is
+- **A package's `README.md` is its page on the registry.** It is published, and it is
   read by someone who has never seen this repository and does not know the
   private applications that consume it. Organize by section, each with a
   concise copy-paste example; never name a private app, a private monorepo,
