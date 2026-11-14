@@ -148,7 +148,7 @@ export function bunPinsIn(text: string): string[] {
 	const found: string[] = [];
 	const patterns: RegExp[] = [
 		/\bbun-version:\s*['"]?(\d+\.\d+\.\d+)['"]?/g,
-		/\boven\/bun:(\d+(?:\.\d+){0,2})/g,
+		/\boven\/bun:(\d+\.\d+\.\d+)/g,
 		/"packageManager"\s*:\s*"bun@(\d+\.\d+\.\d+)"/g,
 	];
 	for (const pattern of patterns)

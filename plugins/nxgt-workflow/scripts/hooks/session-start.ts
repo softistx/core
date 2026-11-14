@@ -10,7 +10,7 @@
 
 import { join } from 'node:path';
 import { isBumpable } from '../lib/outdated';
-import { cachedCheck, isBehind, type Report } from '../outdated';
+import { cachedCheck, isBehind, type Report, repoRoot } from '../outdated';
 
 export function contextFor(report: Report): string | undefined {
 	if (!isBehind(report)) return undefined;
@@ -55,8 +55,28 @@ async function main(): Promise<void> {
 	} catch {
 		// no usable event: use the process directory
 	}
-	if (!(await Bun.file(join(cwd, 'package.json')).exists())) return;
-	const report = await cachedCheck(cwd, { timeoutMs: 3000, refresh: false });
+	const root = await repoRoot(cwd);
+	if (!root || !(await Bun.file(join(root, 'package.json')).exists())) return;
+	const report = await cachedCheck(root, {
+		timeoutMs: 3000,
+		refresh: false,
+		cacheOnly: true,
+	});
+	if (!report) {
+		// Cold cache: refresh in the background, say nothing this time.
+		const script = join(import.meta.dir, '..', 'outdated.ts');
+		Bun.spawn(
+			[
+				process.execPath,
+				'--no-env-file',
+				`--config=${join(import.meta.dir, '..', '..', 'bunfig.toml')}`,
+				script,
+				'--quiet',
+			],
+			{ cwd: root, stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' },
+		).unref();
+		return;
+	}
 	const additionalContext = contextFor(report);
 	if (additionalContext)
 		process.stdout.write(

@@ -10,12 +10,13 @@
  *
  *   bun scripts/outdated.ts [--json] [--quiet] [--refresh] [--timeout <ms>]
  *
- * Exit code is always 0 unless the arguments are wrong: a registry that does
- * not answer is reported as `unchecked`, never as "current".
+ * Exit code is 0, except 2 for wrong arguments or no package.json (0 with
+ * `--quiet`): a registry that does not answer is reported as `unchecked`,
+ * never as "current".
  */
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { $, Glob } from 'bun';
@@ -61,7 +62,7 @@ export interface Report {
 	readonly counts: Counts;
 }
 
-async function repoRoot(cwd: string): Promise<string | undefined> {
+export async function repoRoot(cwd: string): Promise<string | undefined> {
 	const result = await $`git rev-parse --show-toplevel`
 		.cwd(cwd)
 		.quiet()
@@ -80,12 +81,33 @@ async function repoName(root: string): Promise<string> {
 	return basename(root);
 }
 
+const fileLists = new Map<string, string[]>();
+
+/** Tracked and untracked-but-not-ignored files (so `node_modules` is never walked); a glob walk without git. */
+async function listFiles(root: string): Promise<string[]> {
+	const known = fileLists.get(root);
+	if (known) return known;
+	const result = await $`git ls-files -co --exclude-standard`
+		.cwd(root)
+		.quiet()
+		.nothrow();
+	let files: string[];
+	if (result.exitCode === 0) files = result.text().split('\n').filter(Boolean);
+	else {
+		files = [];
+		for await (const file of new Glob('**/*').scan({ cwd: root, dot: true }))
+			files.push(file);
+	}
+	files = files.filter(
+		(file) => !IGNORED.some((part) => `/${file}`.includes(`/${part}`)),
+	);
+	fileLists.set(root, files);
+	return files;
+}
+
 async function scan(root: string, pattern: string): Promise<string[]> {
-	const found: string[] = [];
-	for await (const file of new Glob(pattern).scan({ cwd: root, dot: true }))
-		if (!IGNORED.some((part) => `/${file}`.includes(`/${part}`)))
-			found.push(file);
-	return found.sort();
+	const glob = new Glob(pattern);
+	return (await listFiles(root)).filter((file) => glob.match(file)).sort();
 }
 
 async function lockedVersions(root: string): Promise<Map<string, string>> {
@@ -337,8 +359,14 @@ async function fingerprint(root: string): Promise<string> {
 
 export async function cachedCheck(
 	root: string,
-	options: { timeoutMs: number; refresh: boolean; home?: string },
-): Promise<Report> {
+	options: {
+		timeoutMs: number;
+		refresh: boolean;
+		home?: string;
+		/** On a miss return undefined instead of asking the registry. */
+		cacheOnly?: boolean;
+	},
+): Promise<Report | undefined> {
 	const repo = await repoName(root);
 	const cacheFile = join(
 		options.home ?? homedir(),
@@ -362,14 +390,14 @@ export async function cachedCheck(
 			// no cache yet
 		}
 	}
+	if (options.cacheOnly) return undefined;
 	const report = await check(root, options);
 	if (report.unchecked.length === 0) {
 		try {
 			await mkdir(dirname(cacheFile), { recursive: true });
-			await writeFile(
-				cacheFile,
-				JSON.stringify({ fingerprint: print, report }),
-			);
+			const temp = `${cacheFile}.${process.pid}.tmp`;
+			await writeFile(temp, JSON.stringify({ fingerprint: print, report }));
+			await rename(temp, cacheFile);
 		} catch {
 			// a cache that cannot be written only costs the next run a lookup
 		}
@@ -436,10 +464,10 @@ if (import.meta.main) {
 		if (!flag('--quiet')) console.error('no package.json here');
 		process.exit(flag('--quiet') ? 0 : 2);
 	}
-	const report = await cachedCheck(root, {
+	const report = (await cachedCheck(root, {
 		timeoutMs,
 		refresh: flag('--refresh'),
-	});
+	})) as Report;
 	if (flag('--quiet') && !isBehind(report) && report.unchecked.length === 0)
 		process.exit(0);
 	console.log(

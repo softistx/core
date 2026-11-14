@@ -32,14 +32,14 @@ Each item has a `class`:
 | `major`, third-party | do not bump: one issue (step 6) |
 | `major`, `inHouse: true` | bump: "Every consumer bumps to each published version" |
 | `ceiling` | never touch; the owner set it (see `AGENTS.md`) |
-| `manual` (GitHub Actions, Docker images) | look up the latest tag yourself (`gh api repos/<owner>/<repo>/releases/latest`, the image's tags); bump a patch or minor tag, file an issue for a major |
+| `manual` (GitHub Actions, Docker images; also Node pins such as `node-version` and `.nvmrc`, and `catalog` tables, which the script does not read) | look up the latest tag yourself (`gh api repos/<owner>/<repo>/releases/latest`, the image's tags); bump a patch or minor tag, file an issue for a major |
 
 `unchecked` names mean the registry did not answer: say so in the report,
 never treat them as current. Nothing to bump and no major: stop and say so.
 
 ## 2. Worktree
 
-Per "Git worktrees": from the main checkout,
+Per "Git worktrees": from the main checkout, `git fetch` then
 `git worktree add ~/workspace/worktrees/<repo>/deps-<YYYY-MM-DD> -b build/deps-<YYYY-MM-DD> origin/develop`,
 then `bun install`, copy `.env` when there is one, and run the repository's
 generation step when its generated files are not committed.
