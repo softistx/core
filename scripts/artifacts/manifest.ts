@@ -40,7 +40,7 @@ import { type Tarball, tarballProblems } from './tarball';
  *     A package self-references through its `name` and `exports`; it never
  *     needs to depend on itself.
  *   - a **package whose `publishConfig` is not exactly
- *     `{ registry: "https://npm.pkg.github.com", access: "restricted" }`**.
+ *     `{ registry: "https://npm.softistx.com", access: "restricted" }`**.
  *     `scripts/publish.ts` runs `bun publish`, which never reads the
  *     changeset config's `access` nor `bunfig.toml`'s registry for the
  *     target: the packages are private on GitHub Packages.
@@ -90,17 +90,17 @@ export async function manifestProblems(
 	return problems;
 }
 
-/** A package whose `publishConfig` does not send it, restricted, to GitHub Packages. */
+/** A package whose `publishConfig` does not send it, restricted, to npm.softistx.com. */
 export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const name = manifest['name'] as string;
 	const config = manifest['publishConfig'] as
 		| Record<string, unknown>
 		| undefined;
-	return config?.['registry'] === 'https://npm.pkg.github.com' &&
+	return config?.['registry'] === 'https://npm.softistx.com' &&
 		config['access'] === 'restricted'
 		? []
 		: [
-				`${name}: publishConfig must be { registry: "https://npm.pkg.github.com", access: "restricted" }; ` +
+				`${name}: publishConfig must be { registry: "https://npm.softistx.com", access: "restricted" }; ` +
 					'these packages are private',
 			];
 }

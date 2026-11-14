@@ -1,12 +1,13 @@
 # Bun is the package manager here, so registry configuration lives in bunfig,
 # not in a .npmrc.
 #
-# @softistx/* are private on GitHub Packages, which demands a token to install
-# as well as to publish. `$GITHUB_TOKEN` is read from the environment and never
-# committed: `export GITHUB_TOKEN=$(gh auth token)` locally (needs
-# `read:packages`), the org secret PACKAGES_TOKEN to install in CI and the
-# job's own GITHUB_TOKEN to publish.
+# @softistx/* are on the self-hosted registry npm.softistx.com (since
+# 2026-11-14; GitHub Packages still receives every version for 30 days), which
+# demands a token to install. `$NPM_REGISTRY_TOKEN` is read from the
+# environment and never committed: locally `~/.zshenv` exports it, in CI the
+# org secret NPM_REGISTRY_TOKEN. Publishing uses NPM_REGISTRY_PUBLISH_TOKEN
+# (scripts/publish.ts stages its own bunfig).
 # @nxgt/* that are not in this repository (`@nxgt/ory-sdk`, ...) still come
 # from npmjs and need nothing.
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }

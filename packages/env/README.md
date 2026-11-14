@@ -15,7 +15,7 @@ Private, on GitHub Packages: add the `@softistx` scope to `bunfig.toml`, with a 
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 TypeScript is a peer:

@@ -66,7 +66,7 @@ describe('manifestShapeProblems', () => {
 
 describe('accessProblems', () => {
 	const ok = {
-		registry: 'https://npm.pkg.github.com',
+		registry: 'https://npm.softistx.com',
 		access: 'restricted',
 	};
 
@@ -96,7 +96,7 @@ describe('accessProblems', () => {
 
 	test('refuses a package with no publishConfig', () => {
 		expect(accessProblems({ name: '@softistx/shared' })).toEqual([
-			'@softistx/shared: publishConfig must be { registry: "https://npm.pkg.github.com", access: "restricted" }; these packages are private',
+			'@softistx/shared: publishConfig must be { registry: "https://npm.softistx.com", access: "restricted" }; these packages are private',
 		]);
 	});
 });

@@ -36,7 +36,7 @@
 		"directory": "packages/shared-hono"
 	},
 	"publishConfig": {
-		"registry": "https://npm.pkg.github.com",
+		"registry": "https://npm.softistx.com",
 		"access": "restricted"
 	},
 	"scripts": {

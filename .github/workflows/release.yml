@@ -44,13 +44,14 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          token: ${{ secrets.PACKAGES_TOKEN }}
+          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       - name: Build packages
         run: bun run build
-      # No npmrc: `bun publish` authenticates with `Bearer $GITHUB_TOKEN` from
-      # the `[install.scopes]` entry of `bunfig.toml`. The install above used
-      # PACKAGES_TOKEN to read the private @softistx packages; publishing uses
-      # the job's own token, which carries `packages: write`.
+      # No npmrc: scripts/publish.ts stages each package with its own bunfig.
+      # It publishes to npm.softistx.com with NPM_REGISTRY_PUBLISH_TOKEN, then
+      # to GitHub Packages (30 days) with the job's own token, which carries
+      # `packages: write`. The install above used NPM_REGISTRY_TOKEN to read
+      # the private @softistx packages.
       - name: Version or publish
         id: changesets
         uses: changesets/action@v2
@@ -62,9 +63,11 @@ jobs:
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          # changelog-github reads GITHUB_TOKEN while versioning, and `bun publish`
-          # reads it through bunfig.toml to publish to GitHub Packages.
+          # changelog-github reads GITHUB_TOKEN while versioning, and the
+          # GitHub Packages publish uses it.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_REGISTRY_PUBLISH_TOKEN: ${{ secrets.NPM_REGISTRY_PUBLISH_TOKEN }}
+          NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
 
   # Comments on, labels `released` and closes the issues the published versions
   # fix. A job of its own so that `issues: write` reaches this step only, not
@@ -95,7 +98,7 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          token: ${{ secrets.PACKAGES_TOKEN }}
+          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       - name: Close released issues
         continue-on-error: true
         env:

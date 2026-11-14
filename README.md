@@ -1,7 +1,7 @@
 # nxgt-core
 
-The shared `@softistx/*` packages, in one place, published to **GitHub Packages**
-(private, `@softistx` scope; formerly `@nxgt/*` on npmjs).
+The shared `@softistx/*` packages, in one place, published to **npm.softistx.com**
+(private, `@softistx` scope, also on GitHub Packages for 30 days from 2026-11-14; formerly `@nxgt/*` on npmjs).
 
 These packages used to live twice — once in the consumer monorepo's `packages/` and
 once in another application monorepo's `packages/` — as forks under the same names. A fix made
@@ -26,7 +26,7 @@ repository is the single copy.
 | `@softistx/shared-graphql` | Yoga / federation, shared SDL, `@permission`, `@authenticated(type:)` |
 | `@softistx/security` | Policy engine — REST and GraphQL evaluators |
 
-Each package's `README.md` is its page on GitHub Packages: what it is, which subpaths it
+Each package's `README.md` is its page on the registry: what it is, which subpaths it
 exports, how to use it, and what will bite a consumer. Read that page, not
 this table, before importing.
 
@@ -64,7 +64,7 @@ configuration:
 bun add @softistx/shared-mongo
 ```
 
-Reading needs a token with `read:packages` (`bunfig.toml` reads `$GITHUB_TOKEN`); publishing uses the release job's token.
+Reading needs the registry token (`bunfig.toml` reads `$NPM_REGISTRY_TOKEN`); publishing uses `$NPM_REGISTRY_PUBLISH_TOKEN` for npm.softistx.com and the release job's token for GitHub Packages.
 
 `stx-sdk`, `@nxgt/material` and `@nxgt/map` live in their own repositories and
 are also public on npmjs. They are not packages of this repo. `@nxgt/material`
@@ -92,7 +92,7 @@ bun changeset        # describe the change, pick the bump
 ```
 
 Merging to `develop` opens a "Version Packages" pull request; merging *that*
-publishes to GitHub Packages.
+publishes to npm.softistx.com and GitHub Packages.
 
 ## License
 

@@ -6,9 +6,9 @@ name: Publish
 #
 # Only the packages that opt in with `"nxgt": { "npm": true }` go to npm
 # (`scripts/publish.ts --registry npm`); every package, those included, still
-# goes to GitHub Packages through release.yml, or the local scripts/publish.ts
-# while workflows are off, so the consumers whose bunfig.toml maps @softistx
-# there keep working.
+# goes to npm.softistx.com and GitHub Packages through release.yml, or the
+# local scripts/publish.ts while workflows are off, so the consumers whose
+# bunfig.toml maps @softistx there keep working.
 #
 # A release that creates a tag fires both events, and a release pushes one tag
 # per package; the concurrency group makes the later runs wait, and
@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 25
     # No `environment: npm`: its develop-only branch policy blocks tag refs.
     # NPM_TOKEN is the softistx organisation secret, passed to the publish
-    # step alone. PACKAGES_TOKEN reads the private @softistx/* packages in the
+    # step alone. NPM_REGISTRY_TOKEN reads the private @softistx/* packages in the
     # install, the build and verify:artifacts, and never reaches the smoke
     # test, which must prove an install without it.
     steps:
@@ -46,24 +46,24 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          token: ${{ secrets.PACKAGES_TOKEN }}
+          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       - name: Build packages
         run: bun run build
         env:
-          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+          NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
       - name: Verify the artifacts
         run: bun run verify:artifacts
         env:
-          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-      # Skips versions already on npm, and versions GitHub Packages does not
-      # have yet (read with PACKAGES_TOKEN), so a dispatch on an unmerged
+          NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
+      # Skips versions already on npm, and versions npm.softistx.com does not
+      # have yet (read with NPM_REGISTRY_PUBLISH_TOKEN), so a dispatch on an unmerged
       # branch never reaches npm first; the staged bunfig.toml reads
       # $NPM_TOKEN. Errors fail the job. Not changeset:publish: it would build
       # a second time and publish to GitHub Packages.
       - name: Publish
         run: bun run scripts/publish.ts --registry npm
         env:
-          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+          NPM_REGISTRY_PUBLISH_TOKEN: ${{ secrets.NPM_REGISTRY_PUBLISH_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       # A consumer with no GitHub token: a fresh HOME (no ~/.npmrc, no
       # ~/.bunfig.toml), a fresh cache, no bunfig.toml in the directory, and
@@ -82,7 +82,7 @@ jobs:
             dir=$(mktemp -d)
             echo '{"name":"npm-smoke","private":true,"type":"module"}' > "$dir/package.json"
             for attempt in 1 2 3 4 5 6 7 8; do
-              if (cd "$dir" && env -u GITHUB_TOKEN -u NPM_TOKEN HOME="$dir" XDG_CONFIG_HOME="$dir" \
+              if (cd "$dir" && env -u GITHUB_TOKEN -u NPM_REGISTRY_TOKEN -u NPM_REGISTRY_PUBLISH_TOKEN -u NPM_TOKEN HOME="$dir" XDG_CONFIG_HOME="$dir" \
                 BUN_INSTALL_CACHE_DIR="$dir/.cache" \
                 bun add "$spec" --registry https://registry.npmjs.org); then
                 break
@@ -93,6 +93,6 @@ jobs:
               fi
               sleep 15
             done
-            (cd "$dir" && env -u GITHUB_TOKEN -u NPM_TOKEN HOME="$dir" \
+            (cd "$dir" && env -u GITHUB_TOKEN -u NPM_REGISTRY_TOKEN -u NPM_REGISTRY_PUBLISH_TOKEN -u NPM_TOKEN HOME="$dir" \
               bun -e "await import('$name'); console.log('imported $spec from npm')")
           done

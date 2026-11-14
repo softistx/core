@@ -14,7 +14,7 @@ scope to it once, with a token that can read packages:
 ```toml
 # bunfig.toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ```bash

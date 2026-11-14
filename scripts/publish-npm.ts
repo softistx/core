@@ -4,14 +4,12 @@
  * well as to GitHub Packages.
  *
  * Both, not npm alone: every consumer's `bunfig.toml` maps the `@softistx`
- * scope to GitHub Packages, so a version that is only on npm is a 404 for
- * all of them until each one changes its registry. Publishing to both keeps
- * them working and lets the ones that cannot hold a GitHub token install from
- * npm.
+ * scope to npm.softistx.com, so a version that is only on npm is a 404 for
+ * all of them. Publishing to both keeps them working and lets the ones that
+ * cannot hold a registry token install from npm.
  *
- * The source `package.json` keeps the GitHub Packages `publishConfig`
- * (`verify-artifacts` holds every package to it, and the GitHub target reads
- * it). The npm publish runs from a staged copy of the packed tarball whose
+ * The source `package.json` keeps the npm.softistx.com `publishConfig`
+ * (`verify-artifacts` holds every package to it). The npm publish runs from a staged copy of the packed tarball whose
  * `publishConfig` is rewritten to npm and public, with a `bunfig.toml` that
  * maps the scope to npm and reads `$NPM_TOKEN`: the manifest, the scope and
  * the `--registry` flag all name npm, so no precedence rule between them can
@@ -27,6 +25,35 @@ import { basename, join } from 'node:path';
 import { $ } from 'bun';
 
 export const NPM_REGISTRY = 'https://registry.npmjs.org';
+export const SOFTISTX_REGISTRY = 'https://npm.softistx.com';
+export const GITHUB_REGISTRY = 'https://npm.pkg.github.com';
+
+/** A registry a staged copy of a package is published to, and the variable holding its token. */
+export type StageTarget = {
+	registry: string;
+	access: 'public' | 'restricted';
+	tokenEnv: string;
+};
+
+export const NPM_TARGET: StageTarget = {
+	registry: NPM_REGISTRY,
+	access: 'public',
+	tokenEnv: 'NPM_TOKEN',
+};
+
+/** The primary registry of the `@softistx` packages (owner, 2026-11-14). */
+export const SOFTISTX_TARGET: StageTarget = {
+	registry: SOFTISTX_REGISTRY,
+	access: 'restricted',
+	tokenEnv: 'NPM_REGISTRY_PUBLISH_TOKEN',
+};
+
+/** Still receives every version for 30 days after the switch. */
+export const GITHUB_TARGET: StageTarget = {
+	registry: GITHUB_REGISTRY,
+	access: 'restricted',
+	tokenEnv: 'GITHUB_TOKEN',
+};
 
 export type Target = 'github' | 'npm';
 
@@ -53,18 +80,31 @@ export function optsInToNpm(manifest: Record<string, unknown>): boolean {
 	return nxgt?.['npm'] === true;
 }
 
-/** The packed manifest, sent to npm and public instead of GitHub Packages. */
-export function npmManifest(
+/** The packed manifest, with the `publishConfig` of the registry it is staged for. */
+export function stagedManifest(
 	manifest: Record<string, unknown>,
+	target: StageTarget,
 ): Record<string, unknown> {
 	return {
 		...manifest,
-		publishConfig: { registry: NPM_REGISTRY, access: 'public' },
+		publishConfig: { registry: target.registry, access: target.access },
 	};
 }
 
-/** The `bunfig.toml` of the staged copy: the scope on npm, the token from the environment. */
-export const NPM_BUNFIG = `[install.scopes]\n"@softistx" = { url = "${NPM_REGISTRY}/", token = "$NPM_TOKEN" }\n`;
+/** The `bunfig.toml` of a staged copy: the scope on that registry, the token from the environment. */
+export function stagedBunfig(target: StageTarget): string {
+	return `[install.scopes]\n"@softistx" = { url = "${target.registry}/", token = "$${target.tokenEnv}" }\n`;
+}
+
+/** The packed manifest, sent to npm and public instead of the source registry. */
+export function npmManifest(
+	manifest: Record<string, unknown>,
+): Record<string, unknown> {
+	return stagedManifest(manifest, NPM_TARGET);
+}
+
+/** The `bunfig.toml` of the npm staged copy. */
+export const NPM_BUNFIG = stagedBunfig(NPM_TARGET);
 
 /**
  * Already on npm at this exact version? npm serves one document per version
@@ -105,6 +145,20 @@ export async function publishToNpm(
 	workdir: string,
 	{ dryRun = false }: { dryRun?: boolean } = {},
 ): Promise<$.ShellOutput> {
+	return publishStaged(pkgDir, workdir, NPM_TARGET, { dryRun });
+}
+
+/**
+ * The same staging for any registry: the manifest and the bunfig both name
+ * `target`, so the packed tarball goes there whatever the source manifest or
+ * the repository's `bunfig.toml` say.
+ */
+export async function publishStaged(
+	pkgDir: string,
+	workdir: string,
+	target: StageTarget,
+	{ dryRun = false }: { dryRun?: boolean } = {},
+): Promise<$.ShellOutput> {
 	const packed = await $`bun pm pack --destination ${workdir} --quiet`
 		.cwd(pkgDir)
 		.quiet()
@@ -122,11 +176,11 @@ export async function publishToNpm(
 	const manifest = await Bun.file(manifestPath).json();
 	await Bun.write(
 		manifestPath,
-		`${JSON.stringify(npmManifest(manifest), null, '\t')}\n`,
+		`${JSON.stringify(stagedManifest(manifest, target), null, '\t')}\n`,
 	);
-	await Bun.write(join(staged, 'bunfig.toml'), NPM_BUNFIG);
+	await Bun.write(join(staged, 'bunfig.toml'), stagedBunfig(target));
 	const flags = dryRun ? ['--dry-run'] : [];
-	return $`bun publish --registry ${NPM_REGISTRY} --access public ${flags}`
+	return $`bun publish --registry ${target.registry} --access ${target.access} ${flags}`
 		.cwd(staged)
 		.quiet()
 		.nothrow();
@@ -146,8 +200,8 @@ export function isRepublishConflict(output: string): boolean {
 export type NpmOutcome = 'published' | 'skipped';
 
 export type NpmDeps = {
-	/** Whether GitHub Packages has the version (`isPublished` in publish.ts). */
-	onGithub: (name: string, version: string) => Promise<boolean>;
+	/** Whether the primary registry (npm.softistx.com) has the version (`isPublished` in publish.ts). */
+	onPrimary: (name: string, version: string) => Promise<boolean>;
 	onNpm?: (name: string, version: string) => Promise<boolean>;
 	publish?: (pkgDir: string, workdir: string) => Promise<$.ShellOutput>;
 	log?: (line: string) => void;
@@ -155,14 +209,14 @@ export type NpmDeps = {
 
 /**
  * The npm target for one package: no tag, no changesets output, a scratch
- * directory. A version reaches npm only once GitHub Packages has it, so a
+ * directory. A version reaches npm only once npm.softistx.com has it, so a
  * `workflow_dispatch` on an unmerged branch cannot put on npm a version the
  * release never made.
  */
 export async function publishOneToNpm(
 	pkg: NpmPkg,
 	{
-		onGithub,
+		onPrimary,
 		onNpm = isOnNpm,
 		publish = publishToNpm,
 		log = console.log,
@@ -173,9 +227,9 @@ export async function publishOneToNpm(
 		log(`  skip      ${id} (already on npm)`);
 		return 'skipped';
 	}
-	if (!(await onGithub(pkg.name, pkg.version))) {
+	if (!(await onPrimary(pkg.name, pkg.version))) {
 		log(
-			`  skip      ${id} (not on GitHub Packages yet: release it there first, npm follows)`,
+			`  skip      ${id} (not on npm.softistx.com yet: release it there first, npm follows)`,
 		);
 		return 'skipped';
 	}

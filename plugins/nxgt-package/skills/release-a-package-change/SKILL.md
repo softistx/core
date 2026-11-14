@@ -239,8 +239,10 @@ All of them are in `AGENTS.md` with the detail; the short forms:
   `.npmrc` expands `${GITHUB_TOKEN}` to an empty string wherever the variable is
   unset, sends it as an `Authorization` header, and gets a 401. The `@softistx`
   scope entry in `bunfig.toml` reads `$GITHUB_TOKEN` instead.
-- **Publishing needs `packages: write`.** In CI that is the release job's own
-  `GITHUB_TOKEN`; the install uses `PACKAGES_TOKEN` (`read:packages`).
+- **Publishing goes to two registries.** npm.softistx.com (primary) with
+  `NPM_REGISTRY_PUBLISH_TOKEN`, and GitHub Packages (30 days) with the release
+  job's own `GITHUB_TOKEN` (`packages: write`); the install uses
+  `NPM_REGISTRY_TOKEN`.
   `scripts/publish.ts` skips what is already released and fails on a 401 or 403
   rather than treating it as "not published", so re-running it is free.
 - **Deliberate duplication** — `paginate`/`paginateOffset`,
