@@ -259,7 +259,6 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
 - An Edit button shown without a permission gate (write permission, record
   not locked). **Evidence:** the button's `file:line` and the condition
   around it, or its absence.
-
 - A list, table, tile grid or feed whose container or rows are drawn
   transparent over the page or its background (`bg-transparent`, no card or
   list surface class, a hover or selected state that removes the background),
