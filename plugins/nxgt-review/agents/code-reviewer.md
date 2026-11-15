@@ -310,11 +310,10 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   shell or `ActivityLayout`, and any CSS gradient on `html`, `body` or `main`.
   Opt-in decoration for a hero, empty, auth or celebration moment
   (`SpotlightCard`, `AuthCard` backdrop presets) may stay.
-  `@softistx/material` 3.215.0 (nxgt-material#4887, open until it ships) makes
-  the `lavande` default ground flat; until then an app removes its own
-  gradients and blobs, and is not penalised for the library's default. A screen
-  that breaks it scores 2 at most on "structure" and on "best experience", the
-  same cap as the gradient rule, so `ready` is false. **Fix:** drop the
+  `@softistx/material` 3.215.0 makes the `lavande` default ground flat: an app
+  on an older version bumps to it, and meanwhile removes its own gradients and
+  blobs. A screen that breaks it scores 2 at most on "structure" and on "best
+  experience", the same cap as the gradient rule, so `ready` is false. **Fix:** drop the
   gradient or blobs for the flat ground. **Evidence:** the `file:line` of the
   background or gradient.
 - A many-field form in a dialog or sheet, or laid out in one column (owner,
