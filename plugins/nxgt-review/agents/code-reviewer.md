@@ -291,6 +291,18 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   "structure" and on "best experience", so `ready: false`. **Fix:** put the
   list on a card or list surface. **Evidence:** the component's `file:line`
   and the classes or tokens that set its background.
+- A gradient on an app's band or background, or an app-specific theme (owner,
+  2026-11-14 ~19:20 EST, "No gradients; every app wears `lavande`" in
+  ~/.claude/CLAUDE.md; `ui-ux` section 21): a banner, greeting band, record
+  header or hero surface painting a linear or radial gradient (a `--band` or
+  other CSS token, a `bg-gradient-*` / `bg-linear-*` utility, `Background
+  preset="gradient"` behind content) instead of a flat tint of the primary
+  (`--tint-2: color-mix(in oklab, var(--primary) 12%, var(--background))`); an
+  app that overrides `--primary`, defines its own `defineTheme` seed or theme,
+  or boots a theme other than `themeBootScript({ themes: ["lavande"] })`. Every
+  app on `@softistx/material` uses its built-in `lavande` theme. Breaking
+  it makes `ready` false. **Fix:** flat primary tint; drop the override and the own
+  theme. **Evidence:** the `file:line` of the gradient or the theme definition.
 
 **Tests**
 - A new branch in the code with no spec reaching it; a failure path with no
