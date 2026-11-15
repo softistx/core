@@ -349,6 +349,14 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   the app's own, or the default is not `lavande`. Scores 2 at most on "best
   experience", so `ready: false`. **Fix:** add the `ThemePicker` to
   Appearance. **Evidence:** the settings route's `file:line`.
+- An app whose "Préférences" entry is not a settings page (owner, 2026-11-15
+  08:28 EST; `ui-ux` section 21): it is not named "Paramètres" / "Settings"
+  with a gear icon, or the settings have no "Apparence" / "Appearance" section
+  or tab holding the `ThemePicker` and the light/dark/system mode toggle (a
+  header shortcut may stay). Scores 2 at most on "best experience", so
+  `ready: false`. **Fix:** rename it, add the gear, move the theme and mode
+  into Appearance. **Evidence:** the navigation entry's and the settings
+  route's `file:line`.
 
 **Tests**
 - A new branch in the code with no spec reaching it; a failure path with no
