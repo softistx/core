@@ -251,7 +251,7 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   **Fix:** a read-only view with in-place `EditableSection` /
   `EditableSectionForm`, or Edit opening the dedicated editor for a dense
   document. A short, self-contained edit (a few fields, a write-only secret,
-  a one-off setting, a row of a list) may instead open in a dialog from the
+  a one-off setting, a row of a list; never a many-field form, see below) may instead open in a dialog from the
   record's read-only Edit (owner, 2026-11-13): not a finding when the slice PR
   argues the choice (and the repository's AGENTS.md when it sets a pattern);
   it is one when a record's sections are edited in a dialog without that
@@ -303,6 +303,20 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   app on `@softistx/material` uses its built-in `lavande` theme. Breaking
   it makes `ready` false. **Fix:** flat primary tint; drop the override and the own
   theme. **Evidence:** the `file:line` of the gradient or the theme definition.
+- A many-field form in a dialog or sheet, or laid out in one column (owner,
+  2026-11-14 20:20 EST, "A form with many fields gets its own page, laid out
+  in a grid" in ~/.claude/CLAUDE.md; `ui-ux` section 22): creating or editing
+  a record with many fields (about six or more, or any form that scrolls in
+  its dialog) inside a `Dialog` / sheet instead of a route (`.../new`,
+  `.../:id/edit`); fields of the same kind stacked in one long column at
+  1440 px instead of a responsive grid (one column on a phone, two or three
+  wide); a long form with no titled groups and separators between them. A
+  dialog stays right for a short edit (a few fields). Breaking it scores 2 at
+  most on "structure" and "best experience", so `ready: false`. **Fix:** move
+  the form to its own route; lay fields out with a responsive grid
+  (`grid sm:grid-cols-2 lg:grid-cols-3`); split into titled groups
+  (`FormSection`) with separators. **Evidence:** the dialog's or form's
+  `file:line` and the number of fields.
 
 **Tests**
 - A new branch in the code with no spec reaching it; a failure path with no
