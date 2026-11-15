@@ -1,7 +1,7 @@
 {
 	"name": "nxgt-review",
 	"displayName": "nxgt review",
-	"version": "1.9.5",
+	"version": "1.9.6",
 	"description": "A read-only code reviewer for every nxgt repository: measured structure, the invariants each repository's AGENTS.md argues for, layering and packaging — reported, never edited.",
 	"author": { "name": "softistx" }
 }
