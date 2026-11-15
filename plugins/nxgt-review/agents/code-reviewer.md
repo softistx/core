@@ -299,7 +299,7 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   preset="gradient"` behind content) instead of a flat tint of the primary
   (`--tint-2: color-mix(in oklab, var(--primary) 12%, var(--background))`); an
   app that overrides `--primary`, defines its own `defineTheme` seed or theme,
-  or boots a theme other than `themeBootScript({ themes: ["lavande"] })`. Every
+  or boots a default theme other than `lavande`. Every
   app on `@softistx/material` uses its built-in `lavande` theme. Breaking
   it makes `ready` false. **Fix:** flat primary tint; drop the override and the own
   theme. **Evidence:** the `file:line` of the gradient or the theme definition.
@@ -330,6 +330,25 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   (`grid sm:grid-cols-2 lg:grid-cols-3`); split into titled groups
   (`FormSection`) with separators. **Evidence:** the dialog's or form's
   `file:line` and the number of fields.
+- A single-choice radio group in a form grid, or a widened dialog with its fields
+  in one column (owner, 2026-11-15, "UI quality review on screenshots" in
+  ~/.claude/CLAUDE.md; `ui-ux` section 22): a `RadioGroupFormField` (single
+  choice) instead of a `ChipGroupFormField` with `type="single"` spanning the
+  full row (`md:col-span-2`), or sitting beside a select field; a dialog or
+  sheet widened on large screens whose fields stay in one over-wide column
+  instead of `grid items-start gap-4 sm:grid-cols-2` (one column on a phone,
+  two on wide screens, same-kind fields paired, long ones `sm:col-span-2`).
+  `@softistx/material` has no dialog field-grid component yet: the grid
+  classes are right until it ships. Breaking it scores 2 at most on "best
+  experience" (the radios on "structure" too), so `ready: false`. **Fix:**
+  chips on a full row; the two-column grid. **Evidence:** the field's
+  `file:line`.
+- An app with no theme picker in its settings' Appearance section (owner,
+  2026-11-15 05:30 EST; `ui-ux` section 21): material's `ThemePicker`
+  (built-in themes, light/dark/system) is missing there, or offers a theme of
+  the app's own, or the default is not `lavande`. Scores 2 at most on "best
+  experience", so `ready: false`. **Fix:** add the `ThemePicker` to
+  Appearance. **Evidence:** the settings route's `file:line`.
 
 **Tests**
 - A new branch in the code with no spec reaching it; a failure path with no
