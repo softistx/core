@@ -303,7 +303,20 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   app on `@softistx/material` uses its built-in `lavande` theme. Breaking
   it makes `ready` false. **Fix:** flat primary tint; drop the override and the own
   theme. **Evidence:** the `file:line` of the gradient or the theme definition.
-  **The global background is flat too** (owner, 2026-11-14 21:40 EST): the app's page ground is flat, the `--ground`/`--background` tint, with no gradient and no blobs, in light and dark: the theme background, any `Background` preset or blobs behind the app shell or `ActivityLayout`, and any CSS gradient on `html`, `body` or `main`. Opt-in decoration for a hero, empty, auth or celebration moment (`SpotlightCard`, `AuthCard` backdrop presets) may stay. `@softistx/material` 3.215.0 (nxgt-material#4887) makes the `lavande` default ground flat. A screen that breaks it scores 2 at most on "structure" and on "best experience", the same cap as the gradient rule. `ready` is false. **Fix:** drop the gradient or blobs for the flat ground. **Evidence:** the `file:line` of the background or gradient.
+- A gradient or blobs on the app's global background (owner, 2026-11-14 21:40
+  EST; `ui-ux` section 21): the page ground is flat, the `--ground` /
+  `--background` tint, with no gradient and no blobs, in light and dark. This
+  covers the theme background, any `Background` preset or blobs behind the app
+  shell or `ActivityLayout`, and any CSS gradient on `html`, `body` or `main`.
+  Opt-in decoration for a hero, empty, auth or celebration moment
+  (`SpotlightCard`, `AuthCard` backdrop presets) may stay.
+  `@softistx/material` 3.215.0 (nxgt-material#4887, open until it ships) makes
+  the `lavande` default ground flat; until then an app removes its own
+  gradients and blobs, and is not penalised for the library's default. A screen
+  that breaks it scores 2 at most on "structure" and on "best experience", the
+  same cap as the gradient rule, so `ready` is false. **Fix:** drop the
+  gradient or blobs for the flat ground. **Evidence:** the `file:line` of the
+  background or gradient.
 - A many-field form in a dialog or sheet, or laid out in one column (owner,
   2026-11-14 20:20 EST, "A form with many fields gets its own page, laid out
   in a grid" in ~/.claude/CLAUDE.md; `ui-ux` section 22): creating or editing
