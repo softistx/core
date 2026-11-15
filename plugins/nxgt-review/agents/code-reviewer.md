@@ -357,6 +357,15 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   `ready: false`. **Fix:** rename it, add the gear, move the theme and mode
   into Appearance. **Evidence:** the navigation entry's and the settings
   route's `file:line`.
+- An app whose Settings breaks the settings recipe (owner, 2026-11-15; `ui-ux`
+  section 21): the mode is a lone icon toggle instead of a labelled Clair /
+  Sombre / Système picker in Appearance beside the theme tiles; the page is
+  hand-built instead of `SettingsLayout` (`@softistx/material/components`) with
+  an `appearance` section holding `<ThemePicker />`
+  (`@softistx/material/theme-picker`); or Settings shows only Apparence (Général
+  first, then the app's own sections). Scores 2 at most on "best experience",
+  so `ready: false`. **Fix:** adopt `SettingsLayout` and add the app's sections.
+  **Evidence:** the settings route's `file:line`.
 
 **Tests**
 - A new branch in the code with no spec reaching it; a failure path with no
