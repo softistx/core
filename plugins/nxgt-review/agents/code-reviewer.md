@@ -366,6 +366,18 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
   first, then the app's own sections). Scores 2 at most on "best experience",
   so `ready: false`. **Fix:** adopt `SettingsLayout` and add the app's sections.
   **Evidence:** the settings route's `file:line`.
+- A sign-in or sign-up page without `AuthCard layout="split"` and an
+  `AuthVisual` (owner, 2026-11-18). Secondary auth pages (forgot password,
+  reset, second factor, verify email) keep the card alone, so a split layout
+  there is not a finding. Scores 2 at most on "structure" and "best
+  experience", so `ready: false`. **Fix:** `layout="split"` with an
+  `AuthVisual`, plus `AuthCardBrand` and `AuthCardLegal`. **Evidence:** the
+  page's `file:line`.
+- A sidebar nav entry with `footer: true` that sets `display: 'label'`, or an
+  override that drops the icon dock (owner, 2026-11-18): footer entries are
+  icon-only. Scores 2 at most on "structure" and "best experience", so
+  `ready: false`. **Fix:** remove `display: 'label'` and keep the icon dock.
+  **Evidence:** the entry's `file:line`.
 
 **Tests**
 - A new branch in the code with no spec reaching it; a failure path with no
