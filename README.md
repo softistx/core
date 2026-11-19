@@ -64,7 +64,7 @@ configuration:
 bun add @softistx/shared-mongo
 ```
 
-Every package is public on npmjs. An app whose `bunfig.toml` still maps `@softistx` to npm.softistx.com keeps working until it is switched: that registry proxies npmjs. Publishing runs in CI only (`publish.yml`, org secret `NPM_TOKEN`), from a tag.
+Every package is public on npmjs: install it with no `bunfig.toml` scope entry and no token. Publishing runs in CI only (`publish.yml`, org secret `NPM_TOKEN`), from a tag.
 
 `stx-sdk`, `@nxgt/material` and `@nxgt/map` live in their own repositories and
 are also public on npmjs. They are not packages of this repo. `@nxgt/material`

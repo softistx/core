@@ -290,10 +290,8 @@ There is no `bunfig.toml` and no install token here: every `@softistx/*`
 package is a workspace of this repository, and every third-party one
 (`@nxgt/ory-sdk`, `stx-sdk`, ...) is on npmjs. The packages are **public on
 npmjs** (owner, 2026-11-19) and published there only, never to
-npm.softistx.com nor GitHub Packages. The apps that consume them keep their
-`@softistx` scope route to npm.softistx.com until the monitoring session
-switches them all at once: that registry proxies npmjs, so they install
-unchanged. Do not tell a consumer to drop it.
+npm.softistx.com nor GitHub Packages. Apps install `@softistx` from npmjs
+with no `bunfig.toml` scope entry and no token.
 
 Publishing runs in CI only: `.github/workflows/publish.yml`, with the org
 secret `NPM_TOKEN`. `scripts/publish.ts` (with `scripts/publish/`) packs each

@@ -2,9 +2,8 @@
 
 nxgt-janus is an embeddable, typed alternative to the Ory suite: a library the
 application runs in its own process, whose persistence is a **port** the
-developer may implement. A Bun workspace published privately under
-`@softistx` to the owner's registry, npm.softistx.com (Verdaccio, since
-2026-11-14; also to GitHub Packages for 30 days), with changesets, fourteen packages:
+developer may implement. A Bun workspace published publicly under
+`@softistx` to npmjs only, with changesets, fourteen packages:
 `@softistx/janus` (entry points `.` for identities,
 `./permissions`, `./conformance`), the adapters `@softistx/janus-drizzle`,
 `@softistx/janus-mongo` and `@softistx/janus-redis`, the wiring kit
@@ -73,7 +72,7 @@ there is read, not required): the whole workspace on a real PostgreSQL 17 and
 newest-peers matrix (`newest-peers`), and a `floors` job (*Floors*) that runs
 the suites a README floor concerns on PostgreSQL 15, Redis 7.0 and Valkey 7.2,
 then the library peers' floors, each the exact lower bound of its peer range
-(fetched from npm.softistx.com with `$NPM_REGISTRY_TOKEN`). A floor or newest-peers fault is
+(fetched from npmjs). A floor or newest-peers fault is
 therefore found by the nightly run, not by the pull request:
 
 - `scripts/run-on-peer-floor.ts` (its stages in `scripts/peer-floor/`:
@@ -189,7 +188,7 @@ of up to three suites build the Redis while the others wait.
   changeset.** Removing the flag is a commit of its own, with the changeset
   that versions it. `changeset:private` enforces the second half. All
   fourteen packages are publishable now (`publishConfig` points at
-  `https://npm.softistx.com/`, access `restricted`): a `"private": true` in an existing
+  `https://registry.npmjs.org`, access `public`): a `"private": true` in an existing
   package's manifest is a finding, and a new package starts with it.
 
 ## Structure
@@ -408,17 +407,12 @@ drift the table does not describe.
 - A change to a `package.json` lands with its `bun.lock` in the same commit
   (CI installs frozen); a lock-only bump of an `@nxgt/*` or `@softistx/*` devDependency gets an
   empty changeset.
-- `bunfig.toml` carries the registry and the token (`[install.scopes]`,
-  `@softistx` on `https://npm.softistx.com/`, `$NPM_REGISTRY_TOKEN`), never
-  `.npmrc`; `@nxgt/*` and `@alxia/*` devDependencies still come from npmjs. Every package MIT with
+- No `bunfig.toml` scope entry and no token: every `@softistx`, `@nxgt/*` and
+  `@alxia/*` devDependency comes from npmjs. Every package MIT with
   its own `LICENSE`, and `typescript` `^6.0.3 || ^7.0.0` as a peer in every package (the
   root pins `~6.0.3`) — *observed, not stated in `AGENTS.md`*.
-- `scripts/publish.ts` publishes each unpublished version to npm.softistx.com
-  first (`$NPM_REGISTRY_PUBLISH_TOKEN`) and, for 30 days, to GitHub Packages
-  (`$GITHUB_TOKEN`), asking each registry on its own and skipping a version it
-  holds; each `bun publish` gets a throwaway bunfig (`--config`) with that
-  registry's token, since Bun sends the loaded bunfig's `@softistx` token to
-  any `--registry`. A dependent of a failed package is skipped
+- `scripts/publish.ts` publishes each unpublished version to npmjs only
+  (`publish.yml`, org secret `NPM_TOKEN`), skipping a version npmjs holds. A dependent of a failed package is skipped
   (`publishInOrder`, `scripts/publish-package.ts`; the registry checks are in `scripts/publish-registries.ts`). A consumer's `bun.lock`
   holding `npm.pkg.github.com` is a finding.
 - A README is the npm page, with the six sections *Install*, *API*,

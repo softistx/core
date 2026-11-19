@@ -279,8 +279,7 @@ the moment it isn't, and that moment is usually someone else's CI.
 
 ## What the consumer side looks like
 
-Both monorepos consume `@softistx/*` from npmjs (public). While they keep their
-`@softistx` scope route to npm.softistx.com (which proxies npmjs), their install
-still works unchanged. A consumer PR is a version bump plus whatever code the new version
+Both monorepos consume `@softistx/*` from npmjs (public), with no `bunfig.toml`
+scope entry and no token. A consumer PR is a version bump plus whatever code the new version
 requires. Read the "Public on npmjs, and nowhere else" section of `AGENTS.md`
 before going further.
