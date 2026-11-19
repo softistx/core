@@ -24,7 +24,7 @@ a phrase switches on.** The owner's standing instruction, which does not need re
 without me, merge as you go, finish everything queued.** Each finished task (every merged PR and every published version) is signalled (section 2, step 8); the owner asks for `/clear`. "Merge as you go" is
 what "Merges and releases" in `~/.claude/CLAUDE.md` allows — slices, `develop`
 and publishes included, once its conditions hold — and stops at the gates it
-keeps for the owner's explicit yes in every mode: moving `main`, a package's
+keeps for the owner's explicit yes in every mode: a package's
 first publish, a breaking change (a major, or a change to a shipped contract
 such as an error code's meaning), deleting data, a force-push. This skill is
 what that means in practice, so it stops being re-negotiated every session.
@@ -147,12 +147,10 @@ Per item, in this order, and nothing skipped:
    to an agent with `model: "sonnet"` ("Bulk messages between sessions go to
    Sonnet", "Token economy" in `~/.claude/CLAUDE.md`). With neither, open the
    PR and ask.
-   **Then the `main` step, after each merge into `develop`:** ask the owner
-   through `AskUserQuestion` (section 4, with the 5-minute timeout) whether to
-   move `main`. A yes moves it, fast-forward only (`git merge --ff-only` from
-   `develop`, then push). No answer leaves `main` where it is: do not move it,
-   do not wait, carry on with the queue, and ask again after the next merge
-   into `develop` or when the owner is back.
+   **Then the `main` step, after each merge into `develop`:** `main` is
+   optional. A repository without one never gets one created (no push to
+   `main` creates it). Where it exists, fast-forward it to `develop` without
+   asking (`git merge --ff-only` from `develop`, then push).
 7. **Cross the item off the queue with the PR number**, keeping its slice
    marker (`slice k of n`, `last slice`) when it has one. When the item comes
    from a roadmap entry, `roadmap-keeper` moves that entry to **Shipped**, with
@@ -185,7 +183,7 @@ looking like progress.
   line says so.
 - **Never take an irreversible or outward-facing step on anything but an
   explicit answer** — deleting data, force-pushing, the first publish of a
-  package, moving `main`, spending money, messaging anyone off this machine.
+  package, spending money, messaging anyone off this machine.
   Ask, and carry on with other work until the owner answers; a recommendation is not an answer.
   The 5-minute rule of section 4 never reaches these: its resolver waits on
   every one of them.
