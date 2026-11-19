@@ -243,6 +243,32 @@ reference may set its own. Every rule below means that number.
   packages that shows nothing covers the part yet, and `gh issue list` on
   that package.
 
+**Developer experience** — a requirement for any diff that touches a
+public surface (exports, options, README, `docs/guide`), and a blocking
+finding, `ready: false` (owner, 2026-11-18: « l'expérience développeur est
+un requirement dans la note de review »). Put yourself in the consumer's
+editor. Each of these is a finding:
+- A type the user must write twice, or a generic that should be inferred; a
+  mismatch that still compiles because a compile-time check is missing.
+- The README and guides do not show the idiomatic, shortest form first;
+  escape hatches come second.
+- An example longer, less typed or less idiomatic than the same thing in the
+  domain's reference libraries. The repository reference names them (GraphQL
+  Yoga or Apollo Server for a GraphQL server, Hono for HTTP); with none
+  named, name the one you compared with.
+- An error message that does not say what to do; a common case that needs
+  configuration instead of a safe default.
+- A README example that does not type-check as written (strict TS, no
+  implicit `any`, no undefined name unless marked schematic). Extract it and
+  run `tsc` on it when you can.
+
+  *Illustration:* a context type declared once for the server and again at
+  every resolver, with the README showing an ALS getter (`getContext()`)
+  instead of the resolver's typed third argument. **Fix:** infer the context
+  from the server's `context` function, show `(parent, args, ctx) => ctx.user`
+  first, and keep the getter as the escape hatch. **Evidence:** the example
+  next to Yoga's, and the `tsc` output.
+
 **UI diffs** — a blocking finding, `ready: false` ("An existing record never
 opens in edit mode" in ~/.claude/CLAUDE.md)
 - A route or page that loads an existing record (a detail page, settings, a
@@ -428,6 +454,7 @@ opens in edit mode" in ~/.claude/CLAUDE.md)
 ## code-reviewer
 repository: <name>   branch: <branch>   scope: <what you reviewed>
 ready: true|false
+dx: ok|blocking
 ```
 
 Then the findings, ranked by what it costs to leave them alone, worst first:
@@ -461,8 +488,12 @@ files over <file threshold>: <n>      functions over <function threshold>: <n>
 The tally blocks nothing on its own. An entry the diff touched is also a
 finding above, under the rules of **Structure**.
 
+`dx: blocking` when any Developer experience finding stands, else `dx: ok`;
+`ready: true` is impossible with `dx: blocking`.
+
 `ready: true` only when no finding breaks an invariant, a layering rule, the
-packaging rules (package docs and repository plugin included) or the UI rule above. Structural findings alone may leave it `true`; say so.
+packaging rules (package docs and repository plugin included), the UI rule or
+the Developer experience rule above. Structural findings alone may leave it `true`; say so.
 A rule a reference marks *observed* — not stated in `AGENTS.md` — is
 reported as a question, never counted against `ready`.
 

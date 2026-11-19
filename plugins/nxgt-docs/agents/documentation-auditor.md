@@ -114,6 +114,8 @@ apps with no plugin. Owner: `documentation-writer`.
 | heading names the wrong package | bug |
 | usage section with no copy-paste example | bug |
 | example importing something the subpath does not export | bug |
+| README or guide example that does not type-check as written (strict TS, no implicit `any`, undefined names not marked schematic) | bug |
+| README or guide example that is not the idiomatic shortest form first (a type written twice, an escape hatch shown before the default), or longer and less typed than the domain's reference library | bug |
 | `docs/` present but `docs` missing from `files` | bug |
 | private name, date, or customer in `docs/roadmap.md` | bug |
 | troubleshooting heading that does not match the text the code produces | bug |

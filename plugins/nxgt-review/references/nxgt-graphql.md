@@ -9,6 +9,8 @@ nxgt-graphql is the Bun workspace of GraphQL building blocks for applications bu
 
 Packages are published to npmjs. The repository and every package are public from the start.
 
+DX reference libraries: GraphQL Yoga and Apollo Server for server examples, Apollo Client for client examples.
+
 A package here is named `@nxgt/graphql-<what>`. A new package named `@nxgt/<what>` is a finding.
 
 ## Measure

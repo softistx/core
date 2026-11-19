@@ -2,6 +2,8 @@
 
 nxgt-http is the Bun workspace behind the public `@nxgt/*` HTTP packages. They are `httpyz`, `openapi-codegen`, `openapi-hono`, `openapi-httpyz`, `httpyz-query`, `datasource-rest`, `openapi-msw`, `openapi-nuxt` and `typespec` (a TypeSpec library of nxgt's HTTP conventions), all published to npm with changesets. The client is standalone first: a feature lands in `@nxgt/httpyz` before any OpenAPI binding. Most defects here would not show in a diff and would still pass the tests: a build that bundles a sibling, a dependency cycle, a manifest that breaks installs, and generated code that fails under an app's strict tsconfig.
 
+DX reference libraries: Hono for server examples, ofetch and ky for client examples.
+
 ## Measure
 
 List the source files by size, largest first (specs excluded, then specs only):
