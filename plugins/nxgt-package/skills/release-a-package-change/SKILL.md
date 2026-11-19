@@ -235,14 +235,14 @@ All of them are in `AGENTS.md` with the detail; the short forms:
 - **`typescript` is `^6.0.3 || ^7.0.0` across all thirteen, moved together.**
   A range changed in one package alone fails CI's "Newest peers" job; see
   AGENTS.md's "`typescript` is a peer, 6 or 7, widened together".
-- **Registry config lives in `bunfig.toml`, never a `.npmrc`.** A committed
-  `.npmrc` expands `${GITHUB_TOKEN}` to an empty string wherever the variable is
-  unset, sends it as an `Authorization` header, and gets a 401. The `@softistx`
-  scope entry in `bunfig.toml` reads `$GITHUB_TOKEN` instead.
-- **Publishing goes to two registries.** npm.softistx.com (primary) with
-  `NPM_REGISTRY_PUBLISH_TOKEN`, and GitHub Packages (30 days) with the release
-  job's own `GITHUB_TOKEN` (`packages: write`); the install uses
-  `NPM_REGISTRY_TOKEN`.
+- **No registry config here, never a `.npmrc`.** A committed `.npmrc` expands
+  an unset `${VAR}` to an empty string, sends it as an `Authorization` header,
+  and gets a 401. The workspace needs no install token: every `@softistx`
+  package is a workspace and the rest is on npmjs.
+- **Publishing goes to npmjs only.** Every package is public there, published by
+  `publish.yml` from a tag with the org secret `NPM_TOKEN`; never locally,
+  never to npm.softistx.com or GitHub Packages. `release.yml` only opens the
+  Version PR.
   `scripts/publish.ts` skips what is already released and fails on a 401 or 403
   rather than treating it as "not published", so re-running it is free.
 - **Deliberate duplication** — `paginate`/`paginateOffset`,
@@ -262,7 +262,7 @@ This extends to the release itself. `changeset version` stays — it only writes
 versions and changelogs — but `changeset publish` shells out to npm, so
 `scripts/publish.ts` replaces it: dependency order, skip anything already on the
 registry, `bun publish` for the rest. `npm` is not used at all; the credential
-comes from `$GITHUB_TOKEN` through `bunfig.toml`.
+`$NPM_TOKEN` exists in CI only (`publish.yml`).
 
 ## Trying a change without releasing
 
@@ -272,7 +272,8 @@ the moment it isn't, and that moment is usually someone else's CI.
 
 ## What the consumer side looks like
 
-Both monorepos consume `@softistx/*` from npm.softistx.com (private): the
-`@softistx` scope in `bunfig.toml` and `NPM_REGISTRY_TOKEN` in every install. A consumer PR is a version bump plus whatever code the new version
-requires. Read the "Why a private registry and not npmjs" section of `AGENTS.md`
+Both monorepos consume `@softistx/*` from npmjs (public). While they keep their
+`@softistx` scope route to npm.softistx.com (which proxies npmjs), their install
+still works unchanged. A consumer PR is a version bump plus whatever code the new version
+requires. Read the "Public on npmjs, and nowhere else" section of `AGENTS.md`
 before going further.

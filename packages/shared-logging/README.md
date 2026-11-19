@@ -12,12 +12,7 @@ anything may log without creating a cycle.
 bun add @softistx/shared-logging
 ```
 
-Private, on npm.softistx.com: add the `@softistx` scope to `bunfig.toml`, with the registry token (`NPM_REGISTRY_TOKEN`):
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+Public on npmjs. An app whose `bunfig.toml` still maps `@softistx` to npm.softistx.com keeps working: that registry proxies npmjs.
 
 TypeScript is a peer:
 `^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set

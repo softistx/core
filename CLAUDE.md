@@ -59,9 +59,9 @@ a deep review must check. `references/nxgt-core.md` is this one's.
 
 ## Related repositories
 
-the two consumer repositories consume every package here from the
-npm.softistx.com (private): the `@softistx` scope in `bunfig.toml` and the
-`NPM_REGISTRY_TOKEN`. Their
+the two consumer repositories consume every package here from npmjs (public).
+While they keep their `@softistx` scope route to npm.softistx.com, which
+proxies npmjs, they need nothing more. Their
 `AGENTS.md` files carry the import rule (`Types`, `ObjectId`, `Connection` come
 from `@softistx/shared-mongo`, never from `mongoose`), which this split did not
 change. Keep the three in step by hand.

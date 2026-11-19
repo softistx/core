@@ -1,7 +1,7 @@
 # nxgt-core
 
-The shared `@softistx/*` packages, in one place, published to **npm.softistx.com**
-(private, `@softistx` scope, also on GitHub Packages for 30 days from 2026-11-14; formerly `@nxgt/*` on npmjs).
+The shared `@softistx/*` packages, in one place, published **publicly to npmjs**
+(`@softistx` scope; formerly `@nxgt/*`).
 
 These packages used to live twice — once in the consumer monorepo's `packages/` and
 once in another application monorepo's `packages/` — as forks under the same names. A fix made
@@ -64,7 +64,7 @@ configuration:
 bun add @softistx/shared-mongo
 ```
 
-Reading needs the registry token (`bunfig.toml` reads `$NPM_REGISTRY_TOKEN`); publishing uses `$NPM_REGISTRY_PUBLISH_TOKEN` for npm.softistx.com and the release job's token for GitHub Packages.
+Every package is public on npmjs. An app whose `bunfig.toml` still maps `@softistx` to npm.softistx.com keeps working until it is switched: that registry proxies npmjs. Publishing runs in CI only (`publish.yml`, org secret `NPM_TOKEN`), from a tag.
 
 `stx-sdk`, `@nxgt/material` and `@nxgt/map` live in their own repositories and
 are also public on npmjs. They are not packages of this repo. `@nxgt/material`
@@ -92,7 +92,7 @@ bun changeset        # describe the change, pick the bump
 ```
 
 Merging to `develop` opens a "Version Packages" pull request; merging *that*
-publishes to npm.softistx.com and GitHub Packages.
+opens nothing to publish by itself: a tag on the merged commit does (`publish.yml`, to npmjs only).
 
 ## License
 

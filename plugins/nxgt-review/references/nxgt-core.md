@@ -1,7 +1,7 @@
 # `code-reviewer` in nxgt-core
 
 nxgt-core is the Bun workspace behind the shared `@nxgt/*` packages that
-the two consumer repositories install from npm.softistx.com (private), and it is the
+the two consumer repositories install from npmjs (public; their `@softistx` route to npm.softistx.com proxies it until they are switched), and it is the
 marketplace for the nxgt plugins under `plugins/`. It is upstream of every
 other repository: a defect here reaches consumers only after a release, and
 the build proves almost nothing about the artifact they install, because
@@ -78,8 +78,8 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   shared OpenAPI or GraphQL schema with no code consuming it in the same
   change is a finding — `sort` on `SearchRequest` was documented and
   discarded by twenty-three endpoints.
-- **Every package is MIT, published restricted on npm.softistx.com, and ships its own `LICENSE`.** No
-  `private: true`, ever (restricted is the `publishConfig`, not the manifest flag). A new package copies the root `LICENSE` and names it
+- **Every package is MIT, published public on npmjs only, and ships its own `LICENSE`.** No
+  `private: true`, ever; `publishConfig` is `{ registry: "https://registry.npmjs.org", access: "public" }`. A new package copies the root `LICENSE` and names it
   in `files`.
 - **Mongoose comes from `@softistx/shared-mongo`** in every package above it.
   Inside `shared-mongo` itself, mongoose's types come from `'mongoose'`
@@ -240,6 +240,6 @@ From the table in `AGENTS.md`:
   PR; merging it publishes through `scripts/publish.ts` and `bun publish`,
   never `changeset publish` or `npm publish`.
 - A fix here is a release before it is a consumer PR. A consumer PR opened
-  before the version answers on `npm.softistx.com` is not reviewable.
+  before the version answers on npmjs is not reviewable.
 - `CHANGELOG.md` is generated; a hand edit is a finding, except a line rewritten to remove a private name (an application, or an internal name for the set of applications).
 - Commit messages: "Commits" in the owner's global `~/.claude/CLAUDE.md`, which this repository's `AGENTS.md` cites among the shared rules; no copy here.

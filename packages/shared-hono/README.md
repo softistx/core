@@ -13,17 +13,12 @@ name nobody.
 bun add @softistx/shared-hono
 ```
 
-Private, on npm.softistx.com: add the `@softistx` scope to `bunfig.toml`, with the registry token (`NPM_REGISTRY_TOKEN`):
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+Public on npmjs. An app whose `bunfig.toml` still maps `@softistx` to npm.softistx.com keeps working: that registry proxies npmjs.
 
 TypeScript is a peer:
 `^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set
 installs with either. **`stx-sdk` is a required peer** (`>=1.1.0`): an install that
-cannot resolve it fails. Only `stx-sdk` is on npmjs; this package is on npm.softistx.com.
+cannot resolve it fails. Both `stx-sdk` and this package are on npmjs.
 
 There is no `createApp`. This package is middleware, an error handler, and two
 subpaths — not an application factory.

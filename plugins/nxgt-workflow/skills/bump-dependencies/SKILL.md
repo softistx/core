@@ -56,5 +56,5 @@ A pre-1.0 minor step (0.x to 0.y) is a `minor` and is bumped; 0.x to 1.0 is a
   `~/.cache/nxgt-outdated/<repo>.json` and drops the cache when a manifest or
   the lock changes.
 - A registry that does not answer is `unchecked`, never "current".
-- Packages not on npmjs (GitHub Packages) are listed as skipped.
+- Packages npmjs does not serve (a private one) are listed as skipped.
 - `NXGT_OUTDATED_DISABLE=1` silences the hook.

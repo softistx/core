@@ -2,10 +2,9 @@ name: 'Setup'
 description: 'Common setup steps for CI jobs'
 
 inputs:
-  token:
-    description: 'Token that reads the private @softistx packages (the NPM_REGISTRY_TOKEN secret); a composite action cannot read secrets itself.'
-    required: false
-    default: ''
+  save-cache:
+    description: 'Save the Bun cache at the end of the job. "false" for the publish job: it restores the cache and never writes it (the cache post-save can hang and show a good publish as cancelled).'
+    default: 'true'
 
 runs:
   using: 'composite'
@@ -22,13 +21,27 @@ runs:
       uses: oven-sh/setup-bun@v2
       with:
         bun-version: 1.4.4
+    # Keyed on bun.lock; `save-cache: 'false'` only restores it.
+    - name: Cache Bun's install cache
+      if: inputs.save-cache == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: |
+          bun-${{ runner.os }}-
+    - name: Restore Bun's install cache
+      if: inputs.save-cache != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: |
+          bun-${{ runner.os }}-
     - name: Install dependencies
-      # bunfig.toml reads NPM_REGISTRY_TOKEN for the @softistx scope
-      # (npm.softistx.com, private); the job passes the org secret in as
-      # `token`.
+      # Every @softistx package is a workspace here and the third-party ones
+      # come from npmjs: no registry route, no token.
       #
       # No Biome step: ci.yml runs the Biome bun.lock resolved, `bunx biome ci`.
       run: bun i --frozen-lockfile
       shell: bash
-      env:
-        NPM_REGISTRY_TOKEN: ${{ inputs.token }}

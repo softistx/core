@@ -7,7 +7,7 @@ Instructions for any coding agent working in `nxgt-core`.
 The shared `@softistx/*` packages that the two consumer repositories both
 depend on. Until 2026-09-06 each monorepo carried its own copy under
 `packages/`, and the copies had forked: `shared-mongo` differed by ~1430 lines,
-`shared` by ~260. This repository is the single copy, published to npm.softistx.com (private, and to GitHub Packages for 30 days from 2026-11-14) under
+`shared` by ~260. This repository is the single copy, published publicly to npmjs (owner, 2026-11-19) under
 the `@softistx` scope; until 2026-11-05 they were `@nxgt/*` on the public npm
 registry.
 
@@ -180,8 +180,8 @@ below: the test-code check, the unbuilt-package guard and `missingFiles`, whose
 spec holds that a `files` entry `dis` is not covered by `dist/`. `browser.ts`
 is this copy's alone. `imports.ts`, `declarations.ts` and their specs are
 byte copies of nxgt-data's (softistx/nxgt-data#192), as in nxgt-janus, nxgt-http, nxgt-telemetry and nxgt-di, while
-`accessProblems` in `manifest.ts` follows nxgt-janus's GitHub Packages version
-(the `{registry, access: "restricted"}` pair), with this file's bracket access
+`accessProblems` in `manifest.ts` follows nxgt-data's npmjs version
+(the `{registry: "https://registry.npmjs.org", access: "public"}` pair, no `private: true`), with this file's bracket access
 on a manifest (`manifest['name']`), which this repository's
 `noPropertyAccessFromIndexSignature` requires. A file Bun's
 scanner cannot read is reported (`scanFailure`), not a crash; nxgt-http's earlier
@@ -284,32 +284,24 @@ what kept CI red, since a GitHub-hosted runner has no `../stx-sdk` and
 Anything here that comes to need them must declare them **optional**, or not at
 all. Never as a required peer.
 
-### Registry configuration lives in `bunfig.toml`, never in `.npmrc`
+### No registry configuration: every package is on npmjs
 
-Bun is the package manager here, so `bunfig.toml` is where the registry and the
-credential are declared:
+There is no `bunfig.toml` and no install token here: every `@softistx/*`
+package is a workspace of this repository, and every third-party one
+(`@nxgt/ory-sdk`, `stx-sdk`, ...) is on npmjs. The packages are **public on
+npmjs** (owner, 2026-11-19) and published there only, never to
+npm.softistx.com nor GitHub Packages. The apps that consume them keep their
+`@softistx` scope route to npm.softistx.com until the monitoring session
+switches them all at once: that registry proxies npmjs, so they install
+unchanged. Do not tell a consumer to drop it.
 
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
-
-`@softistx/*` are on the self-hosted registry npm.softistx.com (since
-2026-11-14, tracking SteveGT96/nxgt-docker#58), which demands a token to
-install as well as to publish. Locally `~/.zshenv` exports
-`NPM_REGISTRY_TOKEN` (read) and `NPM_REGISTRY_PUBLISH_TOKEN` (publish); in CI
-the install uses the org secret `NPM_REGISTRY_TOKEN` (passed to
-`.github/actions/setup` as `token`, since a composite action cannot read
-secrets). `scripts/publish.ts` publishes every version to npm.softistx.com
-(the primary, with `NPM_REGISTRY_PUBLISH_TOKEN`) and, for 30 days, to GitHub
-Packages as well (with `GITHUB_TOKEN`, `packages: write`), each from a staged
-copy and each skipping a version it already has; `--dry-run` proves it
-without publishing. `@nxgt/ory-sdk`, which is not in this repository, still
-comes from npmjs and needs nothing.
-
-A `.npmrc` gets the same job wrong: `${GITHUB_TOKEN}` unset expands to an
-**empty** token, sent as an `Authorization` header and answered with a 401, and
-a project `.npmrc` overrides the user one. Do not reintroduce it.
+Publishing runs in CI only: `.github/workflows/publish.yml`, with the org
+secret `NPM_TOKEN`. `scripts/publish.ts` (with `scripts/publish/`) packs each
+package once, skips a version npmjs already has, and publishes through a
+throwaway bunfig that reads `$NPM_TOKEN` (nothing on disk, nothing in
+`~/.npmrc`). A `.npmrc` would be wrong here too: an unset `${VAR}` expands to
+an **empty** token, sent as an `Authorization` header and answered with a 401.
+Do not introduce one.
 
 ### The build must run before typecheck and tests
 
@@ -449,9 +441,8 @@ npm no longer accepts a classic token for publishing, whatever the account's
 bypass 2fa enabled is required to publish packages.
 ```
 
-Publishing to GitHub Packages (the second target) needs `packages: write`: the release job's own
-`GITHUB_TOKEN` carries it. (The npm two-factor notes below are history from
-the npmjs era.)
+The token is the org secret `NPM_TOKEN`, an automation or granular token that
+bypasses two-factor. (The notes below are the history of that setup.)
 
 **There is no read-only probe that classifies a token.** An earlier version of
 this file claimed `GET /-/npm/v1/tokens` answers `200` for a classic token and
@@ -552,75 +543,37 @@ The script writes those, creates the local git tag, and still prints `New tag:`
 so a leftover `@v1` runner is not silently broken. Do not drop the file write
 — without it the packages land on the registry and GitHub releases never appear.
 
-### Why a private registry and not npmjs
+### Public on npmjs, and nowhere else
 
-Since 2026-11-14 the private registry is npm.softistx.com; GitHub Packages stays a second target for 30 days. The text below tells the GitHub Packages history.
+Since 2026-11-19 (owner) every `@softistx` package is public on
+registry.npmjs.org, `publishConfig` `{ registry: "https://registry.npmjs.org",
+access: "public" }`, published by `publish.yml` with the org secret
+`NPM_TOKEN`, and never to npm.softistx.com, GitHub Packages or two registries
+(dual publishing gave one version different bytes per registry). Before that
+they were private, on npm.softistx.com (2026-11-14) and GitHub Packages
+(2026-11-05); earlier still `@nxgt/*` on npmjs, names that get no new version.
+`verify-artifacts` refuses a package whose `publishConfig` is anything else, or
+that is `private: true`.
 
-Moved on 2026-11-05 (owner): the packages are private and live under the
-`@softistx` scope, which GitHub Packages ties to the repository owner's login.
-The cost is a token to install, in every CI job and every Docker build (a
-BuildKit secret, never a build arg). Before this move they were `@nxgt/*` on the
-public npmjs; those names get no new version.
+**The release order**: `release.yml` only opens the Version PR and publishes
+nothing; merging it publishes nothing either, a tag does.
 
-### A package can opt in to npm as well — CI only
+1. Merge the Version PR into `develop` (while workflows are off,
+   `bunx changeset version` locally, on a branch off an up-to-date `develop`).
+2. From an up-to-date `develop`, `bunx changeset tag`, then push each tag on its
+   own: GitHub fires no push event at all when more than 3 tags are pushed at
+   once, so a bulk push (or `--follow-tags`) can start no `publish.yml`.
+   Annotated tags only: `--follow-tags` skips lightweight ones.
+3. Each pushed tag (`v*`, `**@*`), a published release or a
+   `workflow_dispatch` starts `publish.yml`: it builds, runs
+   `verify:artifacts`, then `scripts/publish.ts`. Several tags of one commit
+   share the sha concurrency group, and a version already on npmjs is skipped,
+   so a rerun does nothing. npm's E409 "previously staged" answer is a skip.
+4. Check each version on npmjs (`npm view <pkg>@<ver> version`).
 
-No @softistx package opts in: the owner decided on 2026-11-12 that @softistx stays private (npm.softistx.com, plus GitHub Packages for 30 days); only @alxia publishes to npm.
-
-A package whose `package.json` carries `"nxgt": { "npm": true }` (none today)
-is published to the public npm registry **in
-addition to** the private registries, never instead: every consumer's
-`bunfig.toml` maps `@softistx` to npm.softistx.com, so a version on npm alone
-would 404 for all of them. Its source `publishConfig` stays the
-npm.softistx.com pair that
-`accessProblems` requires; `release.yml`, or the local `scripts/publish.ts`
-while workflows are off, publishes it there with the others.
-
-The npm side runs only in `.github/workflows/publish.yml`, on a pushed tag
-(`v*`, `**@*`), a published release or `workflow_dispatch`, with the
-organisation secret `NPM_TOKEN` (no `environment:`, no repository secret).
-There is no npm token on a laptop: never try a local npm publish. The
-workflow builds, runs `verify:artifacts`, runs
-`bun run scripts/publish.ts --registry npm`, then installs each opted-in
-version from npm in a scratch directory with no token and no GitHub
-registry, and imports it. `scripts/publish-npm.ts` packs the package, stages
-the tarball with `publishConfig` rewritten to npm and `public` and a
-`bunfig.toml` mapping the scope to npm with `$NPM_TOKEN`, and skips a version
-npm already serves (`GET /<name>/<version>`: 404 publishes, 200 skips,
-anything else throws), and a version npm.softistx.com does not have yet
-(`isPublished`), so a `workflow_dispatch` on an unmerged branch never reaches
-npm first. npm's republish refusal (`EPUBLISHCONFLICT`, "cannot publish over
-the previously published version") is a skip; a 5xx still fails. It creates
-no tag: the tag is what started it.
-
-**The release order while workflows are off** (only `publish.yml` may run):
-
-1. `bunx changeset version` locally, on a branch off an up-to-date `develop`;
-   its Version PR is merged.
-2. From an up-to-date `develop`,
-   `GITHUB_TOKEN=$(gh auth token) bun run changeset:publish` (build,
-   `verify:artifacts`, then `scripts/publish.ts`) publishes every
-   new version to GitHub Packages and creates one annotated tag
-   `<pkg>@<ver>` per version it published.
-3. Push each tag on its own: `git push origin @softistx/security@<ver>`
-   first, then the other tags one push each
-   (`for t in <pkg>@<ver> ...; do git push origin "$t"; done`). GitHub fires
-   no push event at all when more than 3 tags are pushed at once, so a bulk
-   push (or `--follow-tags`) starts no `publish.yml`. Do not count on
-   `git push --follow-tags` either: it pushes only the annotated tags
-   reachable from what it pushes, so a tag can stay on the laptop.
-4. Each pushed tag starts `publish.yml`, which publishes the opted-in
-   versions to npm.
-5. Check each version on npm (`npm view <pkg>@<ver> version`).
-
-Until 2026-11-12 `scripts/publish.ts` made lightweight tags, which
-`--follow-tags` never pushes and `changeset tag` skips (it sees the tag
-already there), so a `git push --follow-tags` pushed nothing and npm got no
-release; `scripts/publish.spec.ts` now pins the annotated tag.
-
-`verify-artifacts` (`scripts/artifacts/npm.ts`) refuses an opted-in package
-that lists an `@softistx/*` in `dependencies` or `peerDependencies`, optional
-peers included: a consumer installing from npm cannot reach GitHub Packages.
-Publish that dependency to npm first, or drop it.
+There is no npm token on a laptop: never try a local publish. Before a
+package's first public publish, `npm pack --dry-run` must show no secret, no
+private app name and no licensed asset.
 
 ### An asset is only shipped if it is outside `dist`
 
@@ -799,27 +752,19 @@ no declarations, so `build.ts`'s `tsc --emitDeclarationOnly` stays; and at
 the root, `bun check` runs the `check` script (Biome) instead. `vue-tsc`
 keeps the `.vue` checks either way.
 
-### The issues a release fixed are closed by a job of their own
+### The issues a release fixed are closed by hand
 
-After `release` publishes, the `close-issues` job of `.github/workflows/release.yml`
-runs `scripts/close-released-issues.ts`: it comments on, labels `released` and
-closes the issues the published versions fix (nxgt-issues). It is a job of its
-own so that `issues: write` reaches that job alone (`contents: read` +
-`pull-requests: read` (the script runs `gh pr view` and `gh pr list`; a job-level
-block leaves unlisted scopes at none) + `issues: write`; the workflow level keeps `contents: write` and `pull-requests:
-write`), not the job that holds the publish token (the job's own `GITHUB_TOKEN`, with `packages: write`). `needs: release`; the release job
-passes `published` and `published-packages` as job outputs; `if: ${{ !cancelled()
-&& needs.release.outputs.published == 'true' }}` runs it even when the release job
-failed after publishing; the step is `continue-on-error`, because the packages are
-on npm by then and a failure here must not turn the release red. Redo it by hand
-with `issues.ts released <package>@<version>` (nxgt-issues, from a checkout;
-idempotent).
+`release.yml` publishes nothing any more, so it no longer closes issues. After
+a publish, run `bun scripts/close-released-issues.ts --published '<json>'` or
+`issues.ts released <package>@<version>` (nxgt-issues, from a checkout;
+idempotent) to comment on, label `released` and close the issues the published
+versions fix.
 
 ## Releasing, and what it means for a consumer
 
 Changesets, independent versions. `bun changeset` describes a change; merging to
-`develop` opens a "Version packages" PR; merging that PR publishes to npm.softistx.com and GitHub Packages
-(private).
+`develop` opens a "Version packages" PR; merging that PR publishes nothing: a tag does, through `publish.yml`, to npmjs
+(public).
 
 CI enforces two things a green build does not:
 
@@ -833,8 +778,8 @@ CI enforces two things a green build does not:
   consumer resolves, or a **required** peer that is on no registry — and a
   package that is not MIT or ships no `LICENSE`, or a tarball that ships
   test code or holds nothing under one of its `files` entries, or a scoped
-  package whose `publishConfig` is not `{ registry: "https://npm.softistx.com",
-  access: "restricted" }` (`bun publish` never reads the changeset config's
+  package whose `publishConfig` is not `{ registry: "https://registry.npmjs.org",
+  access: "public" }` (`bun publish` never reads the changeset config's
   `access`). Once the tarballs are installed it also reads every
   built import, the `.js` through Bun's own scanner and the `.d.ts` through
   `declarations.ts` (a declaration file's imports are type-only, which Bun's

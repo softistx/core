@@ -1,8 +1,8 @@
 ---
 name: move-to-softistx-registry
 description: >-
-  HISTORY (the GitHub Packages move; since 2026-11-14 the primary is
-  npm.softistx.com, see nxgt-core's scripts/publish.ts).   Move a library repository from public npm (`@nxgt/*`, `@alxia/*`, `@bumail/*`)
+  HISTORY (the GitHub Packages move; since 2026-11-19 every @softistx package
+  is public on npmjs only, see nxgt-core's scripts/publish.ts).   Move a library repository from public npm (`@nxgt/*`, `@alxia/*`, `@bumail/*`)
   to the private `@softistx` scope on GitHub Packages: CI runner variable,
   rename, bunfig registry, release job, private repository, publish, `npm
   deprecate` of the old names, then the consumers. Use when a repository is
@@ -12,7 +12,7 @@ description: >-
 
 # Skill: Move a library repository to the private @softistx registry
 
-> Since 2026-11-14 the primary registry is `https://npm.softistx.com` (`NPM_REGISTRY_TOKEN` to read, `NPM_REGISTRY_PUBLISH_TOKEN` to publish), with GitHub Packages as a second target for 30 days. The GitHub Packages steps below describe the original move; nxgt-core's `scripts/publish.ts` and `bunfig.toml` show the current setup.
+> Since 2026-11-19 every `@softistx` package is public on npmjs and published there only (CI `publish.yml`, org secret `NPM_TOKEN`). The GitHub Packages steps below describe the original move; nxgt-core's `scripts/publish.ts` shows the current setup.
 
 Measured on the first repository moved (nxgt-janus, 13 packages, 2026-11-04).
 Do the steps **in order**: a repository goes private only after its CI no

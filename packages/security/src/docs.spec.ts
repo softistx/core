@@ -8,8 +8,8 @@ import { join, relative } from 'node:path';
  * a package it does not install. The migration guide words what was removed
  * without naming it, so no line needs an exception.
  */
-/** @softistx/security is published to npm.softistx.com only: no install line may point at npmjs. */
-const NPMJS = [/\bnpm i\s/, /npmjs\.(org|com)/];
+/** @softistx/security is public on npmjs only: no doc may send a consumer to GitHub Packages. */
+const GITHUB_PACKAGES = [/GitHub Packages/i, /npm\.pkg\.github\.com/];
 const STALE = [
 	'@softistx/shared',
 	'shared-hono',
@@ -67,11 +67,11 @@ describe('docs', () => {
 		expect(files.flatMap(staleLines)).toEqual([]);
 	});
 
-	it('installs from npm.softistx.com only, never from npmjs', () => {
+	it('never points at GitHub Packages', () => {
 		const hits = files.flatMap((path) =>
 			readFileSync(path, 'utf8')
 				.split('\n')
-				.filter((line) => NPMJS.some((re) => re.test(line)))
+				.filter((line) => GITHUB_PACKAGES.some((re) => re.test(line)))
 				.map((line) => `${relative(repoDir, path)}: ${line.trim()}`),
 		);
 		expect(hits).toEqual([]);

@@ -66,37 +66,52 @@ describe('manifestShapeProblems', () => {
 
 describe('accessProblems', () => {
 	const ok = {
-		registry: 'https://npm.softistx.com',
-		access: 'restricted',
+		registry: 'https://registry.npmjs.org',
+		access: 'public',
 	};
 
-	test('accepts the GitHub Packages, restricted pair', () => {
+	test('accepts the npmjs, public pair', () => {
 		expect(
 			accessProblems({ name: '@softistx/shared', publishConfig: ok }),
 		).toEqual([]);
 	});
 
-	test('refuses a package published as public', () => {
+	test('refuses a package published as restricted', () => {
 		expect(
 			accessProblems({
 				name: '@softistx/shared',
-				publishConfig: { ...ok, access: 'public' },
+				publishConfig: { ...ok, access: 'restricted' },
 			}),
 		).toHaveLength(1);
 	});
 
-	test('refuses the npmjs registry', () => {
-		expect(
-			accessProblems({
-				name: '@softistx/shared',
-				publishConfig: { ...ok, registry: 'https://registry.npmjs.org' },
-			}),
-		).toHaveLength(1);
+	test('refuses npm.softistx.com and GitHub Packages', () => {
+		for (const registry of [
+			'https://npm.softistx.com',
+			'https://npm.pkg.github.com',
+		]) {
+			expect(
+				accessProblems({
+					name: '@softistx/shared',
+					publishConfig: { ...ok, registry },
+				}),
+			).toHaveLength(1);
+		}
 	});
 
 	test('refuses a package with no publishConfig', () => {
 		expect(accessProblems({ name: '@softistx/shared' })).toEqual([
-			'@softistx/shared: publishConfig must be { registry: "https://npm.softistx.com", access: "restricted" }; these packages are private',
+			'@softistx/shared: publishConfig must be { registry: "https://registry.npmjs.org", access: "public" }; every package is public on npmjs',
 		]);
+	});
+
+	test('refuses a private package', () => {
+		expect(
+			accessProblems({
+				name: '@softistx/shared',
+				publishConfig: ok,
+				private: true,
+			}),
+		).toHaveLength(1);
 	});
 });

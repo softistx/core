@@ -1,4 +1,3 @@
-import { npmDependencyProblems } from './npm';
 import { onRegistry } from './registry';
 import { type SiblingManifest, siblingRangeProblems } from './siblings';
 import { type Tarball, tarballProblems } from './tarball';
@@ -40,10 +39,10 @@ import { type Tarball, tarballProblems } from './tarball';
  *     A package self-references through its `name` and `exports`; it never
  *     needs to depend on itself.
  *   - a **package whose `publishConfig` is not exactly
- *     `{ registry: "https://npm.softistx.com", access: "restricted" }`**.
- *     `scripts/publish.ts` runs `bun publish`, which never reads the
- *     changeset config's `access` nor `bunfig.toml`'s registry for the
- *     target: the packages are private on GitHub Packages.
+ *     `{ registry: "https://registry.npmjs.org", access: "public" }`**
+ *     (owner, 2026-11-19). `scripts/publish.ts` runs `bun publish`, which
+ *     never reads the changeset config's `access`: every package is public on
+ *     npmjs and nowhere else.
  *   - a **license other than MIT, or no `LICENSE` in the tarball**. npm only
  *     ships the `LICENSE` in the package's own directory, never the root's.
  *   - a **`files` entry the tarball does not hold**. npm skips an entry that
@@ -51,9 +50,6 @@ import { type Tarball, tarballProblems } from './tarball';
  *     publish without a word.
  *   - **test code**: a `*.spec.*`, a `*.test.*`, a snapshot, or a
  *     `<subject>.fixtures.*` file.
- *   - a package that **publishes to npm** (`"nxgt": { "npm": true }`) and
- *     depends on or peers an `@softistx/*`, which is on GitHub Packages only;
- *     `npm.ts` holds that check.
  */
 export async function manifestProblems(
 	tarballs: readonly Tarball[],
@@ -65,7 +61,6 @@ export async function manifestProblems(
 		...manifestShapeProblems(manifests),
 		...siblingRangeProblems(manifests, sources),
 		...manifests.flatMap(accessProblems),
-		...manifests.flatMap(npmDependencyProblems),
 	];
 	const own = new Set(manifests.map((m) => m['name'] as string));
 
@@ -90,19 +85,26 @@ export async function manifestProblems(
 	return problems;
 }
 
-/** A package whose `publishConfig` does not send it, restricted, to npm.softistx.com. */
+/** A package whose `publishConfig` does not send it, public, to npmjs. */
 export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const name = manifest['name'] as string;
 	const config = manifest['publishConfig'] as
 		| Record<string, unknown>
 		| undefined;
-	return config?.['registry'] === 'https://npm.softistx.com' &&
-		config['access'] === 'restricted'
-		? []
-		: [
-				`${name}: publishConfig must be { registry: "https://npm.softistx.com", access: "restricted" }; ` +
-					'these packages are private',
-			];
+	const problems: string[] = [];
+	if (
+		config?.['registry'] !== 'https://registry.npmjs.org' ||
+		config['access'] !== 'public'
+	) {
+		problems.push(
+			`${name}: publishConfig must be { registry: "https://registry.npmjs.org", access: "public" }; ` +
+				'every package is public on npmjs',
+		);
+	}
+	if (manifest['private'] === true) {
+		problems.push(`${name}: is private: true but is published to npmjs`);
+	}
+	return problems;
 }
 
 /**

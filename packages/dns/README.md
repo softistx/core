@@ -17,12 +17,7 @@ package does not.
 bun add @softistx/dns
 ```
 
-Private, on npm.softistx.com: add the `@softistx` scope to `bunfig.toml`, with the registry token (`NPM_REGISTRY_TOKEN`):
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+Public on npmjs. An app whose `bunfig.toml` still maps `@softistx` to npm.softistx.com keeps working: that registry proxies npmjs.
 
 
 No dependency: it uses the platform `fetch` (Node 20.3+, Bun, Deno). The

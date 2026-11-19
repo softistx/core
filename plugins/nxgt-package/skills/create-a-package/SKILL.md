@@ -131,7 +131,7 @@ every package and should stay that way:
     "url": "git+https://github.com/softistx/nxgt-core.git",
     "directory": "packages/<name>"
   },
-  "publishConfig": { "registry": "https://npm.softistx.com", "access": "restricted" },
+  "publishConfig": { "registry": "https://registry.npmjs.org", "access": "public" },
   "scripts": {
     "build": "bun run ../../build.ts",
     "test": "bun test src",

@@ -2,12 +2,12 @@
 
 5.0 makes `@softistx/security` stand alone: it depends on no other
 `@softistx/*` package, and its refusals carry their own error class. It is
-published to npm.softistx.com (4.x was on GitHub Packages). Each section below is one breaking
+public on npmjs. Each section below is one breaking
 change, with the 4.x code and the 5.0 code side by side.
 
 Upgrade checklist:
 
-1. [Install from npm.softistx.com](#install-from-npmsoftistxcom).
+1. [Install from npmjs](#install-from-npmjs).
 2. [Fix unknown top-level keys in your rules files](#unknown-top-level-keys-throw).
 3. [Recognise `PolicyRefusal` in your error handler](#policyrefusal-replaces-the-shared-exception).
 4. [Expect the refusal's own status without an error handler](#a-refusal-answers-its-status-without-an-error-handler).
@@ -16,22 +16,18 @@ Upgrade checklist:
 7. [Add `hono` to a service that uses the Hono guard](#hono-is-an-optional-peer).
 8. [Put the claims where the guard reads them](#no-other-softistx-package-is-installed).
 
-## Install from npm.softistx.com
+## Install from npmjs
 
-`@softistx/security` is published to npm.softistx.com. The `@softistx` scope maps to it with the registry token:
-
-```toml
-# bunfig.toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+`@softistx/security` is public on npmjs. An app whose `bunfig.toml` still maps
+the `@softistx` scope to npm.softistx.com keeps working: that registry proxies
+npmjs.
 
 ```bash
-NPM_REGISTRY_TOKEN=... bun add @softistx/security@^5
+bun add @softistx/security@^5
 ```
 
-No change to the install is needed to move from 4.x to 5.0: keep the scope
-entry, and raise the range to `^5`.
+No change to the install is needed to move from 4.x to 5.0: raise the range
+to `^5`.
 
 ## Unknown top-level keys throw
 
