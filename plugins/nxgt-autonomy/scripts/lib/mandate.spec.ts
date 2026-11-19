@@ -103,7 +103,10 @@ describe('buildMandate', () => {
 			'main is optional and moving it is not a gate',
 			/`main` is optional and moving it is not a gate: a repository without a `main` never gets one created \(no push to `main` creates it\); where it exists, fast-forward it to `develop` after each merge, without asking\./,
 		],
-		['moving main is not listed among the gates', /^(?![\s\S]*moving main \(always asked)/],
+		[
+			'moving main is not listed among the gates',
+			/^(?![\s\S]*moving main \(always asked)/,
+		],
 		['no hand-back', /Never end a turn by handing back or waiting/],
 		[
 			'the owner asks for /clear; no question per task',
