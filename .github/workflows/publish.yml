@@ -89,6 +89,9 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          # Same hang as the publish job: the post-save would show this job as cancelled.
+          save-cache: 'false'
       - name: Close released issues
         env:
           GH_TOKEN: ${{ github.token }}
