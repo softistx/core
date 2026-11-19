@@ -110,12 +110,39 @@ describe('isPublished', () => {
 		}
 	}
 
-	test('fails fast when the registry token is unset', async () => {
-		await expect(
-			withToken(undefined, () =>
-				isPublished('@softistx/mongo', '1.0.0', registry, answer(200)),
-			),
-		).rejects.toThrow('NPM_TOKEN is unset');
+	test('reads anonymously when the registry token is unset', async () => {
+		let auth: string | null | undefined;
+		const fetcher = (async (_url: string, init?: RequestInit) => {
+			auth = new Headers(init?.headers).get('authorization');
+			return new Response(JSON.stringify({ versions: { '1.0.0': {} } }));
+		}) as unknown as typeof fetch;
+		const found = await withToken(undefined, () =>
+			isPublished('@softistx/mongo', '1.0.0', registry, fetcher),
+		);
+		expect(found).toBe(true);
+		expect(auth).toBeNull();
+	});
+
+	test('still throws on a 401 or 403 without a token', async () => {
+		for (const status of [401, 403]) {
+			await expect(
+				withToken(undefined, () =>
+					isPublished('@softistx/mongo', '1.0.0', registry, answer(status)),
+				),
+			).rejects.toThrow(String(status));
+		}
+	});
+
+	test('sends the token when one is set', async () => {
+		let auth: string | null | undefined;
+		const fetcher = (async (_url: string, init?: RequestInit) => {
+			auth = new Headers(init?.headers).get('authorization');
+			return new Response('{}', { status: 404 });
+		}) as unknown as typeof fetch;
+		await withToken('t', () =>
+			isPublished('@softistx/mongo', '1.0.0', registry, fetcher),
+		);
+		expect(auth).toBe('Bearer t');
 	});
 
 	test('a 404 means never published', async () => {

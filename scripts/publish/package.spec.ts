@@ -162,6 +162,24 @@ describe('publishPackage, integrity check', () => {
 		expect(errors.some((e) => e.includes('warning'))).toBe(false);
 	});
 
+	test('PUBLISH_DRY_RUN=1 makes no git tag and prints no "New tag:" line', async () => {
+		const logs: string[] = [];
+		const log = spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
+			logs.push(a.join(' '));
+		});
+		process.env['PUBLISH_DRY_RUN'] = '1';
+		try {
+			expect(await publishPackage(pkg, '/tmp', undefined, deps)).toBe(
+				'published',
+			);
+		} finally {
+			delete process.env['PUBLISH_DRY_RUN'];
+			log.mockRestore();
+		}
+		expect(tags).toEqual([]);
+		expect(logs.some((l) => l.includes('New tag:'))).toBe(false);
+	});
+
 	test('the same integrity, or an unreadable one, says nothing', async () => {
 		remote = 'sha512-local';
 		await publishPackage(pkg, '/tmp', undefined, deps);

@@ -114,6 +114,9 @@ export async function publishPackage(
 		if (packDir !== null) await rm(packDir, { recursive: true, force: true });
 	}
 
+	// A dry run published nothing: no tag, no "New tag:" line.
+	if (process.env['PUBLISH_DRY_RUN'] === '1') return 'published';
+
 	// Kept for a manual run (the changesets/action machinery no workflow uses
 	// any more): the tag `changeset publish` would make. `--force` because a
 	// re-run after a partial failure must not stop on a tag it already made.
