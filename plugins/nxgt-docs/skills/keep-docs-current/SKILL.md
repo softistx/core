@@ -121,6 +121,8 @@ The README shows *that* it works; a guide page shows *how*, for one area.
   a paragraph about it.
 - **Every example compiles** against the current exports. An import that no
   longer resolves is a bug, not a stale sentence.
+  It type-checks as written (strict TS, no implicit `any`) and shows the
+  idiomatic shortest form first, escape hatches second; the auditor flags both.
 - Link to a sibling page rather than repeating it. `packages/*/docs/` in
   `softistx/nxgt-http` (`@nxgt/openapi-codegen`) is the reference layout.
 
