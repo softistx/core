@@ -1,5 +1,18 @@
 # @nxgt/shared-hono
 
+## 4.6.1
+
+### Patch Changes
+
+- [#435](https://github.com/softistx/nxgt-core/pull/435) [`b5e0049`](https://github.com/softistx/nxgt-core/commit/b5e004900f18e9ae788f06396fb0bb932647df82) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Publishes publicly to npmjs: `publishConfig` is now `{ registry: "https://registry.npmjs.org", access: "public" }`. An app that still maps `@softistx` to npm.softistx.com keeps installing unchanged, since that registry proxies npmjs.
+- Updated dependencies [[`b5e0049`](https://github.com/softistx/nxgt-core/commit/b5e004900f18e9ae788f06396fb0bb932647df82), [`b5e0049`](https://github.com/softistx/nxgt-core/commit/b5e004900f18e9ae788f06396fb0bb932647df82)]:
+  - @softistx/i18n@3.2.1
+  - @softistx/shared@1.2.1
+  - @softistx/shared-exceptions@1.3.1
+  - @softistx/shared-logging@2.1.1
+  - @softistx/shared-mongo@1.3.1
+  - @softistx/security@5.0.2
+
 ## 4.6.0
 
 ### Minor Changes
