@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,6 +13,8 @@ import {
 	publishBunfig,
 	publishFlags,
 	publishVerdict,
+	reportRun,
+	requireToken,
 } from './publish';
 
 describe('changesets/action@v2 output', () => {
@@ -110,12 +112,47 @@ describe('isPublished', () => {
 		}
 	}
 
-	test('fails fast when the registry token is unset', async () => {
-		await expect(
-			withToken(undefined, () =>
-				isPublished('@softistx/mongo', '1.0.0', registry, answer(200)),
+	test('reads anonymously when the registry token is unset', async () => {
+		let auth: string | null | undefined;
+		const fetcher = (async (_url: string, init?: RequestInit) => {
+			auth = new Headers(init?.headers).get('authorization');
+			return new Response(JSON.stringify({ versions: { '1.0.0': {} } }));
+		}) as unknown as typeof fetch;
+		const found = await withToken(undefined, () =>
+			isPublished('@softistx/mongo', '1.0.0', registry, fetcher),
+		);
+		expect(found).toBe(true);
+		expect(auth).toBeNull();
+	});
+
+	test('an anonymous 404 means never published', async () => {
+		expect(
+			await withToken(undefined, () =>
+				isPublished('@softistx/mongo', '1.0.0', registry, answer(404)),
 			),
-		).rejects.toThrow('NPM_TOKEN is unset');
+		).toBe(false);
+	});
+
+	test('still throws on a 401 or 403 without a token', async () => {
+		for (const status of [401, 403]) {
+			await expect(
+				withToken(undefined, () =>
+					isPublished('@softistx/mongo', '1.0.0', registry, answer(status)),
+				),
+			).rejects.toThrow(String(status));
+		}
+	});
+
+	test('sends the token when one is set', async () => {
+		let auth: string | null | undefined;
+		const fetcher = (async (_url: string, init?: RequestInit) => {
+			auth = new Headers(init?.headers).get('authorization');
+			return new Response('{}', { status: 404 });
+		}) as unknown as typeof fetch;
+		await withToken('t', () =>
+			isPublished('@softistx/mongo', '1.0.0', registry, fetcher),
+		);
+		expect(auth).toBe('Bearer t');
 	});
 
 	test('a 404 means never published', async () => {
@@ -183,5 +220,54 @@ describe('publishFlags', () => {
 
 	test('a dry run adds --dry-run', () => {
 		expect(publishFlags(true)).toEqual(['--dry-run', '--access', 'public']);
+	});
+});
+
+describe('requireToken', () => {
+	test('a real run fails fast without NPM_TOKEN', () => {
+		expect(() => requireToken({})).toThrow(
+			'NPM_TOKEN is unset: it authenticates the npmjs reads and publishes',
+		);
+		expect(() => requireToken({ NPM_TOKEN: 't' })).not.toThrow();
+	});
+
+	test('a dry run needs no token', () => {
+		expect(() => requireToken({ PUBLISH_DRY_RUN: '1' })).not.toThrow();
+	});
+});
+
+describe('reportRun', () => {
+	const counts = {
+		published: 1,
+		failed: 0,
+		upToDate: 0,
+		publishedPackages: [{ name: 'a', version: '1.0.0' }],
+	};
+
+	async function run(env: Record<string, string>) {
+		const dir = await mkdtemp(join(tmpdir(), 'report-run-'));
+		const out = join(dir, 'output');
+		const logs: string[] = [];
+		const log = spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
+			logs.push(a.join(' '));
+		});
+		try {
+			await reportRun(counts, { ...env, GITHUB_OUTPUT: out });
+		} finally {
+			log.mockRestore();
+		}
+		return { logs: logs.join('\n'), file: Bun.file(out) };
+	}
+
+	test('a real run writes the CI output', async () => {
+		const { logs, file } = await run({});
+		expect(await file.text()).toContain('published=true');
+		expect(logs).toContain('1 published');
+	});
+
+	test('a dry run writes no CI output and says "would be published"', async () => {
+		const { logs, file } = await run({ PUBLISH_DRY_RUN: '1' });
+		expect(await file.exists()).toBe(false);
+		expect(logs).toContain('1 would be published (dry run)');
 	});
 });

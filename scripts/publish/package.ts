@@ -62,7 +62,8 @@ function logOutput(output: string): void {
 }
 
 /**
- * Publishes one package to npmjs and tags it when something went out. The
+ * Publishes one package to npmjs and tags it when something went out (a dry
+ * run tags nothing and prints `would publish`). The
  * package is packed once, only when npmjs does not have the version yet, and
  * that tarball is what `bun publish` sends; it is deleted after. An E409
  * "previously staged" answer is a skip with no integrity check (another run's
@@ -106,13 +107,18 @@ export async function publishPackage(
 			logOutput(output);
 			return 'failed';
 		}
-		console.log(`  published ${id}`);
+		console.log(
+			`  ${process.env['PUBLISH_DRY_RUN'] === '1' ? 'would publish' : 'published'} ${id}`,
+		);
 		if (process.env['PUBLISH_DRY_RUN'] !== '1') {
 			await checkIntegrity(pkg, tarball, deps);
 		}
 	} finally {
 		if (packDir !== null) await rm(packDir, { recursive: true, force: true });
 	}
+
+	// A dry run published nothing: no tag, no "New tag:" line.
+	if (process.env['PUBLISH_DRY_RUN'] === '1') return 'published';
 
 	// Kept for a manual run (the changesets/action machinery no workflow uses
 	// any more): the tag `changeset publish` would make. `--force` because a

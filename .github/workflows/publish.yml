@@ -35,10 +35,10 @@ jobs:
       published: ${{ steps.publish.outputs.published }}
       published-packages: ${{ steps.publish.outputs.published-packages }}
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
-    # The last real release took 1 h 52 min, and the first tag after the CI
-    # freeze carries a backlog of unpublished versions: generous on purpose, a
-    # publish killed half-way is worse than one waited on (a rerun finishes it,
-    # but the limit only has to stop a run that has hung).
+    # A release that follows a long pause carries a backlog of unpublished
+    # versions: generous on purpose, a publish killed half-way is worse than
+    # one waited on (a rerun finishes it, but the limit only has to stop a run
+    # that has hung).
     timeout-minutes: 60
     steps:
       - name: Checkout code
@@ -68,8 +68,9 @@ jobs:
   # fix (nxgt-issues). A job of its own so that `issues: write` reaches this
   # step only, not the job that holds NPM_TOKEN. `continue-on-error`: the
   # packages are on npmjs by now, and a failure here must not turn the publish
-  # red; redo it by hand with `issues.ts released <package>@<version>`
-  # (idempotent). It runs at the tagged sha, with the whole history.
+  # red; redo it by re-running this job of the run
+  # (`gh run rerun <run-id> --job <job-id>`; idempotent). It runs at the
+  # tagged sha, with the whole history.
   close-issues:
     name: Close released issues
     needs: publish

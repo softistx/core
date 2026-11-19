@@ -7,7 +7,9 @@ import type { Pkg, Registry } from './targets';
  * there. Neither registry has a per-version document, so this reads the
  * package's document and looks the version up. Only a 404 means "never
  * published"; a 401 or 403 is a token problem and throws rather than letting
- * `bun publish` try a version that may exist.
+ * `bun publish` try a version that may exist. The read is anonymous when the
+ * registry's token variable is unset (a public package needs none; a dry run
+ * works without a token); `publish.ts` itself requires the token for a real run.
  */
 export async function isPublished(
 	name: string,
@@ -15,19 +17,18 @@ export async function isPublished(
 	registry: Registry,
 	fetcher: typeof fetch = fetch,
 ): Promise<boolean> {
+	// A public package's document needs no token: with none set (a dry run on
+	// a machine without one) the read is anonymous.
 	const token = process.env[registry.tokenEnv];
-	if (!token) {
-		throw new Error(
-			`${registry.tokenEnv} is unset: it authenticates the ${registry.label} reads and publishes`,
-		);
-	}
 	const res = await fetcher(`${registry.url}/${name.replace('/', '%2F')}`, {
-		headers: { authorization: `Bearer ${token}` },
+		headers: token ? { authorization: `Bearer ${token}` } : {},
 	});
 	if (res.status === 404) return false;
 	if (!res.ok) {
 		throw new Error(
-			`${name}: ${registry.label} answered ${res.status} (a 401 or 403 means ${registry.tokenEnv} lacks publish access)`,
+			token
+				? `${name}: ${registry.label} answered ${res.status} (a 401 or 403 means ${registry.tokenEnv} lacks publish access)`
+				: `${name}: ${registry.label} answered ${res.status} to an anonymous read (${registry.tokenEnv} is unset)`,
 		);
 	}
 	const doc = (await res.json().catch(() => null)) as {

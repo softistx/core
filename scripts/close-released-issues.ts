@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Closes the issues a release fixed, in CI only (HEAD is the release commit;
- * elsewhere use `issues.ts released`), after `changesets/action` publishes:
+ * redo it by re-running the `close-issues` job of the publish run,
+ * `gh run rerun <run-id> --job <job-id>`), after `changesets/action` publishes:
  *   bun scripts/close-released-issues.ts --published "$PUBLISHED" [--repo owner/repo] [--dry-run]
  * (`PUBLISHED` is `steps.<id>.outputs.published-packages`, a JSON array of
  * `{ name, version }`; `GH_TOKEN` is the workflow's token, with `issues: write`.)

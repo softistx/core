@@ -13,8 +13,9 @@
  * `changeset version` still does the versioning and the changelogs — it is
  * pure bookkeeping and touches no registry. Only the publish step is ours.
  *
- * Output format: every published package prints `New tag: <name>@<version>`
- * and creates that git tag locally. This is the machinery of
+ * Output format: every published package (outside a dry run) prints `New tag: <name>@<version>`
+ * and creates that git tag locally; a dry run prints `would publish` and
+ * makes no tag, no `New tag:` line and no output file. This is the machinery of
  * `changesets/action`, which no workflow uses any more (release.yml only opens
  * the Version PR and publish.yml runs from a tag that already exists): it is
  * kept for a manual run, where `$CHANGESETS_OUTPUT` still receives one NDJSON
@@ -25,7 +26,7 @@
  * skipped, so a re-run after a half-done publish completes the missing
  * packages.
  *
- * One tarball (issue #444): each package is packed once with `bun pm pack`
+ * One tarball (softistx/nxgt-core#444): each package is packed once with `bun pm pack`
  * into a temp directory (deleted afterwards) and `bun publish <tarball>` sends
  * that file. Two packs of one version differ in mtimes and file order, hence in
  * sha512, which broke lockfiles when a version lived on several registries; it
@@ -34,13 +35,14 @@
  * `dist.integrity`; a difference is a warning, never a failure (an E409
  * "staged" skip is not compared: another run's pack differs by mtime).
  *
- * When `$GITHUB_OUTPUT` is set (CI), the run writes `published` and
+ * When `$GITHUB_OUTPUT` is set (CI) and it is not a dry run, the run writes `published` and
  * `published-packages` (JSON `[{name,version}]`) there, for publish.yml's
  * `close-issues` job.
  *
  * Credentials never touch disk: each publish gets a throwaway bunfig that
  * names the registry and reads its token from the environment
- * (`token = "$VAR"`). Nothing is written to `~/.npmrc`. `PUBLISH_DRY_RUN=1` adds
+ * (`token = "$VAR"`). Nothing is written to `~/.npmrc`. A real run fails fast
+ * when `$NPM_TOKEN` is unset; a dry run reads the registry anonymously. `PUBLISH_DRY_RUN=1` adds
  * `--dry-run` to every `bun publish` (the pack still happens).
  */
 
@@ -49,7 +51,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { writeGithubOutput } from './publish/github-output';
 import { type Counts, publishAll } from './publish/run';
-import type { Pkg } from './publish/targets';
+import { NPMJS, type Pkg } from './publish/targets';
 
 export {
 	appendChangesetsOutput,
@@ -116,7 +118,33 @@ export function inDependencyOrder(pkgs: Pkg[]): Pkg[] {
 	return order;
 }
 
+/** A real run needs the token for its publishes; a dry run does not. */
+export function requireToken(env: Record<string, string | undefined>): void {
+	if (env['PUBLISH_DRY_RUN'] !== '1' && !env[NPMJS.tokenEnv]) {
+		throw new Error(
+			`${NPMJS.tokenEnv} is unset: it authenticates the ${NPMJS.label} reads and publishes`,
+		);
+	}
+}
+
+/** Writes the CI output (never for a dry run, so `close-issues` cannot fire) and prints the totals. */
+export async function reportRun(
+	counts: Counts,
+	env: Record<string, string | undefined>,
+): Promise<void> {
+	const dry = env['PUBLISH_DRY_RUN'] === '1';
+	const { published, failed, upToDate } = counts;
+	// publish.yml's close-issues job reads this.
+	if (env['GITHUB_OUTPUT'] && !dry) {
+		await writeGithubOutput(env['GITHUB_OUTPUT'], counts.publishedPackages);
+	}
+	console.log(
+		`\n${published} ${dry ? 'would be published (dry run)' : 'published'}, ${failed} failed, ${upToDate} already up to date.`,
+	);
+}
+
 async function main(): Promise<void> {
+	requireToken(process.env);
 	const packages = inDependencyOrder(await readPackages());
 	const configDir = await mkdtemp(join(tmpdir(), 'publish-bunfig-'));
 	let counts: Counts;
@@ -125,18 +153,9 @@ async function main(): Promise<void> {
 	} finally {
 		await rm(configDir, { recursive: true, force: true });
 	}
-	const { published, failed, upToDate } = counts;
-	// publish.yml's close-issues job reads this.
-	const githubOutput = process.env['GITHUB_OUTPUT'];
-	if (githubOutput) {
-		await writeGithubOutput(githubOutput, counts.publishedPackages);
-	}
+	await reportRun(counts, process.env);
 
-	console.log(
-		`\n${published} published, ${failed} failed, ${upToDate} already up to date.`,
-	);
-
-	if (failed > 0) {
+	if (counts.failed > 0) {
 		console.error(
 			'\nA publish failed. A 401 or 403 means NPM_TOKEN (npmjs) lacks\n' +
 				'publish access to the @softistx scope. See AGENTS.md.',

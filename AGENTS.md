@@ -770,8 +770,8 @@ scopes at none) + `issues: write`), not the job that holds `NPM_TOKEN`. `if:
 ${{ !cancelled() && needs.publish.outputs.published == 'true' }}` runs it even
 when the publish failed after publishing some versions; the job is
 `continue-on-error`, because the packages are on npmjs by then and a failure
-here must not turn the publish red. Redo it by hand with `issues.ts released
-<package>@<version>` (nxgt-issues, from a checkout; idempotent).
+here must not turn the publish red. Redo it by re-running that job of the publish run
+(`gh run rerun <run-id> --job <job-id>`; idempotent).
 
 ## Releasing, and what it means for a consumer
 
