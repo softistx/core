@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync } from 'node:fs';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { type Deps, publishPackage } from './package';
 import { NPMJS, type Pkg } from './targets';
 
@@ -167,17 +170,18 @@ describe('publishPackage, integrity check', () => {
 		const log = spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
 			logs.push(a.join(' '));
 		});
+		const out = `${await mkdtemp(join(tmpdir(), 'dry-run-'))}/changesets-output`;
 		process.env['PUBLISH_DRY_RUN'] = '1';
 		try {
-			expect(await publishPackage(pkg, '/tmp', undefined, deps)).toBe(
-				'published',
-			);
+			expect(await publishPackage(pkg, '/tmp', out, deps)).toBe('published');
 		} finally {
 			delete process.env['PUBLISH_DRY_RUN'];
 			log.mockRestore();
 		}
 		expect(tags).toEqual([]);
 		expect(logs.some((l) => l.includes('New tag:'))).toBe(false);
+		expect(logs.some((l) => l.includes('would publish'))).toBe(true);
+		expect(existsSync(out)).toBe(false);
 	});
 
 	test('the same integrity, or an unreadable one, says nothing', async () => {

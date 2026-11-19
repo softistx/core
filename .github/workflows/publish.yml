@@ -68,9 +68,9 @@ jobs:
   # fix (nxgt-issues). A job of its own so that `issues: write` reaches this
   # step only, not the job that holds NPM_TOKEN. `continue-on-error`: the
   # packages are on npmjs by now, and a failure here must not turn the publish
-  # red; redo it by hand with `bun scripts/close-released-issues.ts --published
-  # '[{"name":"<package>","version":"<version>"}]'`
-  # (idempotent). It runs at the tagged sha, with the whole history.
+  # red; redo it by re-running this job of the run
+  # (`gh run rerun <run-id> --job <job-id>`; idempotent). It runs at the
+  # tagged sha, with the whole history.
   close-issues:
     name: Close released issues
     needs: publish
