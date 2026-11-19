@@ -1,9 +1,9 @@
 # `code-reviewer` in nxgt-di
 
-nxgt-di is the Bun workspace behind `@nxgt/di`, a dependency-injection
-container for applications, and `@nxgt/di-hono`, its Hono integration (to
-come). They will be published to npmjs. Until the first-release slice, every
-package is `"private": true`. `@alxia/di` lives in the alxia repository, not here.
+nxgt-di is the Bun workspace behind `@softistx/di`, a dependency-injection
+container for applications, and `@softistx/di-hono`, its Hono integration.
+Both are published publicly to npmjs only; a `"private": true` in
+a package is a finding. `@alxia/di` lives in the alxia repository, not here.
 
 The library's whole value is in its types. A missing dependency, a Slot left
 unfilled, or a singleton that captures a scoped value must fail to compile. A
@@ -38,7 +38,7 @@ or `bun changeset`.
 
 - **No decorators and no `reflect-metadata`, anywhere** (ADR 0001).
   `grep -rn 'reflect-metadata\|@injectable\|Symbol.metadata' packages/*/src packages/*/package.json`
-- **`@nxgt/di` has no runtime dependency and no Bun-only API.** It is
+- **`@softistx/di` has no runtime dependency and no Bun-only API.** It is
   Bun-first, not Bun-only: a `Bun.*` call or a `bun:` import in
   `packages/di/src` is a finding.
 - **Every compile error the API promises has a type test, with a probe.**
@@ -68,7 +68,7 @@ or `bun changeset`.
   resolves exactly as before.
 - **The type checker stays affordable.** `test/types/stress.ts` (60
   Providers, once it exists) must not hit TS2589.
-- **`@nxgt/di-hono` creates its Scope lazily and disposes of it in a
+- **`@softistx/di-hono` creates its Scope lazily and disposes of it in a
   `finally`.** A request that never touches the Scope creates nothing. A
   handler that throws still disposes. `expose` is reached only through
   `di(...)`'s return value, so it is checked against the Container.
@@ -88,15 +88,13 @@ From `AGENTS.md`:
   on `push` to `develop`.
 - nxgt-data's `check-nxgt-versions`, `meilisearch`, `redis`, `seaweedfs` and
   `newest-peers` scripts are absent.
-- `"private": true` on every package until the first-release slice. Removing
-  it is a commit of its own.
 - Imports without an extension. A failure only under `nodenext` is not a bug.
 - The curried `token<T>()(name)`, which exists because TypeScript has no
   partial type-argument inference (ADR 0002).
 
 ## Layering and packaging
 
-`@nxgt/di` depends on nothing. `@nxgt/di-hono` takes `@nxgt/di` and `hono` as
+`@softistx/di` depends on nothing. `@softistx/di-hono` takes `@softistx/di` and `hono` as
 peers, never the other way round. `@alxia/di` belongs in the alxia
 repository, and a copy of it here is a finding. Siblings depend on each other
 by `workspace:^`. The shared root files are byte-for-byte copies of nxgt-data,
