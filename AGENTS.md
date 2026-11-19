@@ -493,8 +493,8 @@ which needs `${NPM_TOKEN}` — so the same file can work for `bun publish` and
 ### The release PR opens itself — since 2026-09-06
 
 `changesets/action` versions the packages, pushes `changeset-release/develop`
-and opens the "Version packages" pull request. Merging *that* publishes and
-tags nothing: a tag does ("Public on npmjs" above). Nobody has to open it.
+and opens the "Version packages" pull request. Merging *that* publishes nothing
+and creates no tag; a tag pushed afterwards does ("Public on npmjs" above). Nobody has to open it.
 
 It used to fail there:
 

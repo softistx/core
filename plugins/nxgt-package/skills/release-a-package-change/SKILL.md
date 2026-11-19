@@ -54,7 +54,7 @@ release nothing, and `changeset status` will not ask for anything.
    whole package side (queue, regression test, the keyword).
 6. **Merge, then tag.** The release workflow versions the packages, pushes
    `changeset-release/develop` and opens the "Version packages" pull request
-   itself. Merging *that* publishes and tags nothing: from an up-to-date
+   itself. Merging *that* publishes nothing and creates no tag. From an up-to-date
    `develop`, `bunx changeset tag`, then push one tag (`git push origin
    <pkg>@<ver>`), or `gh release create <tag> --verify-tag`, or `gh workflow run
    publish.yml --ref develop`. `publish.yml` (only on a commit that is on
