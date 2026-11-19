@@ -1,5 +1,9 @@
 name: Publish
 
+# Canonical in softistx/nxgt-core; some repositories copy it verbatim. Change it
+# there first, then re-copy. Keep it `biome ci`-clean under Biome 2.6 (YAML:
+# double quotes) so a copy needs no exclusion.
+
 # The one workflow that publishes (owner, 2026-11-19), for every package: each
 # is public on npmjs (publishConfig registry https://registry.npmjs.org, access
 # public), with the org secret NPM_TOKEN, and goes nowhere else (no
@@ -55,7 +59,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           # The post-save of the cache hangs and shows a good publish as cancelled.
-          save-cache: 'false'
+          save-cache: "false"
       # Builds, checks the artifacts, then publishes (bun publish, token from
       # the environment through a throwaway bunfig, nothing on disk).
       - name: Publish
@@ -92,7 +96,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           # Same hang as the publish job: the post-save would show this job as cancelled.
-          save-cache: 'false'
+          save-cache: "false"
       - name: Close released issues
         env:
           GH_TOKEN: ${{ github.token }}

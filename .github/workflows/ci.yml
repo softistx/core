@@ -6,7 +6,7 @@ on:
     # each slice into its integration branch `feat/<slug>`, and those slices
     # are merged without waiting for a human. Without this they merged with no
     # CI at all — no MongoDB suite, no artifact check.
-    branches: [develop, main, 'feat/**']
+    branches: [develop, main, "feat/**"]
 
 # A pull request's new push supersedes its run in progress. A push to
 # `develop` never would: each one is in a group of its own, by run id. This
@@ -175,7 +175,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           # It installs versions bun.lock does not hold: restore the cache, never write it.
-          save-cache: 'false'
+          save-cache: "false"
       # Rewrites the manifests in this checkout only, then installs what they
       # now name. The lockfile goes: its versions satisfy the rewritten
       # ranges, so an install that kept it would test the oldest end again.
