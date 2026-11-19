@@ -17,7 +17,7 @@ package does not.
 bun add @softistx/dns
 ```
 
-Public on npmjs. An app whose `bunfig.toml` still maps `@softistx` to npm.softistx.com keeps working: that registry proxies npmjs.
+Public on npmjs; a registry that proxies npmjs keeps working.
 
 
 No dependency: it uses the platform `fetch` (Node 20.3+, Bun, Deno). The

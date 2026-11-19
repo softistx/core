@@ -14,7 +14,7 @@ is gone, and denials are `GraphQLError`s.
 bun add @softistx/shared-graphql
 ```
 
-Public on npmjs. An app whose `bunfig.toml` still maps `@softistx` to npm.softistx.com keeps working: that registry proxies npmjs.
+Public on npmjs; a registry that proxies npmjs keeps working.
 
 Peers:
 

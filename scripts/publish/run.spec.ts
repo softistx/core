@@ -23,6 +23,7 @@ describe('publishAll', () => {
 			published: 1,
 			failed: 1,
 			upToDate: 0,
+			publishedPackages: [{ name: 'b', version: '1.0.0' }],
 		});
 	});
 
@@ -45,6 +46,7 @@ describe('publishAll', () => {
 			published: 0,
 			failed: 3,
 			upToDate: 1,
+			publishedPackages: [],
 		});
 	});
 });

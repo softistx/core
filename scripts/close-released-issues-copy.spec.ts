@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 // scripts/close-released-issues*.ts are a deliberate byte-for-byte copy of the
 // canonical files the nxgt-issues plugin ships (AGENTS.md, duplication table):
-// the copy runs in release.yml, where the plugin is not installed. Change the
+// the copy runs in publish.yml's close-issues job, where the plugin is not installed. Change the
 // canonical file first, then copy it here; this fails when the two drift. Both
 // folders are listed by glob, so a file added on one side without the other
 // fails too (this spec itself is the one name that is not a copy).

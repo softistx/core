@@ -2,7 +2,9 @@
 name: move-to-softistx-registry
 description: >-
   HISTORY (the GitHub Packages move; since 2026-11-19 every @softistx package
-  is public on npmjs only, see nxgt-core's scripts/publish.ts).   Move a library repository from public npm (`@nxgt/*`, `@alxia/*`, `@bumail/*`)
+  is public on npmjs only, see nxgt-core's scripts/publish.ts). Do not use
+  this for new work.
+  Move a library repository from public npm (`@nxgt/*`, `@alxia/*`, `@bumail/*`)
   to the private `@softistx` scope on GitHub Packages: CI runner variable,
   rename, bunfig registry, release job, private repository, publish, `npm
   deprecate` of the old names, then the consumers. Use when a repository is

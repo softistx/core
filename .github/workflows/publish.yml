@@ -3,10 +3,14 @@ name: Publish
 # The one workflow that publishes (owner, 2026-11-19), for every package: each
 # is public on npmjs (publishConfig registry https://registry.npmjs.org, access
 # public), with the org secret NPM_TOKEN, and goes nowhere else (no
-# npm.softistx.com, no GitHub Packages). release.yml only opens the Version PR.
-# Versions are made by that PR; the release owner then tags from an up-to-date
-# `develop` (`bunx changeset tag && git push --follow-tags`): a tag `v*` or
-# `<pkg>@<x.y.z>` publishes every package whose version is not on npmjs yet.
+# npm.softistx.com, no GitHub Packages). release.yml only opens the Version PR;
+# merging it publishes nothing. The release owner then, from an up-to-date
+# `develop` (after `bunx changeset tag`), starts one run in any of three ways:
+# push one tag (`git push origin <pkg>@<ver>`), or
+# `gh release create <tag> --verify-tag`, or
+# `gh workflow run publish.yml --ref develop`. One run publishes every version
+# npmjs lacks; push the remaining tags one per push, since GitHub fires nothing
+# when more than 3 tags are pushed at once. Only a commit on develop publishes.
 # CI never tags. Several tags of one commit share the sha concurrency group.
 # scripts/publish.ts skips a version already on npmjs, so a rerun does nothing
 # (E409 "previously staged" counts as published).
@@ -27,6 +31,9 @@ permissions:
 jobs:
   publish:
     name: Publish
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+      published-packages: ${{ steps.publish.outputs.published-packages }}
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # The last real release took 1 h 52 min, and the first tag after the CI
     # freeze carries a backlog of unpublished versions: generous on purpose, a
@@ -38,6 +45,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # Only a commit already on develop publishes: a tag on a feature branch
+      # (or a workflow_dispatch of one) is refused before anything runs.
+      - name: Require a commit on develop
+        run: |
+          git fetch --no-tags origin develop
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/develop || { echo "::error::$GITHUB_SHA is not on develop"; exit 1; }
       - name: Setup
         uses: ./.github/actions/setup
         with:
@@ -46,6 +59,38 @@ jobs:
       # Builds, checks the artifacts, then publishes (bun publish, token from
       # the environment through a throwaway bunfig, nothing on disk).
       - name: Publish
+        id: publish
         run: bun run changeset:publish
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # Comments on, labels `released` and closes the issues the published versions
+  # fix (nxgt-issues). A job of its own so that `issues: write` reaches this
+  # step only, not the job that holds NPM_TOKEN. `continue-on-error`: the
+  # packages are on npmjs by now, and a failure here must not turn the publish
+  # red; redo it by hand with `issues.ts released <package>@<version>`
+  # (idempotent). It runs at the tagged sha, with the whole history.
+  close-issues:
+    name: Close released issues
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.outputs.published == 'true' }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+      # the script runs gh pr view / gh pr list
+      pull-requests: read
+      issues: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Close released issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED: ${{ needs.publish.outputs.published-packages }}
+        run: bun scripts/close-released-issues.ts --published "$PUBLISHED"

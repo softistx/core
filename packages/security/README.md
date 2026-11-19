@@ -8,8 +8,7 @@ Upgrading from 4.x? See [Migrating to 5.0](./docs/guide/migrating-to-5.md).
 
 ## Install
 
-`@softistx/security` is public on npmjs. An app whose `bunfig.toml` still maps
-`@softistx` to npm.softistx.com keeps working: that registry proxies npmjs.
+`@softistx/security` is public on npmjs; a registry that proxies npmjs keeps working.
 
 ```bash
 bun add @softistx/security

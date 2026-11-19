@@ -85,7 +85,7 @@ can discard, and check `git status` after. **Never** run `changeset:publish`, `s
   Inside `shared-mongo` itself, mongoose's types come from `'mongoose'`
   directly, so the star re-export stays at the entry point; `shared` declares
   `mongoose` directly and is the one other exception.
-- **No `.npmrc`, ever.** Registry configuration lives in `bunfig.toml`.
+- **No `.npmrc`, no `bunfig.toml`, ever.** The repository has no registry configuration; `scripts/publish.ts` writes a throwaway bunfig that reads `$NPM_TOKEN`.
 - **A caller is never read from what the client writes alone.** Since
   `@softistx/shared-graphql` 3.0, `useAuth()` and `extractJwtPlugin()` read the
   request's `extensions` only when a `trustedGateway` vouches for it; since
@@ -237,8 +237,8 @@ From the table in `AGENTS.md`:
   check `grep -n '"@softistx/' packages/*/package.json` before reporting a
   layering finding, and report the table if it has drifted from them.
 - Changesets, independent versions. `develop` opens the "Version packages"
-  PR; merging it publishes through `scripts/publish.ts` and `bun publish`,
-  never `changeset publish` or `npm publish`.
+  PR; merging it publishes nothing: a tag does, through `publish.yml`, which runs
+  `scripts/publish.ts` and `bun publish`, never `changeset publish` or `npm publish`.
 - A fix here is a release before it is a consumer PR. A consumer PR opened
   before the version answers on npmjs is not reviewable.
 - `CHANGELOG.md` is generated; a hand edit is a finding, except a line rewritten to remove a private name (an application, or an internal name for the set of applications).

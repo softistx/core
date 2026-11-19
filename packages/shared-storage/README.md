@@ -9,7 +9,7 @@ bridge, and `createLazyStorage`.
 bun add @softistx/shared-storage
 ```
 
-Public on npmjs. An app whose `bunfig.toml` still maps `@softistx` to npm.softistx.com keeps working: that registry proxies npmjs.
+Public on npmjs; a registry that proxies npmjs keeps working.
 
 TypeScript is a peer:
 `^6.0.3 || ^7.0.0`, the same range in every `@softistx/*` package, so the set

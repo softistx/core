@@ -171,7 +171,7 @@ already wired into `changeset:publish`, which runs
 first that fails; each lives in `scripts/artifacts/`, one module per
 responsibility, with a spec beside each pure one: `packages.ts` reads the
 workspace, `tarball.ts` a tarball's entries, `manifest.ts` its dependency
-fields, `siblings.ts` its sibling ranges against the workspace's `workspace:` specs, `registry.ts` asks npm, `npm.ts` the npm opt-in's dependencies, then `stale.ts`, `install.ts`, `load.ts`,
+fields, `siblings.ts` its sibling ranges against the workspace's `workspace:` specs, `registry.ts` asks npm, then `stale.ts`, `install.ts`, `load.ts`,
 `browser.ts` (the `browser` condition, which only this repository has),
 `classes.ts`, `imports.ts` (served by `declarations.ts`), `types.ts` (served by `resolve-types.ts`) and `emit.ts`. The split follows nxgt-janus's copy module for module, as
 nxgt-data's and nxgt-http's do, so a check added to one copy is a check to
@@ -345,9 +345,10 @@ anyone ran locally. Raising Biome is a lock bump that moves the `$schema` with
 it.
 
 **Every job has a `timeout-minutes`**, sized from the 60 runs of each measured
-up to 2026-09-27: 8 for CI, whose job took 1 to 2¼ minutes, and 10 for the
-release, which took under two — generous, since a publish killed half-way is
-worse than one waited on. Past it a run is hung, and the six-hour default holds
+up to 2026-09-27: 8 for CI, whose job took 1 to 2¼ minutes, 20 for the release
+(it installs and opens the Version PR, nothing else) and 60 for `publish.yml`
+(it builds, checks the artifacts and publishes; generous, since a publish
+killed half-way is worse than one waited on). Past it a run is hung, and the six-hour default holds
 the runner for nothing. The weekly `nxgt versions` job, which only asks the
 registry and `gh`, has 5, as nxgt-janus's does. `ci.yml` has nxgt-janus's
 `concurrency` group: a pull
@@ -476,7 +477,7 @@ a way that reads like a missing package. Pick **All packages**, or add the
 
 **Check which token you are actually sending.** `~/.npmrc` and `$NPM_TOKEN` can
 hold different values, one of them stale, and the publish path reads the
-environment through `bunfig.toml`. Compare them by hash before concluding
+environment through the throwaway bunfig `scripts/publish.ts` writes. Compare them by hash before concluding
 anything about permissions — never by printing them:
 
 ```sh
@@ -493,7 +494,7 @@ which needs `${NPM_TOKEN}` — so the same file can work for `bun publish` and
 
 `changesets/action` versions the packages, pushes `changeset-release/develop`
 and opens the "Version packages" pull request. Merging *that* publishes and
-tags. Nobody has to open it.
+tags nothing: a tag does ("Public on npmjs" above). Nobody has to open it.
 
 It used to fail there:
 
@@ -536,12 +537,11 @@ it touches no registry, and it stays. But `changeset publish` shells out to
 everything here is built and verified against.
 
 So `scripts/publish.ts` does it: dependency order, skips any version already on
-the registry, and `bun publish` for the rest. `changesets/action@v2` no longer
-parses `New tag:` from stdout; it reads NDJSON events from the file in
-`$CHANGESETS_OUTPUT` (`{"type":"git-tag","tag":"<name>@<v>","packageName":"<name>"}`).
-The script writes those, creates the local git tag, and still prints `New tag:`
-so a leftover `@v1` runner is not silently broken. Do not drop the file write
-— without it the packages land on the registry and GitHub releases never appear.
+the registry, and `bun publish` for the rest. In CI it writes `published` and
+`published-packages` (JSON `[{name,version}]`) to `$GITHUB_OUTPUT`, which
+`publish.yml`'s `close-issues` job reads; the `$CHANGESETS_OUTPUT` NDJSON
+events and the local git tag it can still write are kept for a manual run only,
+since no workflow runs `changesets/action` to publish any more.
 
 ### Public on npmjs, and nowhere else
 
@@ -560,12 +560,16 @@ nothing; merging it publishes nothing either, a tag does.
 
 1. Merge the Version PR into `develop` (while workflows are off,
    `bunx changeset version` locally, on a branch off an up-to-date `develop`).
-2. From an up-to-date `develop`, `bunx changeset tag`, then push each tag on its
-   own: GitHub fires no push event at all when more than 3 tags are pushed at
-   once, so a bulk push (or `--follow-tags`) can start no `publish.yml`.
-   Annotated tags only: `--follow-tags` skips lightweight ones.
+2. From an up-to-date `develop`, `bunx changeset tag`, then start one run:
+   push one tag (`git push origin <pkg>@<ver>`), or `gh release create <tag>
+   --verify-tag`, or `gh workflow run publish.yml --ref develop`. One run
+   publishes every version npmjs lacks; push the remaining tags one per push,
+   since GitHub fires no push event at all when more than 3 tags are pushed at
+   once.
 3. Each pushed tag (`v*`, `**@*`), a published release or a
-   `workflow_dispatch` starts `publish.yml`: it builds, runs
+   `workflow_dispatch` starts `publish.yml`, which first refuses a commit that
+   is not on `develop` (`git merge-base --is-ancestor` against `origin/develop`),
+   then it builds, runs
    `verify:artifacts`, then `scripts/publish.ts`. Several tags of one commit
    share the sha concurrency group, and a version already on npmjs is skipped,
    so a rerun does nothing. npm's E409 "previously staged" answer is a skip.
@@ -752,13 +756,22 @@ no declarations, so `build.ts`'s `tsc --emitDeclarationOnly` stays; and at
 the root, `bun check` runs the `check` script (Biome) instead. `vue-tsc`
 keeps the `.vue` checks either way.
 
-### The issues a release fixed are closed by hand
+### The issues a release fixed are closed by a job of `publish.yml`
 
-`release.yml` publishes nothing any more, so it no longer closes issues. After
-a publish, run `bun scripts/close-released-issues.ts --published '<json>'` or
-`issues.ts released <package>@<version>` (nxgt-issues, from a checkout;
-idempotent) to comment on, label `released` and close the issues the published
-versions fix.
+After `publish`, the `close-issues` job of `.github/workflows/publish.yml` runs
+`scripts/close-released-issues.ts --published "$PUBLISHED"` at the tagged sha
+(`fetch-depth: 0`): it comments on, labels `released` and closes the issues the
+published versions fix (nxgt-issues). `PUBLISHED` is the job output
+`published-packages`, which `scripts/publish.ts` writes to `$GITHUB_OUTPUT`;
+the job is skipped when nothing was published. It is a job of its own so that
+`issues: write` reaches it alone (`contents: read` + `pull-requests: read` (the
+script runs `gh pr view` and `gh pr list`; a job-level block leaves unlisted
+scopes at none) + `issues: write`), not the job that holds `NPM_TOKEN`. `if:
+${{ !cancelled() && needs.publish.outputs.published == 'true' }}` runs it even
+when the publish failed after publishing some versions; the job is
+`continue-on-error`, because the packages are on npmjs by then and a failure
+here must not turn the publish red. Redo it by hand with `issues.ts released
+<package>@<version>` (nxgt-issues, from a checkout; idempotent).
 
 ## Releasing, and what it means for a consumer
 
@@ -828,8 +841,8 @@ checks run on the artifact, not the source:
 
 Publishing goes through **`bun publish`**, never `npm publish` — Bun is the
 package manager for this repo, and `bun pm pack` is what rewrites `workspace:*`
-into a real version. `npm` is only ever used to write a credential into
-`~/.npmrc`, which is where Bun reads it from.
+into a real version. The credential is `$NPM_TOKEN`, read by the throwaway
+bunfig `scripts/publish.ts` writes; nothing goes to `~/.npmrc`.
 
 The full sequence, and the reasoning behind each step, is the
 `release-a-package-change` skill.
@@ -857,9 +870,9 @@ The following pairs exist on purpose:
 | `scripts/seaweedfs.ts` and its spec, with the "Start SeaweedFS" steps in `ci.yml` | nxgt-data's copy, not shared (this repo's tsconfig forbids `process.env.WEED_BIN`, so those lines read `process.env['WEED_BIN']`; the rest is byte for byte): each repository releases on its own. It only fetches the `weed` binary (cached under `.cache/seaweedfs`, CI keys on this file's hash); nxgt-data's specs start a gateway per file, here CI starts one on 8333 for `shared-storage`. The workflow steps are this repository's own. Raise `SEAWEEDFS_VERSION` in every copy |
 | `plugins/{nxgt-autonomy,nxgt-crew,nxgt-economy,nxgt-docs,nxgt-issues}/scripts/lib/hook.ts` | the shell each plugin's hooks run in — read the event from stdin, run, print at most one JSON object, exit 0 whatever happens — copied, not shared: each plugin installs on its own and cannot import from another. The copies differ in what is plugin-specific (the event fields read, the opt-out variable, the failure message; nxgt-docs fails silent where the others print a `systemMessage`; nxgt-issues keeps `disabled` in the file, as nxgt-crew does, where nxgt-autonomy imports it from `mandate.ts`). Change every copy the reason applies to |
 | `plugins/nxgt-issues/scripts/lib/crew-registry.ts` and nxgt-crew's `store.ts`, `record.ts`, `settings.ts`, `liveness.ts`, `system.ts` | a minimal read-only copy of nxgt-crew's registry reader (`crewHome`, `readAll` from `store.ts`), its record check (`isRecord` from `record.ts`), its knobs (`NXGT_CREW_STALE_MINUTES` / `NXGT_CREW_IDLE_HOURS` from `settings.ts`), its liveness rule (`liveness.ts`) and its pid probe (`probePid` from `system.ts`), so `issues.ts sessions` names the live sessions that depend on a package without requiring nxgt-crew (owner decision: nxgt-crew stays out of nxgt-base). The record check is looser on purpose: it checks only the fields `sessions` reads, so a record nxgt-crew grows stays readable. It never writes and skips the Linux start-time check. A change to the registry's location, record shape or liveness rule in nxgt-crew must be followed here |
-| `plugins/nxgt-issues/scripts/release/close-released-issues.ts`, `close-released-issues-lib.ts`, `close-released-issues-git.ts` and the spec, copied byte for byte (all four) into each library repository's `scripts/` (nxgt-data, nxgt-http, nxgt-telemetry, nxgt-janus, nxgt-mail, … and nxgt-core's own at `scripts/`, which the `close-issues` job of `.github/workflows/release.yml` runs after the release job, through its output `published-packages`, hyphenated in `@v2`; `scripts/close-released-issues-copy.spec.ts` lists both folders by glob and fails when a copy differs by one byte or exists on one side only), and `plugins/nxgt-issues/scripts/lib/release.ts`, `release-prs.ts`, `release-pr-info.ts`, `release-git.ts`, `release-github.ts` and `release-command.ts` | the release step that comments, labels `released` and closes the issues a published version fixes. The script stands alone (only `gh`; the three files import each other by relative path and nothing from the plugin, since they are copied where the plugin does not exist), so it re-implements on purpose the discovery and per-issue logic the lib runs behind `issues.ts released` through the plugin's runner (the session fallback, which also builds the notification list the script cannot). Each has its own spec, and `lib/release-script-comment.spec.ts` runs the script's real "Fixed in" comment through `fixedComment` and `releaseFix`. The script is the canonical copy: change it here first, then every repository's copy; a change to the "Fixed in" comment or its hidden marker (`issue-body.ts` `fixedComment`, which `context.ts` `releaseFix` parses) must be followed in both. **Same rules in both:** label, close, then comment (the marker last); at most one "Fixed in" comment ever (any trusted fixed marker means done); a root package (`.`, tags `v1.2.3` or `name@1.2.3`); an integration PR of a reused `feat/*` branch that shipped before is dropped (`git merge-base --is-ancestor` against the previous tag, else older than the slice by `mergedAt`); a CHANGELOG-listed slice that did not touch the package still leads to its integration PR. **Differences kept on purpose:** the script reads the CHANGELOG and ranges the log up to `HEAD` (the release commit in CI), where the lib reads the tag and needs it locally; the script collects the issues of all published packages before posting and names the package the issue's `## Versions` section lists (else the lowest rank, else the first), where the lib handles one package per call; the script tells the packages from its own `packages/*` and root manifests, the lib from `manifestsOf`; the skip note's wording differs; the lib decides from `siblings` (the checkout's other manifests, the root left out unless the root is the released package) and `commitTouches`, the script from the published set plus the same touch check on each unpublished sibling; either skips an issue only when the sibling's run will surely handle it: the fix is rank 0 (the PR's own closing references name the issue), that PR touched the sibling's folder, it adds a `.changeset/*.md` naming the sibling (`git diff --diff-filter=A` and `git show` at the merge commit), and the sibling has an earlier tag in the clone (`hasTags`), so its run can read the first-parent log; when git cannot say it handles the issue. Both look up the integration PR of a CHANGELOG-listed slice that did not touch the package and read its own issues at rank 0 when that merge touched the package. Three smaller rules are copies of one rule each: the keyword stripping (`withoutQuoted` in `refs.ts`, `unquoted` in the lib file), the changeset frontmatter parser (`changesetNames`, again in the git file) and the `## Versions` parser (`versionNames` in `issue-body.ts`, again in the lib file; fenced blocks stripped) |
+| `plugins/nxgt-issues/scripts/release/close-released-issues.ts`, `close-released-issues-lib.ts`, `close-released-issues-git.ts` and the spec, copied byte for byte (all four) into each library repository's `scripts/` (nxgt-data, nxgt-http, nxgt-telemetry, nxgt-janus, nxgt-mail, … and nxgt-core's own at `scripts/`, which the `close-issues` job of `.github/workflows/publish.yml` runs after the publish job, through its output `published-packages`; `scripts/close-released-issues-copy.spec.ts` lists both folders by glob and fails when a copy differs by one byte or exists on one side only), and `plugins/nxgt-issues/scripts/lib/release.ts`, `release-prs.ts`, `release-pr-info.ts`, `release-git.ts`, `release-github.ts` and `release-command.ts` | the release step that comments, labels `released` and closes the issues a published version fixes. The script stands alone (only `gh`; the three files import each other by relative path and nothing from the plugin, since they are copied where the plugin does not exist), so it re-implements on purpose the discovery and per-issue logic the lib runs behind `issues.ts released` through the plugin's runner (the session fallback, which also builds the notification list the script cannot). Each has its own spec, and `lib/release-script-comment.spec.ts` runs the script's real "Fixed in" comment through `fixedComment` and `releaseFix`. The script is the canonical copy: change it here first, then every repository's copy; a change to the "Fixed in" comment or its hidden marker (`issue-body.ts` `fixedComment`, which `context.ts` `releaseFix` parses) must be followed in both. **Same rules in both:** label, close, then comment (the marker last); at most one "Fixed in" comment ever (any trusted fixed marker means done); a root package (`.`, tags `v1.2.3` or `name@1.2.3`); an integration PR of a reused `feat/*` branch that shipped before is dropped (`git merge-base --is-ancestor` against the previous tag, else older than the slice by `mergedAt`); a CHANGELOG-listed slice that did not touch the package still leads to its integration PR. **Differences kept on purpose:** the script reads the CHANGELOG and ranges the log up to `HEAD` (the release commit in CI), where the lib reads the tag and needs it locally; the script collects the issues of all published packages before posting and names the package the issue's `## Versions` section lists (else the lowest rank, else the first), where the lib handles one package per call; the script tells the packages from its own `packages/*` and root manifests, the lib from `manifestsOf`; the skip note's wording differs; the lib decides from `siblings` (the checkout's other manifests, the root left out unless the root is the released package) and `commitTouches`, the script from the published set plus the same touch check on each unpublished sibling; either skips an issue only when the sibling's run will surely handle it: the fix is rank 0 (the PR's own closing references name the issue), that PR touched the sibling's folder, it adds a `.changeset/*.md` naming the sibling (`git diff --diff-filter=A` and `git show` at the merge commit), and the sibling has an earlier tag in the clone (`hasTags`), so its run can read the first-parent log; when git cannot say it handles the issue. Both look up the integration PR of a CHANGELOG-listed slice that did not touch the package and read its own issues at rank 0 when that merge touched the package. Three smaller rules are copies of one rule each: the keyword stripping (`withoutQuoted` in `refs.ts`, `unquoted` in the lib file), the changeset frontmatter parser (`changesetNames`, again in the git file) and the `## Versions` parser (`versionNames` in `issue-body.ts`, again in the lib file; fenced blocks stripped) |
 | the `issues.ts` lookup (the `jq` over `installed_plugins.json`, honouring `CLAUDE_CONFIG_DIR`, falling back to the checkout's own `plugins/nxgt-issues/scripts/issues.ts`) in `plugins/nxgt-issues/README.md` ("The CLI"), `plugins/nxgt-autonomy/agents/queue-refiller.md`, `plugins/nxgt-autonomy/agents/work-queue-auditor.md` and `plugins/nxgt-package/skills/release-a-package-change/SKILL.md` | one lookup, written where the agent or skill that needs it reads it: a plugin cannot import from another, and a guess in the plugin cache finds old versions. The README holds the canonical text; change every copy together. Each copy runs the CLI as `bun --no-env-file --config="${issues%/scripts/issues.ts}/bunfig.toml" "$issues" …`, so a repository's `bunfig.toml` and `.env` are never loaded; `plugins/nxgt-issues/scripts/skills.spec.ts` fails on a copy without it |
-| the policy refusal brand, `POLICY_REFUSAL` in `shared-exceptions/src/policy-refusal.ts` and `POLICY_REFUSAL_BRAND` in `security/src/policy/refusal.ts`, both `Symbol.for('@softistx/security/policy-refusal')` | `@softistx/security` depends on no `@softistx/*` package (it also publishes to npm, where none of them is), so it cannot import the shared one, and the shared handlers must not import `security`. A registered symbol is the same value in both. `shared-exceptions/src/policy-refusal.spec.ts` pins the shared check; `security/src/integrations/hono/policy-refusal.spec.ts` (with a copy of `isPolicyRefusal`) and `security/src/policy/graphql/refusal.spec.ts` pin the brand on what the guards throw; `shared-graphql/src/utils/errors/security-refusal.spec.ts` runs a real `applyGraphqlPolicy` refusal through both. Change both strings together, or neither recognises the other |
+| the policy refusal brand, `POLICY_REFUSAL` in `shared-exceptions/src/policy-refusal.ts` and `POLICY_REFUSAL_BRAND` in `security/src/policy/refusal.ts`, both `Symbol.for('@softistx/security/policy-refusal')` | `@softistx/security` depends on no `@softistx/*` package (it is on npmjs, where none of them is), so it cannot import the shared one, and the shared handlers must not import `security`. A registered symbol is the same value in both. `shared-exceptions/src/policy-refusal.spec.ts` pins the shared check; `security/src/integrations/hono/policy-refusal.spec.ts` (with a copy of `isPolicyRefusal`) and `security/src/policy/graphql/refusal.spec.ts` pin the brand on what the guards throw; `shared-graphql/src/utils/errors/security-refusal.spec.ts` runs a real `applyGraphqlPolicy` refusal through both. Change both strings together, or neither recognises the other |
 | `paginate` (offset) and `paginateCursor` (Relay) | the consumer monorepo pages by offset, federation by cursor; same name, incompatible signatures |
 | `Principal` and `TokenPrincipal` | gateway-header shape vs JWT-claims shape — two different models of "the authenticated caller" |
 | the REST filter helpers and the GraphQL filter DSL | two filter philosophies that shared a filename and two function names |

@@ -173,6 +173,9 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          # It installs versions bun.lock does not hold: restore the cache, never write it.
+          save-cache: 'false'
       # Rewrites the manifests in this checkout only, then installs what they
       # now name. The lockfile goes: its versions satisfy the rewritten
       # ranges, so an install that kept it would test the oldest end again.

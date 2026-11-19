@@ -92,7 +92,7 @@ bun changeset        # describe the change, pick the bump
 ```
 
 Merging to `develop` opens a "Version Packages" pull request; merging *that*
-opens nothing to publish by itself: a tag on the merged commit does (`publish.yml`, to npmjs only).
+publishes nothing; a tag on the merged commit does (`publish.yml`, to npmjs only).
 
 ## License
 

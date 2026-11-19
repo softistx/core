@@ -52,16 +52,23 @@ release nothing, and `changeset status` will not ask for anything.
    integration PR into `develop` when the work is sliced; a slice PR into a
    `feat/*` branch closes nothing. The `fix-a-reported-issue` skill has the
    whole package side (queue, regression test, the keyword).
-6. **Merge.** The release workflow versions the packages, pushes
+6. **Merge, then tag.** The release workflow versions the packages, pushes
    `changeset-release/develop` and opens the "Version packages" pull request
-   itself. Merging *that* publishes, tags and stops. If it fails with *GitHub
+   itself. Merging *that* publishes and tags nothing: from an up-to-date
+   `develop`, `bunx changeset tag`, then push one tag (`git push origin
+   <pkg>@<ver>`), or `gh release create <tag> --verify-tag`, or `gh workflow run
+   publish.yml --ref develop`. `publish.yml` (only on a commit that is on
+   `develop`) builds, checks the artifacts and publishes every version npmjs
+   lacks; push the remaining tags one per push, since GitHub fires nothing when
+   more than 3 tags are pushed at once. Then check each version with `npm view
+   <pkg>@<ver> version`. If it fails with *GitHub
    Actions is not permitted to create or approve pull requests*, a workflow
    permission has been turned back off — `gh api
    /repos/softistx/nxgt-core/actions/permissions/workflow` should answer
    `write` and `true`. Open the PR by hand meanwhile; nothing else about the
    release changes.
 7. **Close the issues the release fixed.** When the PR said `Fixes #<n>`,
-   the release workflow's `close-issues` job (nxgt-issues) runs after
+   `publish.yml`'s `close-issues` job (nxgt-issues) runs after
    the publish: it labels each issue `released`, closes it if still open and
    comments "Fixed in `<package>@<version>`". CI cannot message a session, so
    then, from this checkout and for **each published version**, run the
@@ -190,7 +197,7 @@ shipped past a green build:
 | `@softistx/shared-hono/mcp` | `hono is not defined` | same |
 | `@softistx/shared-openapi` | `ts.factory` undefined | wrong TypeScript major resolved by a peer conflict |
 
-`bun run verify:artifacts` packs the thirteen, installs them the way a consumer
+`bun run verify:artifacts` packs the fourteen, installs them the way a consumer
 does, imports **every subpath each package declares**, and refuses a manifest
 that would break an install: a `link:` or `file:` in a field a consumer
 resolves, or a **required** peer that is on no registry. It also refuses a
@@ -232,7 +239,7 @@ All of them are in `AGENTS.md` with the detail; the short forms:
   must resolve against the **package root**: the bundle is `dist/index.js` and
   the source is `src/<dir>/<file>.ts`, so no fixed relative depth serves both
   layouts.
-- **`typescript` is `^6.0.3 || ^7.0.0` across all thirteen, moved together.**
+- **`typescript` is `^6.0.3 || ^7.0.0` across all fourteen, moved together.**
   A range changed in one package alone fails CI's "Newest peers" job; see
   AGENTS.md's "`typescript` is a peer, 6 or 7, widened together".
 - **No registry config here, never a `.npmrc`.** A committed `.npmrc` expands

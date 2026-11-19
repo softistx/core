@@ -43,7 +43,7 @@ createApp(App).use(i18n).mount('#app');
 bun add @softistx/i18n-vue vue
 ```
 
-Public on npmjs. An app whose `bunfig.toml` still maps `@softistx` to npm.softistx.com keeps working: that registry proxies npmjs.
+Public on npmjs; a registry that proxies npmjs keeps working.
 
 
 Peers:

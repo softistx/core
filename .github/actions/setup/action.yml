@@ -3,7 +3,7 @@ description: 'Common setup steps for CI jobs'
 
 inputs:
   save-cache:
-    description: 'Save the Bun cache at the end of the job. "false" for the publish job: it restores the cache and never writes it (the cache post-save can hang and show a good publish as cancelled).'
+    description: 'Save the Bun cache at the end of the job. "false" for a job that installs versions bun.lock does not hold: it restores the cache and never writes it.'
     default: 'true'
 
 runs:

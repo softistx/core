@@ -34,6 +34,10 @@
  * `dist.integrity`; a difference is a warning, never a failure (an E409
  * "staged" skip is not compared: another run's pack differs by mtime).
  *
+ * When `$GITHUB_OUTPUT` is set (CI), the run writes `published` and
+ * `published-packages` (JSON `[{name,version}]`) there, for publish.yml's
+ * `close-issues` job.
+ *
  * Credentials never touch disk: each publish gets a throwaway bunfig that
  * names the registry and reads its token from the environment
  * (`token = "$VAR"`). Nothing is written to `~/.npmrc`. `PUBLISH_DRY_RUN=1` adds
@@ -43,6 +47,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { writeGithubOutput } from './publish/github-output';
 import { type Counts, publishAll } from './publish/run';
 import type { Pkg } from './publish/targets';
 
@@ -121,6 +126,11 @@ async function main(): Promise<void> {
 		await rm(configDir, { recursive: true, force: true });
 	}
 	const { published, failed, upToDate } = counts;
+	// publish.yml's close-issues job reads this.
+	const githubOutput = process.env['GITHUB_OUTPUT'];
+	if (githubOutput) {
+		await writeGithubOutput(githubOutput, counts.publishedPackages);
+	}
 
 	console.log(
 		`\n${published} published, ${failed} failed, ${upToDate} already up to date.`,
