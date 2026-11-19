@@ -21,7 +21,7 @@ runs:
       uses: oven-sh/setup-bun@v2
       with:
         bun-version: 1.4.4
-    # Keyed on bun.lock; `save-cache: 'false'` only restores it.
+    # Keyed on bun.lock; `save-cache: "false"` only restores it.
     - name: Cache Bun's install cache
       if: inputs.save-cache == 'true'
       uses: actions/cache@v4

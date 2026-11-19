@@ -1,7 +1,8 @@
 name: Publish
 
-# Copied verbatim into other repositories: re-copy it after the Biome 2.6 YAML
-# quote change (double quotes).
+# Canonical in softistx/nxgt-core; some repositories copy it verbatim. Change it
+# here first, then re-copy. Keep it `biome ci`-clean under Biome 2.6 (YAML:
+# double quotes) so a copy needs no exclusion.
 
 # The one workflow that publishes (owner, 2026-11-19), for every package: each
 # is public on npmjs (publishConfig registry https://registry.npmjs.org, access
