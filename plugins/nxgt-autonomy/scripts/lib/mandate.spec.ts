@@ -56,8 +56,8 @@ describe('buildMandate', () => {
 	const mandate = buildMandate();
 	const lines = mandate.split('\n');
 
-	test('stays short: a header and six rules', () => {
-		expect(lines).toHaveLength(7);
+	test('stays short: a header and seven rules', () => {
+		expect(lines).toHaveLength(8);
 		expect(lines.slice(1).every((line) => line.startsWith('- '))).toBe(true);
 	});
 
@@ -100,9 +100,10 @@ describe('buildMandate', () => {
 			/a first publish of a package, a breaking change,/,
 		],
 		[
-			'moving main is a gate that always asks',
-			/moving main \(always asked, right after a merge into develop; no answer leaves it where it is\)/,
+			'main is optional and moving it is not a gate',
+			/`main` is optional and moving it is not a gate: a repository without a `main` never gets one created \(no push to `main` creates it\); where it exists, fast-forward it to `develop` after each merge, without asking\./,
 		],
+		['moving main is not listed among the gates', /^(?![\s\S]*moving main \(always asked)/],
 		['no hand-back', /Never end a turn by handing back or waiting/],
 		[
 			'the owner asks for /clear; no question per task',
