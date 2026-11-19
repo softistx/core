@@ -18,9 +18,8 @@ Upgrade checklist:
 
 ## Install from npmjs
 
-`@softistx/security` is public on npmjs. An app whose `bunfig.toml` still maps
-the `@softistx` scope to npm.softistx.com keeps working: that registry proxies
-npmjs.
+`@softistx/security` is public on npmjs: install it with no `bunfig.toml`
+scope entry and no token.
 
 ```bash
 bun add @softistx/security@^5
