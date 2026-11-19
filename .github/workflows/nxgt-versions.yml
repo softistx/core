@@ -19,7 +19,7 @@ name: nxgt versions
 on:
   schedule:
     # Mondays, 06:17 UTC — off the hour, when scheduled runs queue.
-    - cron: '17 6 * * 1'
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 concurrency:
@@ -32,12 +32,12 @@ permissions:
 
 jobs:
   check:
-    name: '@nxgt/* devDependencies at npm latest'
+    name: "@nxgt/* devDependencies at npm latest"
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      TITLE: '@nxgt/* devDependencies behind npm latest'
+      TITLE: "@nxgt/* devDependencies behind npm latest"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

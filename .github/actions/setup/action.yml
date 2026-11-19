@@ -1,20 +1,20 @@
-name: 'Setup'
-description: 'Common setup steps for CI jobs'
+name: "Setup"
+description: "Common setup steps for CI jobs"
 
 inputs:
   save-cache:
     description: 'Save the Bun cache at the end of the job. "false" for a job that installs versions bun.lock does not hold: it restores the cache and never writes it.'
-    default: 'true'
+    default: "true"
 
 runs:
-  using: 'composite'
+  using: "composite"
   steps:
     # Node for the tools that run under node: the system Node of the
     # self-hosted runners may be older.
     - name: Setup Node
       uses: actions/setup-node@v4
       with:
-        node-version: '24'
+        node-version: "24"
     # The runners carry no Bun, and the version must match the one
     # the lockfile was written with.
     - name: Setup Bun

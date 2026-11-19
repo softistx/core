@@ -41,8 +41,8 @@ jobs:
         uses: changesets/action@v2
         with:
           version-script: bun run changeset:version
-          pr-title: 'chore: version packages'
-          commit-message: 'chore: version packages'
+          pr-title: "chore: version packages"
+          commit-message: "chore: version packages"
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
