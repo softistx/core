@@ -57,7 +57,7 @@ export interface Report {
 	readonly items: readonly Item[];
 	/** Names the registry did not answer for (network, timeout); never counted as current. */
 	readonly unchecked: readonly string[];
-	/** Names the npm registry does not serve (private, GitHub Packages). */
+	/** Names the npm registry does not serve (a private package). */
 	readonly unregistered: readonly string[];
 	readonly counts: Counts;
 }

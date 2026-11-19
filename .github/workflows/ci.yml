@@ -36,8 +36,6 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       # The Biome bun.lock resolved, as `bun run check` runs it locally: one
       # version, the one biome.json's $schema names, and never `latest`.
       - name: Lint code
@@ -176,7 +174,8 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
+          # It installs versions bun.lock does not hold: restore the cache, never write it.
+          save-cache: 'false'
       # Rewrites the manifests in this checkout only, then installs what they
       # now name. The lockfile goes: its versions satisfy the rewritten
       # ranges, so an install that kept it would test the oldest end again.

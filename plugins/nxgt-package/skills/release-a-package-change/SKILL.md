@@ -52,16 +52,23 @@ release nothing, and `changeset status` will not ask for anything.
    integration PR into `develop` when the work is sliced; a slice PR into a
    `feat/*` branch closes nothing. The `fix-a-reported-issue` skill has the
    whole package side (queue, regression test, the keyword).
-6. **Merge.** The release workflow versions the packages, pushes
+6. **Merge, then tag.** The release workflow versions the packages, pushes
    `changeset-release/develop` and opens the "Version packages" pull request
-   itself. Merging *that* publishes, tags and stops. If it fails with *GitHub
+   itself. Merging *that* publishes nothing and creates no tag. From an up-to-date
+   `develop`, `bunx changeset tag`, then push one tag (`git push origin
+   <pkg>@<ver>`), or `gh release create <tag> --verify-tag`, or `gh workflow run
+   publish.yml --ref develop`. `publish.yml` (only on a commit that is on
+   `develop`) builds, checks the artifacts and publishes every version npmjs
+   lacks; push the remaining tags one per push, since GitHub fires nothing when
+   more than 3 tags are pushed at once. Then check each version with `npm view
+   <pkg>@<ver> version`. If it fails with *GitHub
    Actions is not permitted to create or approve pull requests*, a workflow
    permission has been turned back off — `gh api
    /repos/softistx/nxgt-core/actions/permissions/workflow` should answer
    `write` and `true`. Open the PR by hand meanwhile; nothing else about the
    release changes.
 7. **Close the issues the release fixed.** When the PR said `Fixes #<n>`,
-   the release workflow's `close-issues` job (nxgt-issues) runs after
+   `publish.yml`'s `close-issues` job (nxgt-issues) runs after
    the publish: it labels each issue `released`, closes it if still open and
    comments "Fixed in `<package>@<version>`". CI cannot message a session, so
    then, from this checkout and for **each published version**, run the
@@ -190,7 +197,7 @@ shipped past a green build:
 | `@softistx/shared-hono/mcp` | `hono is not defined` | same |
 | `@softistx/shared-openapi` | `ts.factory` undefined | wrong TypeScript major resolved by a peer conflict |
 
-`bun run verify:artifacts` packs the thirteen, installs them the way a consumer
+`bun run verify:artifacts` packs the fourteen, installs them the way a consumer
 does, imports **every subpath each package declares**, and refuses a manifest
 that would break an install: a `link:` or `file:` in a field a consumer
 resolves, or a **required** peer that is on no registry. It also refuses a
@@ -232,17 +239,17 @@ All of them are in `AGENTS.md` with the detail; the short forms:
   must resolve against the **package root**: the bundle is `dist/index.js` and
   the source is `src/<dir>/<file>.ts`, so no fixed relative depth serves both
   layouts.
-- **`typescript` is `^6.0.3 || ^7.0.0` across all thirteen, moved together.**
+- **`typescript` is `^6.0.3 || ^7.0.0` across all fourteen, moved together.**
   A range changed in one package alone fails CI's "Newest peers" job; see
   AGENTS.md's "`typescript` is a peer, 6 or 7, widened together".
-- **Registry config lives in `bunfig.toml`, never a `.npmrc`.** A committed
-  `.npmrc` expands `${GITHUB_TOKEN}` to an empty string wherever the variable is
-  unset, sends it as an `Authorization` header, and gets a 401. The `@softistx`
-  scope entry in `bunfig.toml` reads `$GITHUB_TOKEN` instead.
-- **Publishing goes to two registries.** npm.softistx.com (primary) with
-  `NPM_REGISTRY_PUBLISH_TOKEN`, and GitHub Packages (30 days) with the release
-  job's own `GITHUB_TOKEN` (`packages: write`); the install uses
-  `NPM_REGISTRY_TOKEN`.
+- **No registry config here, never a `.npmrc`.** A committed `.npmrc` expands
+  an unset `${VAR}` to an empty string, sends it as an `Authorization` header,
+  and gets a 401. The workspace needs no install token: every `@softistx`
+  package is a workspace and the rest is on npmjs.
+- **Publishing goes to npmjs only.** Every package is public there, published by
+  `publish.yml` from a tag with the org secret `NPM_TOKEN`; never locally,
+  never to npm.softistx.com or GitHub Packages. `release.yml` only opens the
+  Version PR.
   `scripts/publish.ts` skips what is already released and fails on a 401 or 403
   rather than treating it as "not published", so re-running it is free.
 - **Deliberate duplication** — `paginate`/`paginateOffset`,
@@ -262,7 +269,7 @@ This extends to the release itself. `changeset version` stays — it only writes
 versions and changelogs — but `changeset publish` shells out to npm, so
 `scripts/publish.ts` replaces it: dependency order, skip anything already on the
 registry, `bun publish` for the rest. `npm` is not used at all; the credential
-comes from `$GITHUB_TOKEN` through `bunfig.toml`.
+`$NPM_TOKEN` exists in CI only (`publish.yml`).
 
 ## Trying a change without releasing
 
@@ -272,7 +279,8 @@ the moment it isn't, and that moment is usually someone else's CI.
 
 ## What the consumer side looks like
 
-Both monorepos consume `@softistx/*` from npm.softistx.com (private): the
-`@softistx` scope in `bunfig.toml` and `NPM_REGISTRY_TOKEN` in every install. A consumer PR is a version bump plus whatever code the new version
-requires. Read the "Why a private registry and not npmjs" section of `AGENTS.md`
+Both monorepos consume `@softistx/*` from npmjs (public). While they keep their
+`@softistx` scope route to npm.softistx.com (which proxies npmjs), their install
+still works unchanged. A consumer PR is a version bump plus whatever code the new version
+requires. Read the "Public on npmjs, and nowhere else" section of `AGENTS.md`
 before going further.

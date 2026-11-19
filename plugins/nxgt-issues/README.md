@@ -201,17 +201,18 @@ issues but cannot message a session.
 
 nxgt-core runs this step itself: `scripts/close-released-issues*.ts` is a copy of
 the four files below, guarded by `scripts/close-released-issues-copy.spec.ts`,
-and the `close-issues` job of `.github/workflows/release.yml` runs it.
+and the `close-issues` job of `.github/workflows/publish.yml` runs it.
 
 - **At the release (CI).** A library repository copies, byte for byte, the four
   files of `plugins/nxgt-issues/scripts/release/` into its `scripts/`:
   `close-released-issues.ts`, `close-released-issues-lib.ts`,
   `close-released-issues-git.ts` (they import each other by relative path, and
-  nothing from the plugin) and `close-released-issues.spec.ts`. Then `release.yml`
-  changes in two places.
+  nothing from the plugin) and `close-released-issues.spec.ts`. Then the
+  tag-driven `publish.yml` changes in two places.
 
-  The release job gets `id: changesets` on the `changesets/action` step and
-  hands its outputs on; the checkout needs the history and the tags
+  The publish job gets an `id` on the step that runs the publish script (which
+  writes `published` and `published-packages` to `$GITHUB_OUTPUT`) and hands
+  them on; the checkout needs the history and the tags
   (`fetch-depth: 0`; without them only the CHANGELOG is read, and a PR listed in
   several packages' changelogs cannot be told apart). The close step is a job of
   its own, so `issues: write` reaches it alone and not the job that holds the
@@ -221,22 +222,21 @@ and the `close-issues` job of `.github/workflows/release.yml` runs it.
 
   ```yaml
   jobs:
-    release:
+    publish:
       outputs:
-        published: ${{ steps.changesets.outputs.published }}
-        published-packages: ${{ steps.changesets.outputs.published-packages }}
+        published: ${{ steps.publish.outputs.published }}
+        published-packages: ${{ steps.publish.outputs.published-packages }}
       steps:
         - uses: actions/checkout@v4
           with:
             fetch-depth: 0
         # … setup, build …
-        - name: Version or publish
-          id: changesets
-          uses: changesets/action@v2
-          # … as before …
+        - name: Publish
+          id: publish
+          run: bun scripts/publish.ts   # writes the outputs to $GITHUB_OUTPUT
     close-issues:
-      needs: release
-      if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
+      needs: publish
+      if: ${{ !cancelled() && needs.publish.outputs.published == 'true' }}
       runs-on: ubuntu-latest
       permissions:
         contents: read
@@ -251,18 +251,16 @@ and the `close-issues` job of `.github/workflows/release.yml` runs it.
           continue-on-error: true
           env:
             GH_TOKEN: ${{ github.token }}
-            PUBLISHED: ${{ needs.release.outputs.published-packages }}
+            PUBLISHED: ${{ needs.publish.outputs.published-packages }}
           run: bun scripts/close-released-issues.ts --published "$PUBLISHED"
   ```
 
-  `!cancelled()` lets the job run when the release job failed after it
+  `!cancelled()` lets the job run when the publish job failed after it
   published (the outputs are still set); `continue-on-error` keeps a failure
-  here from turning the release red.
+  here from turning the publish red.
 
-  The output is `published-packages` (hyphenated) in `changesets/action@v2`,
-  built from the `git-tag` events the publish script writes to
-  `$CHANGESETS_OUTPUT`; the camel-case `publishedPackages` was `@v1`'s and is
-  empty now. The JSON goes through `env`, never into the command line, so no
+  The output is `published-packages` (hyphenated), the JSON `[{name,version}]`
+  the publish script writes to `$GITHUB_OUTPUT`. The JSON goes through `env`, never into the command line, so no
   output can inject into the shell. The script reads `GH_TOKEN`, else
   `GITHUB_TOKEN`, so a workflow that only has the latter still works. For all the published `{ name, version }` together it
   does what `issues.ts released` does, with `gh` and the token alone, and never

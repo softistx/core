@@ -8,14 +8,7 @@ Upgrading from 4.x? See [Migrating to 5.0](./docs/guide/migrating-to-5.md).
 
 ## Install
 
-`@softistx/security` is published to npm.softistx.com. Map the `@softistx`
-scope to it once, with the registry token (`NPM_REGISTRY_TOKEN`):
-
-```toml
-# bunfig.toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+`@softistx/security` is public on npmjs; a registry that proxies npmjs keeps working.
 
 ```bash
 bun add @softistx/security

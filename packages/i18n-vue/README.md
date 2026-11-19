@@ -43,12 +43,7 @@ createApp(App).use(i18n).mount('#app');
 bun add @softistx/i18n-vue vue
 ```
 
-Private, on npm.softistx.com: add the `@softistx` scope to `bunfig.toml`, with the registry token (`NPM_REGISTRY_TOKEN`):
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+Public on npmjs; a registry that proxies npmjs keeps working.
 
 
 Peers:
