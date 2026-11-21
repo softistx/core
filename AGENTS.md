@@ -301,6 +301,12 @@ throwaway bunfig that reads `$NPM_TOKEN` (nothing on disk, nothing in
 an **empty** token, sent as an `Authorization` header and answered with a 401.
 Do not introduce one.
 
+A transient npmjs failure ("Failed to save packument", a 5xx or 429 status, a
+dropped or refused connection) is retried: 3 attempts in all, waits of 10 s
+and 30 s (`scripts/publish/retry.ts`). The registry is asked again before each
+retry and once after the last attempt, so a publish that landed counts as
+published. A 401, 403, 404 or 409 is never retried.
+
 ### The build must run before typecheck and tests
 
 Every package's `exports` map points at `./dist/*`, so a workspace sibling only
@@ -865,6 +871,7 @@ The following pairs exist on purpose:
 | Both kept | Why |
 | --- | --- |
 | `scripts/newest-peers.ts` and its spec, with the "Newest peers" job in `ci.yml` | nxgt-data's copy (alxia's before it; nxgt-http and nxgt-telemetry have it too), not shared: each repository releases on its own. This copy adds `UNINSTALLED` and a spec for it; the other lines are byte for byte. Change every copy the reason applies to |
+| `scripts/publish/retry.ts` and `retry.spec.ts` | byte copies of nxgt-data's (softistx/nxgt-data#461) and nxgt-janus's (softistx/nxgt-janus#1032): the retry of a transient npmjs failure, not shared since each repository releases on its own. A fix to one belongs in the others. `package.ts` wires it in; that file and `package.retry.spec.ts` follow each repository's own `package.ts` |
 | `scripts/seaweedfs.ts` and its spec, with the "Start SeaweedFS" steps in `ci.yml` | nxgt-data's copy, not shared (this repo's tsconfig forbids `process.env.WEED_BIN`, so those lines read `process.env['WEED_BIN']`; the rest is byte for byte): each repository releases on its own. It only fetches the `weed` binary (cached under `.cache/seaweedfs`, CI keys on this file's hash); nxgt-data's specs start a gateway per file, here CI starts one on 8333 for `shared-storage`. The workflow steps are this repository's own. Raise `SEAWEEDFS_VERSION` in every copy |
 | `scripts/close-released-issues.ts`, `close-released-issues-lib.ts`, `close-released-issues-git.ts` and `close-released-issues.spec.ts` | an ordinary byte copy, as in every library repository, of the canonical files in `softistx/plugins` at `plugins/nxgt-base/scripts/issues/release/` (moved there from this repository's `plugins/nxgt-base/` on 2026-11-20 with the rest of the plugins). The `close-issues` job of `.github/workflows/publish.yml` runs it after the publish job, through its output `published-packages`. The script stands alone (only `gh`; the files import each other by relative path), so it re-implements on purpose what the plugin's `issues.ts released` runs; the canonical file is changed in `softistx/plugins` first, then every repository's copy. This repository no longer compares the two folders (the plugin folder is not here). The rows about the plugin's hook shell and its `issues.ts` lookup moved to `softistx/plugins`' `AGENTS.md` with the plugins |
 | the policy refusal brand, `POLICY_REFUSAL` in `shared-exceptions/src/policy-refusal.ts` and `POLICY_REFUSAL_BRAND` in `security/src/policy/refusal.ts`, both `Symbol.for('@softistx/security/policy-refusal')` | `@softistx/security` depends on no `@softistx/*` package (it is on npmjs, where none of them is), so it cannot import the shared one, and the shared handlers must not import `security`. A registered symbol is the same value in both. `shared-exceptions/src/policy-refusal.spec.ts` pins the shared check; `security/src/integrations/hono/policy-refusal.spec.ts` (with a copy of `isPolicyRefusal`) and `security/src/policy/graphql/refusal.spec.ts` pin the brand on what the guards throw; `shared-graphql/src/utils/errors/security-refusal.spec.ts` runs a real `applyGraphqlPolicy` refusal through both. Change both strings together, or neither recognises the other |
