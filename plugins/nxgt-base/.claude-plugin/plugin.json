@@ -1,9 +1,0 @@
-{
-	"name": "nxgt-base",
-	"displayName": "nxgt base",
-	"version": "2.0.0",
-	"description": "The one plugin every nxgt session runs with: the token-economy rule (economy), the registry of live sessions and its guards (crew), the autonomy mandate, queue loop and planning cycle (autonomy), the outdated-dependencies list, the effort-splitting and repository-script skills (workflow), and the issue loop between applications and the in-house packages (issues). One hook set, one shared hook shell; each part keeps its NXGT_*_DISABLE opt-out. Replaces nxgt-economy, nxgt-crew, nxgt-autonomy, nxgt-workflow and nxgt-issues, which remain as empty aliases.",
-	"author": {
-		"name": "softistx"
-	}
-}

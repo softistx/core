@@ -1,1 +1,0 @@
-# nxgt-base: intentionally empty. Every hook and script runs with --config pointing here, so a bunfig.toml (preload) in the repository being read is never loaded.

@@ -1,9 +1,0 @@
-{
-	"name": "nxgt-issues",
-	"version": "2.0.0",
-	"description": "Moved to nxgt-base: nxgt-issues is now the issues part of nxgt-base (its skills, agents and hooks keep working under the nxgt-base namespace). This alias is empty and only depends on nxgt-base, so an existing install or repository setting keeps resolving; use nxgt-base directly.",
-	"author": {
-		"name": "softistx"
-	},
-	"dependencies": ["nxgt-base"]
-}
