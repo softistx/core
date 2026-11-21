@@ -222,7 +222,7 @@ install); apps bump after. Tell every consumer session **"bump to
 - **A 401 from `bun install`** is the token (unset, expired, no `read:packages`,
   or a fine-grained PAT, which cannot read packages); a **404** is the same
   refusal for a private package. Check them in that order.
-- **Anonymous upstream issues** (`nxgt-issues`) assume a public repository; on a
+- **Anonymous upstream issues** (`nxgt-base` issues part) assume a public repository; on a
   private one the flow needs the owner's adaptation, not a workaround.
 
 ## Done when

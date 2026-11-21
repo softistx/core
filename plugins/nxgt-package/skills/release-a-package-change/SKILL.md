@@ -46,8 +46,7 @@ release nothing, and `changeset status` will not ask for anything.
 4. **`bun run verify:artifacts`.** Not optional, and not covered by the build —
    see below.
 5. **PR into `develop`.** CI runs all of the above plus `changeset status`.
-   When the change fixes an issue an application reported (the `nxgt-issues`
-   plugin: a `consumer-report` issue, or the SessionStart digest listed it),
+   When the change fixes an issue an application reported (the `nxgt-base` issues part: a `consumer-report` issue, or the SessionStart digest listed it),
    the PR description says `Fixes #<n>`, one line per issue — on the
    integration PR into `develop` when the work is sliced; a slice PR into a
    `feat/*` branch closes nothing. The `fix-a-reported-issue` skill has the
@@ -68,7 +67,7 @@ release nothing, and `changeset status` will not ask for anything.
    `write` and `true`. Open the PR by hand meanwhile; nothing else about the
    release changes.
 7. **Close the issues the release fixed.** When the PR said `Fixes #<n>`,
-   `publish.yml`'s `close-issues` job (nxgt-issues) runs after
+   `publish.yml`'s `close-issues` job (nxgt-base issues part) runs after
    the publish: it labels each issue `released`, closes it if still open and
    comments "Fixed in `<package>@<version>`". CI cannot message a session, so
    then, from this checkout and for **each published version**, run the
@@ -76,19 +75,19 @@ release nothing, and `changeset status` will not ask for anything.
    failed, since it is `continue-on-error`):
 
    ```bash
-   # nxgt-issues: this checkout's install, else the user one, else this checkout's own copy
+   # issues.ts: this checkout's install, else the user one, else this checkout's own copy
    dir="$(jq -r --arg p "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" \
-     '(.plugins["nxgt-issues@nxgt-core"] // []) | (map(select(.projectPath == $p)) + map(select(.scope == "user")) + .)[0].installPath // empty' \
+     '(.plugins["nxgt-base@nxgt-core"] // []) | (map(select(.projectPath == $p)) + map(select(.scope == "user")) + .)[0].installPath // empty' \
      "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json" 2>/dev/null)"
-   issues=""; [ -n "$dir" ] && issues="$dir/scripts/issues.ts"
-   [ -f "$issues" ] || issues="$(git rev-parse --show-toplevel)/plugins/nxgt-issues/scripts/issues.ts"
+   issues=""; [ -n "$dir" ] && issues="$dir/scripts/issues/issues.ts"
+   [ -f "$issues" ] || issues="$(git rev-parse --show-toplevel)/plugins/nxgt-base/scripts/issues/issues.ts"
    [ -f "$issues" ] || issues=""
    # preview first (read-only), show it to the user, then the real run
-   [ -n "$issues" ] && bun --no-env-file --config="${issues%/scripts/issues.ts}/bunfig.toml" "$issues" release-plan <package>@<version>
-   [ -n "$issues" ] && bun --no-env-file --config="${issues%/scripts/issues.ts}/bunfig.toml" "$issues" released <package>@<version>
+   [ -n "$issues" ] && bun --no-env-file --config="${issues%/scripts/issues/issues.ts}/bunfig.toml" "$issues" release-plan <package>@<version>
+   [ -n "$issues" ] && bun --no-env-file --config="${issues%/scripts/issues/issues.ts}/bunfig.toml" "$issues" released <package>@<version>
    ```
 
-   (The lookup is the one the `nxgt-issues` README documents: the install
+   (The lookup is the one the nxgt-base issues docs document: the install
    recorded in `installed_plugins.json`, never a guess in the cache; inside
    nxgt-core the checkout's own copy. nxgt-core itself now runs the CI step
    too, from `scripts/close-released-issues.ts`.)

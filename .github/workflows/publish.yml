@@ -69,7 +69,7 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   # Comments on, labels `released` and closes the issues the published versions
-  # fix (nxgt-issues). A job of its own so that `issues: write` reaches this
+  # fix (nxgt-base issues part). A job of its own so that `issues: write` reaches this
   # step only, not the job that holds NPM_TOKEN. `continue-on-error`: the
   # packages are on npmjs by now, and a failure here must not turn the publish
   # red; redo it by re-running this job of the run

@@ -84,8 +84,8 @@ For each package:
 
 - One bullet per **roadmap entry**: **bold name** — what a consumer gets,
   one sentence. A public issue link when there is one. The bold name is the
-  entry's identity: `nxgt-autonomy:plan-the-roadmap` queue items and
-  `nxgt-crew` plan announcements (`--entry`) match it exactly.
+  entry's identity: `nxgt-base:plan-the-roadmap` queue items and
+  `nxgt-base` crew-part plan announcements (`--entry`) match it exactly.
 - **Now** is what has a branch. **Next** is what the caller or `AGENTS.md`
   says follows it. **Later** is the rest that is wanted. Keep each short:
   a long **Now** is not a plan.

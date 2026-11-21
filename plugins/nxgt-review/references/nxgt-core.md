@@ -132,17 +132,17 @@ A change under `plugins/` is reviewed too:
   host is a finding too.
 - The `CLAUDE.md` plugin table out of step with `plugins/`.
 
-## `nxgt-issues`
+## `nxgt-base` issues part
 
-A change under `plugins/nxgt-issues/` is checked for what the plugin promises:
+A change under `plugins/nxgt-base/scripts/issues/` is checked for what the plugin promises:
 
 - **The scrub runs on the rendered text before any public filing.** `file` and
   `deps --file` render the body, title and comments, then `scrub()` the result
   and refuse on a hit; a new template or field that reaches GitHub without
   passing through it is a finding. Filings stay anonymous: no application name
   in a package issue or comment, names only in the private tracking issue.
-- **No network outside `scripts/lib/runner.ts`.** No `Bun.spawn`, Bun Shell (`$` templates) or
-  `fetch(` anywhere else in `lib/`, in `scripts/hooks/*.ts` or in a
+- **No network outside `scripts/issues/lib/runner.ts`.** No `Bun.spawn`, Bun Shell (`$` templates) or
+  `fetch(` anywhere else in `lib/`, in `scripts/issues/hooks/*.ts` or in a
   `*.fixtures.ts` (`no-network.spec.ts` enforces it; a fixture imports only
   `type Runner`); entry files alone build the real runner, and specs use the
   scripted fake. The runner leads its own process group per call and kills the
@@ -195,17 +195,14 @@ From the table in `AGENTS.md`:
   `ci.yml` — nxgt-data's copy plus `UNINSTALLED`, not shared.
 - `scripts/seaweedfs.ts` and its spec, with the "Start SeaweedFS" steps in
   `ci.yml` — nxgt-data's copy, not shared.
-- `plugins/{nxgt-autonomy,nxgt-crew,nxgt-economy,nxgt-docs,nxgt-issues}/scripts/lib/hook.ts`
-  — the hook shell copied in each plugin, since each installs on its own.
-- `plugins/nxgt-issues/scripts/lib/crew-registry.ts` — a read-only copy of
-  nxgt-crew's `store.ts`, `record.ts`, `settings.ts`, `liveness.ts` and
-  `system.ts` (reader, record check, knobs, liveness, pid probe); its record
-  check is looser on purpose.
-- The release side of `nxgt-issues`, written twice on purpose:
-  `plugins/nxgt-issues/scripts/release/close-released-issues.ts`,
+- `plugins/{nxgt-base,nxgt-docs}/scripts/lib/hook.ts`
+  — the hook shell copied in each of the two plugins, since each installs on its own
+  (nxgt-base's one serves its economy, crew, autonomy and issues parts).
+- The release side of the issues part, written twice on purpose:
+  `plugins/nxgt-base/scripts/issues/release/close-released-issues.ts`,
   `close-released-issues-lib.ts`, `close-released-issues-git.ts` and the spec
   (copied byte for byte into each library repository, so standalone: only `gh`,
-  nothing imported from the plugin) against `scripts/lib/release*.ts` (what
+  nothing imported from the plugin) against `scripts/issues/lib/release*.ts` (what
   `issues.ts released` runs through the plugin's runner). Their different
   behaviour is deliberate, as the `AGENTS.md` row states: the script reads the
   CHANGELOG and ranges the log up to `HEAD` (CI's release commit) and handles

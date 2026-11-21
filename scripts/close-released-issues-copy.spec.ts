@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { fileURLToPath } from 'node:url';
 
 // scripts/close-released-issues*.ts are a deliberate byte-for-byte copy of the
-// canonical files the nxgt-issues plugin ships (AGENTS.md, duplication table):
+// canonical files the nxgt-base plugin ships (its issues part) (AGENTS.md, duplication table):
 // the copy runs in publish.yml's close-issues job, where the plugin is not installed. Change the
 // canonical file first, then copy it here; this fails when the two drift. Both
 // folders are listed by glob, so a file added on one side without the other
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const PATTERN = 'close-released-issues*.ts';
 const SELF = 'close-released-issues-copy.spec.ts';
 const canonical = new URL(
-	'../plugins/nxgt-issues/scripts/release/',
+	'../plugins/nxgt-base/scripts/issues/release/',
 	import.meta.url,
 );
 const here = new URL('./', import.meta.url);

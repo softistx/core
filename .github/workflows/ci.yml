@@ -123,8 +123,8 @@ jobs:
       - name: Stop MongoDB
         if: ${{ always() }}
         run: docker rm -f "${MONGO_CONTAINER:-none}" || true
-      # The plugins' own specs — nxgt-autonomy's SessionStart hook, nxgt-crew's
-      # hooks and CLI. Outside the workspaces, so `bun run test` above never
+      # The plugins' own specs — nxgt-base's hooks (economy, crew,
+      # autonomy, workflow, issues) and CLIs. Outside the workspaces, so `bun run test` above never
       # reaches them.
       - name: Run plugin tests
         run: bun run test:plugins

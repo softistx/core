@@ -175,15 +175,17 @@ A repository commits the marketplace and the plugins it expects in
 	},
 	"enabledPlugins": {
 		"nxgt-base@nxgt-core": true,
-		"nxgt-workflow@nxgt-core": true,
+		"nxgt-monorepo@nxgt-core": true,
+		"nxgt-review@nxgt-core": true,
+		"nxgt-docs@nxgt-core": true,
 		"nxgt-package@nxgt-core": true
 	}
 }
 ```
 
-`nxgt-base` is a bundle: it has no skill of its own and depends on
-`nxgt-monorepo` (this skill), `nxgt-review`, `nxgt-docs`, `nxgt-autonomy` and
-`nxgt-economy`. Installing it installs and enables all five.
+`nxgt-base` holds the economy, crew, autonomy, workflow and issues parts and
+depends on nothing; `nxgt-monorepo` (this skill), `nxgt-review` and `nxgt-docs`
+are enabled beside it.
 
 Trusting the folder adds the marketplace, but **a plugin that is only enabled
 in a project's settings does not load until it is installed**. Installed at
