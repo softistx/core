@@ -297,13 +297,15 @@ Publishing runs in CI only: `.github/workflows/publish.yml`, with the org
 secret `NPM_TOKEN`. `scripts/publish.ts` (with `scripts/publish/`) packs each
 package once, skips a version npmjs already has, and publishes through a
 throwaway bunfig that reads `$NPM_TOKEN` (nothing on disk, nothing in
-`~/.npmrc`). A transient npmjs failure ("Failed to save packument", a 5xx or 429
-status, a dropped or refused connection) is retried: 3 attempts in all, waits
-of 10 s and 30 s (`scripts/publish/retry.ts`). The registry is asked again
-before each retry and once after the last attempt, so a publish that landed
-counts as published. A 401, 403, 404 or 409 is never retried. A `.npmrc` would be wrong here too: an unset `${VAR}` expands to
+`~/.npmrc`). A `.npmrc` would be wrong here too: an unset `${VAR}` expands to
 an **empty** token, sent as an `Authorization` header and answered with a 401.
 Do not introduce one.
+
+A transient npmjs failure ("Failed to save packument", a 5xx or 429 status, a
+dropped or refused connection) is retried: 3 attempts in all, waits of 10 s
+and 30 s (`scripts/publish/retry.ts`). The registry is asked again before each
+retry and once after the last attempt, so a publish that landed counts as
+published. A 401, 403, 404 or 409 is never retried.
 
 ### The build must run before typecheck and tests
 
