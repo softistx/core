@@ -1,13 +1,13 @@
 {
 	"extraKnownMarketplaces": {
-		"nxgt-core": {
-			"source": { "source": "github", "repo": "softistx/nxgt-core" }
+		"softistx": {
+			"source": { "source": "github", "repo": "softistx/plugins" }
 		}
 	},
 	"enabledPlugins": {
-		"nxgt-base@nxgt-core": true,
-		"nxgt-package@nxgt-core": true,
-		"nxgt-docs@nxgt-core": true,
-		"nxgt-review@nxgt-core": true
+		"nxgt-base@softistx": true,
+		"nxgt-package@softistx": true,
+		"nxgt-docs@softistx": true,
+		"nxgt-review@softistx": true
 	}
 }
