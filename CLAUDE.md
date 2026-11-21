@@ -19,8 +19,8 @@ be "cleaned up".
 (and its aliases), `nxgt-review`, `nxgt-docs`, `nxgt-ui-docs`, `nxgt-package`, `nxgt-monorepo` and `nxgt-compose` moved there from
 this repository on 2026-11-20 with their history. This repository's `.claude-plugin/marketplace.json` is a transitional
 catalogue of `git-subdir` entries pointing at them, so the `@nxgt-core` entries of existing settings keep resolving until
-`/softistx-dev:setup` moves them to `@softistx-plugins`. Enable `nxgt-base@softistx-plugins` and the others in this repository's
-committed `.claude/settings.json`.
+`/softistx-dev:setup` moves them to `@softistx-plugins`. This repository's own committed `.claude/settings.json` keeps its
+`@nxgt-core` entries until that setup moves it too.
 
 Change a plugin in `softistx/plugins`, never here. `code-reviewer`'s per-repository checks for this repository are
 `plugins/nxgt-review/references/nxgt-core.md` there. A skill that is only about this repository stays in
