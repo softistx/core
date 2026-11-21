@@ -1,8 +1,9 @@
 {
 	"name": "nxgt-economy",
-	"description": "Token economy as the default of every session: the main session runs on the strongest model, and light work is delegated to lighter ones through the Agent tool's model parameter. A SessionStart hook puts the rule in context and a PreToolUse hook on Agent reminds the session to pass a model. Changes no permission, never blocks, and NXGT_ECONOMY_DISABLE=1 turns it off.",
-	"version": "1.2.2",
+	"version": "2.0.0",
+	"description": "Moved to nxgt-base: nxgt-economy is now the economy part of nxgt-base (its skills, agents and hooks keep working under the nxgt-base namespace). This alias is empty and only depends on nxgt-base, so an existing install or repository setting keeps resolving; use nxgt-base directly.",
 	"author": {
 		"name": "softistx"
-	}
+	},
+	"dependencies": ["nxgt-base"]
 }

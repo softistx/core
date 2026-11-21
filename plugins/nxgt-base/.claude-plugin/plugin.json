@@ -1,15 +1,9 @@
 {
 	"name": "nxgt-base",
 	"displayName": "nxgt base",
-	"version": "1.2.0",
-	"description": "The plugin set every nxgt repository runs with, behind one install: the monorepo skeleton, the reviewer, the documentation agents (guides, troubleshooting, roadmap), the autonomy loop, the token-economy rule and the issue loop between applications and packages (nxgt-issues). Installed once at user scope, it is active in every project.",
-	"author": { "name": "softistx" },
-	"dependencies": [
-		"nxgt-monorepo",
-		"nxgt-review",
-		"nxgt-docs",
-		"nxgt-autonomy",
-		"nxgt-economy",
-		"nxgt-issues"
-	]
+	"version": "2.0.0",
+	"description": "The one plugin every nxgt session runs with: the token-economy rule (economy), the registry of live sessions and its guards (crew), the autonomy mandate, queue loop and planning cycle (autonomy), the outdated-dependencies list, the effort-splitting and repository-script skills (workflow), and the issue loop between applications and the in-house packages (issues). One hook set, one shared hook shell; each part keeps its NXGT_*_DISABLE opt-out. Replaces nxgt-economy, nxgt-crew, nxgt-autonomy, nxgt-workflow and nxgt-issues, which remain as empty aliases.",
+	"author": {
+		"name": "softistx"
+	}
 }

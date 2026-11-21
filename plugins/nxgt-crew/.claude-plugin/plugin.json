@@ -1,7 +1,10 @@
 {
 	"name": "nxgt-crew",
 	"displayName": "nxgt crew",
-	"version": "1.2.2",
-	"description": "Keeps parallel Claude Code sessions from stepping on each other: a shared registry of live sessions, hooks that block an edit to a file another session holds or a checkout in a worktree it uses, a /crew skill to list sessions and announce work and plans, and a session-coordinator agent that aligns releases, shared changes and roadmap plans across sessions over SendMessage.",
-	"author": { "name": "softistx" }
+	"version": "2.0.0",
+	"description": "Moved to nxgt-base: nxgt-crew is now the crew part of nxgt-base (its skills, agents and hooks keep working under the nxgt-base namespace). This alias is empty and only depends on nxgt-base, so an existing install or repository setting keeps resolving; use nxgt-base directly.",
+	"author": {
+		"name": "softistx"
+	},
+	"dependencies": ["nxgt-base"]
 }

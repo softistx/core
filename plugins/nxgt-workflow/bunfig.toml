@@ -1,1 +1,0 @@
-# nxgt-workflow: intentionally empty. The hook and the script run with --config pointing here, so a bunfig.toml (preload) in the repository being read is never loaded.

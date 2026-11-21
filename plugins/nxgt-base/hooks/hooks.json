@@ -1,0 +1,140 @@
+{
+	"description": "nxgt-base: the economy rule and its Agent reminder, the crew registry and guards, the autonomy mandate, the outdated-dependencies list and the issues loop, in one hook set. Every hook fails open and changes no permission (the crew guard denies only an edit or checkout another live session holds). Each part keeps its opt-out: NXGT_ECONOMY_DISABLE, NXGT_CREW_DISABLE, NXGT_AUTONOMY_DISABLE, NXGT_OUTDATED_DISABLE and NXGT_ISSUES_DISABLE (=1).",
+	"hooks": {
+		"SessionStart": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/economy/hooks/session-start.ts"
+						],
+						"timeout": 10
+					},
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/crew/hooks/session-start.ts"
+						],
+						"timeout": 10
+					},
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/autonomy/hooks/session-start.ts"
+						],
+						"timeout": 10
+					},
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/workflow/hooks/session-start.ts"
+						],
+						"timeout": 8
+					},
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/issues/hooks/session-start.ts"
+						],
+						"timeout": 5
+					}
+				]
+			}
+		],
+		"UserPromptSubmit": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/crew/hooks/prompt.ts"
+						],
+						"timeout": 5
+					}
+				]
+			}
+		],
+		"PreToolUse": [
+			{
+				"matcher": "Agent",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/economy/hooks/pre-agent.ts"
+						],
+						"timeout": 10
+					}
+				]
+			},
+			{
+				"matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/crew/hooks/guard.ts"
+						],
+						"timeout": 5
+					}
+				]
+			}
+		],
+		"PostToolUse": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/crew/hooks/activity.ts"
+						],
+						"async": true
+					}
+				]
+			}
+		],
+		"SessionEnd": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bun",
+						"args": [
+							"--no-env-file",
+							"--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+							"${CLAUDE_PLUGIN_ROOT}/scripts/crew/hooks/session-end.ts"
+						]
+					}
+				]
+			}
+		]
+	}
+}
