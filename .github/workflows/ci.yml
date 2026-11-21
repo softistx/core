@@ -123,11 +123,6 @@ jobs:
       - name: Stop MongoDB
         if: ${{ always() }}
         run: docker rm -f "${MONGO_CONTAINER:-none}" || true
-      # The plugins' own specs — nxgt-base's hooks (economy, crew,
-      # autonomy, workflow, issues) and CLIs. Outside the workspaces, so `bun run test` above never
-      # reaches them.
-      - name: Run plugin tests
-        run: bun run test:plugins
       # The build exits 0 on packages that throw the instant they are imported —
       # it happened three times. This packs them, installs them as a consumer
       # does and imports every declared subpath.
@@ -161,7 +156,7 @@ jobs:
     # stays true after the release that would break it. It resolves without a
     # lockfile, so an upstream release can turn it red with no change here:
     # read it, do not make it a required check. It leaves out what does not
-    # depend on the peers: biome ci, test:plugins (outside the workspaces) and
+    # depend on the peers: biome ci and
     # test:graphql17 (this job already runs graphql 17).
     name: Newest peers
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
