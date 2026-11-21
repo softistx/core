@@ -39,7 +39,7 @@ import { type Tarball, tarballProblems } from './tarball';
  *     A package self-references through its `name` and `exports`; it never
  *     needs to depend on itself.
  *   - a **package whose `publishConfig` is not exactly
- *     `{ registry: "https://registry.npmjs.org", access: "public" }`**
+ *     `{ registry: "https://registry.npmjs.org", access: "restricted" }`**
  *     (owner, 2026-11-19). `scripts/publish.ts` runs `bun publish`, which
  *     never reads the changeset config's `access`: every package is public on
  *     npmjs and nowhere else.
@@ -94,11 +94,11 @@ export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const problems: string[] = [];
 	if (
 		config?.['registry'] !== 'https://registry.npmjs.org' ||
-		config['access'] !== 'public'
+		config['access'] !== 'restricted'
 	) {
 		problems.push(
-			`${name}: publishConfig must be { registry: "https://registry.npmjs.org", access: "public" }; ` +
-				'every package is public on npmjs',
+			`${name}: publishConfig must be { registry: "https://registry.npmjs.org", access: "restricted" }; ` +
+				'every package is private on npmjs',
 		);
 	}
 	if (manifest['private'] === true) {
