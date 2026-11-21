@@ -5,9 +5,9 @@
 		}
 	},
 	"enabledPlugins": {
-		"nxgt-base@softistx": true,
-		"nxgt-package@softistx": true,
-		"nxgt-docs@softistx": true,
-		"nxgt-review@softistx": true
+		"base@softistx": true,
+		"package@softistx": true,
+		"docs@softistx": true,
+		"review@softistx": true
 	}
 }
