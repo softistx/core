@@ -1,57 +1,117 @@
 {
 	"name": "nxgt-core",
-	"description": "The skills and agents shared by the nxgt repositories — nxgt-core, nxgt-http, nxgt-data, nxgt-telemetry, nxgt-janus, nxgt-di, nxgt-graphql, nxgt-ory and nxgt-ai — authored once here rather than copied into each. An application's own conventions and references live in its plugin in softistx/plugins.",
+	"description": "Transitional catalogue: every plugin is listed from softistx/plugins (marketplace softistx-plugins), where the plugins now live. Kept only so that `@nxgt-core` entries in user and repository settings keep resolving until /softistx-dev:setup moves them to `@softistx-plugins`; a library repository's own conventions and references live there too.",
 	"owner": {
 		"name": "softistx"
 	},
 	"plugins": [
 		{
 			"name": "nxgt-workflow",
-			"source": "./plugins/nxgt-workflow"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-workflow",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-package",
-			"source": "./plugins/nxgt-package"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-package",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-docs",
-			"source": "./plugins/nxgt-docs"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-docs",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-review",
-			"source": "./plugins/nxgt-review"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-review",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-compose",
-			"source": "./plugins/nxgt-compose"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-compose",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-autonomy",
-			"source": "./plugins/nxgt-autonomy"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-autonomy",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-monorepo",
-			"source": "./plugins/nxgt-monorepo"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-monorepo",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-base",
-			"source": "./plugins/nxgt-base"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-base",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-economy",
-			"source": "./plugins/nxgt-economy"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-economy",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-crew",
-			"source": "./plugins/nxgt-crew"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-crew",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-ui-docs",
-			"source": "./plugins/nxgt-ui-docs"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-ui-docs",
+				"ref": "develop"
+			}
 		},
 		{
 			"name": "nxgt-issues",
-			"source": "./plugins/nxgt-issues"
+			"source": {
+				"source": "git-subdir",
+				"url": "https://github.com/softistx/plugins.git",
+				"path": "plugins/nxgt-issues",
+				"ref": "develop"
+			}
 		}
 	]
 }

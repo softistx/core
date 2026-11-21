@@ -1,8 +1,0 @@
-{
-	"name": "nxgt-compose",
-	"description": "Writing the docker compose of an nxgt stack: no published port in any profile, a STACK_PREFIX for the docker names and a whole hostname per service for DNS, no static address, an unauthenticated listener with no route, a dev profile with mounted sources, every host volume inside the project, and no address or route left for a shell profile to decide.",
-	"version": "1.4.3",
-	"author": {
-		"name": "softistx"
-	}
-}

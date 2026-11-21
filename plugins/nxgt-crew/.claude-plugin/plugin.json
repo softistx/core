@@ -1,7 +1,0 @@
-{
-	"name": "nxgt-crew",
-	"displayName": "nxgt crew",
-	"version": "1.2.2",
-	"description": "Keeps parallel Claude Code sessions from stepping on each other: a shared registry of live sessions, hooks that block an edit to a file another session holds or a checkout in a worktree it uses, a /crew skill to list sessions and announce work and plans, and a session-coordinator agent that aligns releases, shared changes and roadmap plans across sessions over SendMessage.",
-	"author": { "name": "softistx" }
-}
