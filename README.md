@@ -1,4 +1,4 @@
-# nxgt-core
+# core
 
 The shared `@softistx/*` packages, in one place, published **publicly to npmjs**
 (`@softistx` scope; formerly `@nxgt/*`).
