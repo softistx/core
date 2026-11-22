@@ -14,7 +14,7 @@ import type { GuardOptions } from './guard';
 import { applyGraphqlPolicy } from './resolvers';
 
 /**
- * softistx/nxgt-core#388: a refusal put the rule's reason in
+ * softistx/core#388: a refusal put the rule's reason in
  * `extensions.reason`, and a FORBIDDEN one used it as its `message`. A
  * `GraphQLError` thrown on purpose passes `createMaskError` unchanged, so the
  * reason reached the client. It now stays in the log and on the error as

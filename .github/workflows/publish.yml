@@ -1,6 +1,6 @@
 name: Publish
 
-# Canonical in softistx/nxgt-core; some repositories copy it verbatim. Change it
+# Canonical in softistx/core; some repositories copy it verbatim. Change it
 # there first, then re-copy. Keep it `biome ci`-clean under Biome 2.6 (YAML:
 # double quotes) so a copy needs no exclusion.
 

@@ -3,7 +3,7 @@
 	"changelog": [
 		"@changesets/changelog-github",
 		{
-			"repo": "softistx/nxgt-core"
+			"repo": "softistx/core"
 		}
 	],
 	"commit": false,

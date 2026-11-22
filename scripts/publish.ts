@@ -26,7 +26,7 @@
  * skipped, so a re-run after a half-done publish completes the missing
  * packages.
  *
- * One tarball (softistx/nxgt-core#444): each package is packed once with `bun pm pack`
+ * One tarball (softistx/core#444): each package is packed once with `bun pm pack`
  * into a temp directory (deleted afterwards) and `bun publish <tarball>` sends
  * that file. Two packs of one version differ in mtimes and file order, hence in
  * sha512, which broke lockfiles when a version lived on several registries; it
