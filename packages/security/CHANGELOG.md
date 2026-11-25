@@ -1,5 +1,11 @@
 # @nxgt/security
 
+## 5.0.3
+
+### Patch Changes
+
+- [#483](https://github.com/softistx/core/pull/483) [`7ea803b`](https://github.com/softistx/core/commit/7ea803bdfdfdaeb9aa899ab8e1b633ac164e2d2e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump jose, yaml and zod to their latest patch and minor versions.
+
 ## 5.0.2
 
 ### Patch Changes
