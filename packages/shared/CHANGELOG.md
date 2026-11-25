@@ -1,5 +1,14 @@
 # @nxgt/shared
 
+## 1.2.2
+
+### Patch Changes
+
+- [#483](https://github.com/softistx/core/pull/483) [`7ea803b`](https://github.com/softistx/core/commit/7ea803bdfdfdaeb9aa899ab8e1b633ac164e2d2e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump runtime dependencies to their latest patch and minor versions (mongoose 9.13, bullmq 6.7, zod 4.6, hono 4.13.22, intl-messageformat 12.2, and others).
+- Updated dependencies [[`7ea803b`](https://github.com/softistx/core/commit/7ea803bdfdfdaeb9aa899ab8e1b633ac164e2d2e)]:
+  - @softistx/shared-logging@2.1.2
+  - @softistx/shared-events@1.2.2
+
 ## 1.2.1
 
 ### Patch Changes
