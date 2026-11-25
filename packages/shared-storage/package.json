@@ -45,14 +45,14 @@
 		"@softistx/shared-exceptions": "workspace:^",
 		"@softistx/shared-logging": "workspace:^",
 		"@softistx/shared-mongo": "workspace:^",
-		"bson": "^7.3.2",
+		"bson": "^7.3.4",
 		"lodash": "^4.18.1",
 		"minio": "^8.0.7",
-		"zod": "^4.4.3"
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.4",
-		"@types/lodash": "^4.17.25"
+		"@types/bun": "^1.4.5",
+		"@types/lodash": "^4.17.27"
 	},
 	"peerDependencies": {
 		"typescript": "^6.0.3 || ^7.0.0"

@@ -43,7 +43,7 @@
 		"@softistx/i18n": "workspace:^"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.4"
+		"@types/bun": "^1.4.5"
 	},
 	"peerDependencies": {
 		"typescript": "^6.0.3 || ^7.0.0"
