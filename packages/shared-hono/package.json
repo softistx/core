@@ -53,27 +53,27 @@
 	},
 	"dependencies": {
 		"@hono/zod-validator": "^0.9.0",
-		"@modelcontextprotocol/hono": "^2.0.0",
-		"@modelcontextprotocol/server": "^2.0.0",
+		"@modelcontextprotocol/hono": "^2.0.2",
+		"@modelcontextprotocol/server": "^2.4.0",
 		"@softistx/i18n": "workspace:^",
 		"@softistx/security": "workspace:^",
 		"@softistx/shared": "workspace:^",
 		"@softistx/shared-exceptions": "workspace:^",
 		"@softistx/shared-logging": "workspace:^",
 		"@softistx/shared-mongo": "workspace:^",
-		"@upstash/redis": "^1.38.2",
+		"@upstash/redis": "^1.41.1",
 		"dataloader": "^2.2.3",
-		"hono": "^4.13.4",
-		"hono-rate-limiter": "^0.5.3",
-		"ioredis": "^6.0.0",
+		"hono": "^4.13.22",
+		"hono-rate-limiter": "^0.5.4",
+		"ioredis": "^6.1.0",
 		"lodash": "^4.18.1",
 		"openapi-fetch": "^0.17.0",
-		"zod": "^4.4.3"
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.4",
-		"@types/lodash": "^4.17.25",
-		"jose": "^6.2.9"
+		"@types/bun": "^1.4.5",
+		"@types/lodash": "^4.17.27",
+		"jose": "^6.2.18"
 	},
 	"peerDependencies": {
 		"@nxgt/ory-sdk": ">=0.1.0 <1",

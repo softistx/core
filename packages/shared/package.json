@@ -66,21 +66,21 @@
 		"@hono/zod-validator": "^0.9.0",
 		"@softistx/shared-events": "workspace:^",
 		"@softistx/shared-logging": "workspace:^",
-		"@types/nodemailer": "^8.0.1",
-		"bullmq": "^6.1.1",
-		"camelcase-keys": "^10.0.2",
+		"@types/nodemailer": "^8.0.2",
+		"bullmq": "^6.7.10",
+		"camelcase-keys": "^10.0.3",
 		"croner": "^10.0.1",
-		"handlebars": "^4.7.9",
-		"hono": "^4.13.4",
+		"handlebars": "^4.7.10",
+		"hono": "^4.13.22",
 		"lodash": "^4.18.1",
-		"mongoose": "9.9.2",
+		"mongoose": "9.13.1",
 		"nodemailer": "^9.0.5",
 		"snakecase-keys": "^9.0.2",
-		"zod": "^4.4.3"
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.4",
-		"@types/lodash": "^4.17.25"
+		"@types/bun": "^1.4.5",
+		"@types/lodash": "^4.17.27"
 	},
 	"peerDependencies": {
 		"typescript": "^6.0.3 || ^7.0.0"
