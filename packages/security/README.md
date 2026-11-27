@@ -4,6 +4,8 @@ A YAML/JSON rules engine for REST and GraphQL. The core (`policy`) is
 framework-agnostic; Hono and GraphQL glue live on their own subpaths so a
 REST-only consumer never pulls `graphql`.
 
+**The policy engine continues in limix.** `@softistx/security` 5 takes security fixes only. New work on rules goes to [`@softistx/limix`](https://github.com/softistx/limix/blob/develop/packages/limix/README.md), with [`@softistx/limix-graxia`](https://github.com/softistx/limix/blob/develop/packages/limix-graxia/README.md) for GraphQL and [`@softistx/limix-alxia`](https://github.com/softistx/limix/blob/develop/packages/limix-alxia/README.md) for alxia. The [migration guide](https://github.com/softistx/limix/blob/develop/packages/limix/docs/migrating-from-security.md) gives each change with the 5.x code and the limix code, and a Hono recipe. Unlike `@softistx/security`, limix is on npmjs with restricted access: installing it needs a token that can read the `@softistx` scope. `@softistx/security/gateway` has no limix counterpart yet and stays here.
+
 Upgrading from 4.x? See [Migrating to 5.0](./docs/guide/migrating-to-5.md).
 
 ## Install

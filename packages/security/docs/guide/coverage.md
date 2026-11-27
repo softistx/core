@@ -1,5 +1,7 @@
 # Coverage: which operations do the rules name?
 
+> 5.x takes security fixes only; the policy engine continues in `@softistx/limix` ([migration guide](https://github.com/softistx/limix/blob/develop/packages/limix/docs/migrating-from-security.md)).
+
 A rules file protects what it names. Whether it names everything is a question
 for a test, not for a review. `coverage()` answers it for REST and GraphQL with
 one report, from the subpath `@softistx/security/policy/coverage`, which imports

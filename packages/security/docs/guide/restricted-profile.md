@@ -1,5 +1,8 @@
 # Restricted profile and `PolicySource`
 
+> 5.x takes security fixes only; the policy engine continues in `@softistx/limix` ([migration guide](https://github.com/softistx/limix/blob/develop/packages/limix/docs/migrating-from-security.md)).
+> limix 1.0 has no restricted profile yet.
+
 The building block for rules that arrive from elsewhere. `policyGuard` and
 `applyGraphqlPolicy` accept a `PolicySource`, and
 [`remotePolicy()`](./remote-policy.md) is a source that pulls signed rules.
