@@ -24,7 +24,7 @@ repository is the single copy.
 | `@softistx/shared-events` | Event payloads and BullMQ queue plumbing |
 | `@softistx/shared-hono` | Hono app factory, auth, `openapi-fetch`, MCP |
 | `@softistx/shared-graphql` | Yoga / federation, shared SDL, `@permission`, `@authenticated(type:)` |
-| `@softistx/security` | Policy engine — REST and GraphQL evaluators |
+| `@softistx/security` | Policy engine — REST and GraphQL evaluators (security fixes only; succeeded by [`@softistx/limix`](https://github.com/softistx/limix)) |
 
 Each package's `README.md` is its page on the registry: what it is, which subpaths it
 exports, how to use it, and what will bite a consumer. Read that page, not

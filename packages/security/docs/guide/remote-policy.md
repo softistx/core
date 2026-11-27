@@ -1,5 +1,7 @@
 # Remote policy
 
+> 5.x takes security fixes only; the policy engine continues in `@softistx/limix` ([migration guide](https://github.com/softistx/limix/blob/develop/packages/limix/docs/migrating-from-security.md)).
+
 `remotePolicy()` from `@softistx/security/policy/remote` is a
 [`PolicySource`](./restricted-profile.md) that pulls signed rules, and the
 guards take it directly ([Using it in the guards](#using-it-in-the-guards)).
