@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/dns",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"description": "Manage DNS records at a hosting provider from code: a DnsProvider interface (no delete) and a Cloudflare implementation.",
 	"license": "MIT",
 	"type": "module",

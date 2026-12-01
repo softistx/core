@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/i18n",
-	"version": "3.2.2",
+	"version": "3.2.3",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
