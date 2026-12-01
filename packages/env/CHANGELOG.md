@@ -1,5 +1,11 @@
 # @nxgt/env
 
+## 0.3.2
+
+### Patch Changes
+
+- [`b7d1d42`](https://github.com/softistx/core/commit/b7d1d4265581de1ad25644ea373afc899a3c258c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Publish the package publicly on npmjs: `publishConfig.access` is now `public` and the repository is open source.
+
 ## 0.3.1
 
 ### Patch Changes
