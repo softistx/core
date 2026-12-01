@@ -332,9 +332,8 @@ any of it.
 ### CI runs on the runner `CI_RUNNER_LIBS` names
 
 Every job has `runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}`.
-The org variable names the vps runner (`["self-hosted","Linux","X64","vps"]`) since
-2026-11-05: the repository is private and its GitHub-hosted minutes are used up
-(owner rule: light CI runs on the vps). Never write a fixed `ubuntu-latest` or
+The org variable may name a self-hosted runner (a JSON array of labels); it
+falls back to `ubuntu-latest`. Never write a fixed `ubuntu-latest` or
 `self-hosted` in `runs-on`. The runner is shared, so the setup action installs
 Node 24 and Bun itself and no job uses a `services:` container on a fixed port.
 
