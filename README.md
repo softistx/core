@@ -15,6 +15,7 @@ repository is the single copy.
 | `@softistx/shared-logging` | Winston logger, Hono request logging |
 | `@softistx/shared-openapi` | Shared OpenAPI 3.2 components and codegen |
 | `@softistx/dns` | A `DnsProvider` interface and a Cloudflare implementation: find a zone, list, create and update records, no delete |
+| `@softistx/web-push` | Send Web Push: VAPID, `aes128gcm` encryption with Web Crypto, typed outcomes, an endpoint check and test helpers |
 | `@softistx/i18n` | Message catalogues, ICU formatting, `LocaleKey` |
 | `@softistx/i18n-vue` | Checked ICU catalogues, `t` typed in Vue templates, a reactive locale, a Vite plugin and a Nuxt module |
 | `@softistx/shared` | Domain types, the two principal shapes, helpers |

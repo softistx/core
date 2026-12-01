@@ -1,0 +1,55 @@
+{
+	"name": "@softistx/web-push",
+	"version": "0.0.0",
+	"description": "Send Web Push from a server: VAPID (RFC 8292), aes128gcm encryption (RFC 8291) with Web Crypto only, typed outcomes, endpoint check, test helpers.",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"docs",
+		"README.md",
+		"package.json",
+		"LICENSE"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./testing": {
+			"types": "./dist/testing/index.d.ts",
+			"import": "./dist/testing/index.js",
+			"default": "./dist/testing/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/core.git",
+		"directory": "packages/web-push"
+	},
+	"publishConfig": {
+		"registry": "https://registry.npmjs.org",
+		"access": "restricted"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"typecheck": "tsc --noEmit",
+		"test": "bun test src"
+	},
+	"nxgt": {
+		"entrypoints": [
+			"src/index.ts",
+			"src/testing/index.ts"
+		]
+	},
+	"devDependencies": {
+		"@types/bun": "^1.4.5"
+	},
+	"peerDependencies": {
+		"typescript": "^6.0.3 || ^7.0.0"
+	}
+}
