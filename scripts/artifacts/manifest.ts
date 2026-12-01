@@ -39,10 +39,11 @@ import { type Tarball, tarballProblems } from './tarball';
  *     A package self-references through its `name` and `exports`; it never
  *     needs to depend on itself.
  *   - a **package whose `publishConfig` is not exactly
- *     `{ registry: "https://registry.npmjs.org", access: "restricted" }`**
+ *     `{ registry: "https://registry.npmjs.org", access: "restricted" | "public" }`**
  *     (owner, 2026-11-19). `scripts/publish.ts` runs `bun publish`, which
- *     never reads the changeset config's `access`: every package is public on
- *     npmjs and nowhere else.
+ *     never reads the changeset config's `access`: it is given each package's
+ *     own `publishConfig.access`. Every package is restricted on npmjs except
+ *     the ones the owner made public (2026-12-01: `@softistx/i18n-vue`).
  *   - a **license other than MIT, or no `LICENSE` in the tarball**. npm only
  *     ships the `LICENSE` in the package's own directory, never the root's.
  *   - a **`files` entry the tarball does not hold**. npm skips an entry that
@@ -85,7 +86,7 @@ export async function manifestProblems(
 	return problems;
 }
 
-/** A package whose `publishConfig` does not send it, public, to npmjs. */
+/** A package whose `publishConfig` does not send it to npmjs, with a known access. */
 export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const name = manifest['name'] as string;
 	const config = manifest['publishConfig'] as
@@ -94,11 +95,11 @@ export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const problems: string[] = [];
 	if (
 		config?.['registry'] !== 'https://registry.npmjs.org' ||
-		config['access'] !== 'restricted'
+		(config['access'] !== 'restricted' && config['access'] !== 'public')
 	) {
 		problems.push(
-			`${name}: publishConfig must be { registry: "https://registry.npmjs.org", access: "restricted" }; ` +
-				'every package is private on npmjs',
+			`${name}: publishConfig must be { registry: "https://registry.npmjs.org", access: "restricted" | "public" }; ` +
+				'every package is published to npmjs only',
 		);
 	}
 	if (manifest['private'] === true) {
