@@ -42,8 +42,7 @@ import { type Tarball, tarballProblems } from './tarball';
  *     `{ registry: "https://registry.npmjs.org", access: "restricted" | "public" }`**
  *     (owner, 2026-11-19). `scripts/publish.ts` runs `bun publish`, which
  *     never reads the changeset config's `access`: it is given each package's
- *     own `publishConfig.access`. Every package is restricted on npmjs except
- *     the ones the owner made public (2026-12-01: `@softistx/i18n-vue`).
+ *     own `publishConfig.access`. Every package is public on npmjs.
  *   - a **license other than MIT, or no `LICENSE` in the tarball**. npm only
  *     ships the `LICENSE` in the package's own directory, never the root's.
  *   - a **`files` entry the tarball does not hold**. npm skips an entry that

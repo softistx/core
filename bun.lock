@@ -55,7 +55,7 @@
     },
     "packages/i18n-vue": {
       "name": "@softistx/i18n-vue",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "dependencies": {
         "@formatjs/icu-messageformat-parser": "3.5.23",
         "intl-messageformat": "12.2.1",
