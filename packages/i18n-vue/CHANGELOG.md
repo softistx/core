@@ -1,5 +1,11 @@
 # @nxgt/i18n-vue
 
+## 0.5.3
+
+### Patch Changes
+
+- [#489](https://github.com/softistx/core/pull/489) [`d7e97c9`](https://github.com/softistx/core/commit/d7e97c9edf01a8acbbb08e80fc63b1f5ccf67813) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Publish the package publicly on npmjs (`publishConfig.access: "public"`); it stays MIT-licensed.
+
 ## 0.5.2
 
 ### Patch Changes
