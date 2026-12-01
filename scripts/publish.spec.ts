@@ -214,8 +214,9 @@ describe('publish', () => {
 });
 
 describe('publishFlags', () => {
-	test('every package publishes public', () => {
+	test('a package publishes restricted unless it says public', () => {
 		expect(publishFlags(false)).toEqual(['--access', 'restricted']);
+		expect(publishFlags(false, 'public')).toEqual(['--access', 'public']);
 	});
 
 	test('a dry run adds --dry-run', () => {
