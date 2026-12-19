@@ -1,5 +1,14 @@
 # @nxgt/shared-mongo
 
+## 1.3.4
+
+### Patch Changes
+
+- [#497](https://github.com/softistx/core/pull/497) [`a657644`](https://github.com/softistx/core/commit/a6576442f6567c95ab635f8e42ea1b760ecb61f9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump runtime dependencies to their latest patch and minor versions (jose, bullmq, bunqueue, ioredis, graphql-ws, ws, bson, mongoose, intl-messageformat, snakecase-keys, @modelcontextprotocol/server, @apollo/subgraph).
+- Updated dependencies [[`a657644`](https://github.com/softistx/core/commit/a6576442f6567c95ab635f8e42ea1b760ecb61f9)]:
+  - @softistx/i18n@3.2.4
+  - @softistx/shared@1.2.4
+
 ## 1.3.3
 
 ### Patch Changes
@@ -37,12 +46,13 @@
 ### Minor Changes
 
 - [#356](https://github.com/softistx/nxgt-core/pull/356) [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The package moved from `@nxgt/shared-mongo` (npm) to `@softistx/shared-mongo` on GitHub Packages, private. Nothing in the API changed: replace `@nxgt/shared-mongo` with `@softistx/shared-mongo` in your imports and `package.json`, and add the `@softistx` scope to `bunfig.toml` with a token that has `read:packages`:
-  
+
   ```toml
   [install.scopes]
   "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
   ```
-   `@nxgt/shared-mongo` gets no new version.
+
+  `@nxgt/shared-mongo` gets no new version.
 
 ### Patch Changes
 
@@ -115,15 +125,14 @@
 ### Patch Changes
 
 - [#202](https://github.com/softistx/nxgt-core/pull/202) [`d1fb6a1`](https://github.com/softistx/nxgt-core/commit/d1fb6a1f0c41b2edda591ffaa33b1a90580a67b9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix the statics of the soft-delete plugin. This affects models that apply the soft-delete plugin, which the package does not export yet (it is neither exported nor in `MONGOOSE_PLUGINS`), so no consumer can reach these today.
-  
   - `aggregate`, `aggregateDeleted` and `aggregateWidthDeleted` no longer throw. Their overrides pushed the caller's arguments onto the model instead of onto their own argument list, so every call threw `TypeError: Cannot assign to read only property 'length'` before reaching the server, and they read their arguments as one stage each (mongoose 4's shape), so the caller's pipeline would have been dropped even with the push fixed. They now take mongoose's `(pipeline, options)`.
   - `aggregate` adds `$match: { deleted: { $ne: true } }` and `aggregateDeleted` adds `$match: { deleted: { $eq: true } }` at the head of the pipeline, or right after a stage that must stay first (`$geoNear`, `$search`, `$searchMeta`, `$vectorSearch`). The condition is folded into a `$match` already in that place unless that one names `deleted`, in which case it goes in as a separate stage: a caller's own condition on `deleted` is kept, not overwritten. The caller's pipeline array and stages are no longer mutated.
   - `aggregateWidthDeleted` passes the pipeline through unfiltered. It used to inject `$match: { deleted: undefined }`, which the driver sends as `null` and which would have excluded every document carrying a `deleted` field.
   - **Behaviour change:** `findDeleted` and `countDocumentsDeleted` now return and count the deleted documents only. They built the `deleted: true` filter and then passed the caller's original arguments instead, so they returned and counted every document matching the caller's filter, deleted or not.
 
 - [#203](https://github.com/softistx/nxgt-core/pull/203) [`37f4863`](https://github.com/softistx/nxgt-core/commit/37f4863da7587f66d4e4d2634d6a3e84e3497f4c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Make the paginators' `deleted` option include deleted documents when asked to. This affects models that apply the soft-delete plugin, which the package does not export yet (it is neither exported nor in `MONGOOSE_PLUGINS`), so no consumer can reach this today.
-  
-  The option was typed `'Deleted' | 'WidthDeleted'`, a misspelling: `paginate`, `paginateOffset` and `cursorPaginate` looked up `findWidthDeleted` and `countDocumentsWidthDeleted`, which the plugin never registered, and silently fell back to `find` and `countDocuments`, so `deleted: 'WidthDeleted'` returned only the documents that were *not* deleted. The option now accepts `'WithDeleted'`, matching the `findWithDeleted` / `countDocumentsWithDeleted` statics. `'WidthDeleted'` is still accepted and now behaves like `'WithDeleted'`, so a caller passing it will now also receive deleted documents, which is what the option asked for. It is deprecated, but only the exported `WidthDeleted` type name carries `@deprecated`: a `'WidthDeleted'` literal is accepted, not flagged by editors. The option's type is exported as `SoftDeleteScope`. The plugin also registers `aggregateWithDeleted`, the consistently named form of `aggregateWidthDeleted`, which remains as an alias.
+
+  The option was typed `'Deleted' | 'WidthDeleted'`, a misspelling: `paginate`, `paginateOffset` and `cursorPaginate` looked up `findWidthDeleted` and `countDocumentsWidthDeleted`, which the plugin never registered, and silently fell back to `find` and `countDocuments`, so `deleted: 'WidthDeleted'` returned only the documents that were _not_ deleted. The option now accepts `'WithDeleted'`, matching the `findWithDeleted` / `countDocumentsWithDeleted` statics. `'WidthDeleted'` is still accepted and now behaves like `'WithDeleted'`, so a caller passing it will now also receive deleted documents, which is what the option asked for. It is deprecated, but only the exported `WidthDeleted` type name carries `@deprecated`: a `'WidthDeleted'` literal is accepted, not flagged by editors. The option's type is exported as `SoftDeleteScope`. The plugin also registers `aggregateWithDeleted`, the consistently named form of `aggregateWidthDeleted`, which remains as an alias.
 
 ## 1.1.9
 
@@ -150,14 +159,12 @@
 ### Patch Changes
 
 - [#183](https://github.com/softistx/nxgt-core/pull/183) [`750a1f7`](https://github.com/softistx/nxgt-core/commit/750a1f7a447d5c558b16ab021a612ad6ce3aedd7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Declarations changed when the repository's TypeScript config became strict (`exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `noImplicitOverride`, `noImplicitReturns`, `noUnused*`, `useDefineForClassFields`). Every change is a widening of an input type or a narrowing of an output that was always set; none breaks a consumer:
-  
   - `@nxgt/security`: `KetoRung.message`, `KetoDeps.evaluatePermissions` and `KetoDeps.subject` accept an explicit `undefined`.
   - `@nxgt/shared`: `assign()` takes sources whose properties may be an explicit `undefined`, which it already skipped.
   - `@nxgt/shared-exceptions`: `CustomException#debugMessage` is typed `string | null | undefined`.
   - `@nxgt/shared-mongo`: every `VALIDATORS.*` result types `message` as a function, not `... | undefined`, since it was always set; the inferred schema-definition types of `audit.model` and `postal-address.model` lose a redundant `| undefined`.
-  
+
   Two behaviour notes, both invisible to a typed consumer:
-  
   - `@nxgt/shared-mongo` and `@nxgt/shared-exceptions` emit their classes with define semantics (`CustomException`, `MongoCrudService`, `MigrationRunner`, and the `*PaginationOptions` classes), so a field declared without an initialiser is now an own key holding `undefined`. `Object.keys(new OffsetPaginationOptions())` is `['filter', 'sort', 'page', 'size']` where it was `[]`.
   - `@nxgt/security`'s `compilePolicy` omits `global`, `graphql` and `compiledExpression` instead of setting them to `undefined`; every reader uses `?.` or a truthiness test.
 - Updated dependencies [[`750a1f7`](https://github.com/softistx/nxgt-core/commit/750a1f7a447d5c558b16ab021a612ad6ce3aedd7)]:
@@ -188,7 +195,7 @@
 ### Patch Changes
 
 - [#57](https://github.com/softistx/nxgt-core/pull/57) [`1154ac6`](https://github.com/softistx/nxgt-core/commit/1154ac642f4a0dd843f78f7637150b0fa7ec87dc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship complete npm pages for every package.
-  
+
   Each README now has the same shape — what it is, install, subpaths, usage,
   then the traps — and covers the public API a consumer actually imports,
   not just the one-line summary. `@nxgt/security` keeps the engine, keto,
@@ -196,7 +203,7 @@
   paths and the Oathkeeper paragraph that no longer name anything.
 
 - [#54](https://github.com/softistx/nxgt-core/pull/54) [`4551db1`](https://github.com/softistx/nxgt-core/commit/4551db1fcde486ff3c4d8fc47763d2affd09625a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship READMEs that name the traps, not just the install.
-  
+
   `@nxgt/shared-mongo` now says the REST and GraphQL filter helpers share
   names with incompatible meanings (`buildArrayFilter` is exact-match vs
   `$in`). `@nxgt/shared-storage` now says `createLazyStorage` must be a
@@ -216,14 +223,14 @@
 ### Patch Changes
 
 - [#17](https://github.com/softistx/nxgt-core/pull/17) [`f1829a2`](https://github.com/softistx/nxgt-core/commit/f1829a2f2284e216a7f786e5d3698c4743797a1a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Write a real README for every package.
-  
+
   The README is in `files`, so it is the package's page on npmjs — the first
   thing anyone outside these repositories reads. Ten of the twelve shipped the
   `bun init` boilerplate ("To run: `bun run src/index.ts`", which is not how a
   library is used), and five of those carried the **wrong package name** in the
   heading: `@nxgt/shared-logging` announced itself as `@nxgt/shared`,
   `@nxgt/shared-graphql` as `@nxgt/shared-exceptions`.
-  
+
   Each now says what the package is, tables its subpaths, and names what will
   bite a consumer — `SHARED_SCHEMA_PATH` rather than a path into `src/`, `code`
   against `errorCode`, why mongoose must be imported from `@nxgt/shared-mongo`,
@@ -239,14 +246,14 @@
 ### Patch Changes
 
 - [#14](https://github.com/softistx/nxgt-core/pull/14) [`c3b40bd`](https://github.com/softistx/nxgt-core/commit/c3b40bddd24a0843d4e1826935c66a378100e98e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Depend on siblings by range, not by exact version.
-  
+
   `workspace:*` publishes as the exact version, so `@nxgt/shared-hono@1.0.2`
   demanded `@nxgt/shared-mongo@1.0.0` while the consuming app's own `^1.0.0`
   resolved to `1.1.0`. Both landed in the tree, each registered the `Audit` and
   `Migration` Mongoose models, and the second threw `OverwriteModelError` — 52
   failing specs in nxgt-federation, and two copies of the package in
   the consumer monorepo already.
-  
+
   Internal dependencies are now `workspace:^`, which publishes as a caret range
   and dedupes. `verify-artifacts.ts` fails on an exact sibling pin so this cannot
   come back.
@@ -261,13 +268,13 @@
 ### Minor Changes
 
 - [#12](https://github.com/softistx/nxgt-core/pull/12) [`d7e75d4`](https://github.com/softistx/nxgt-core/commit/d7e75d47e01aedb9106c946c730b0ef6c36a691d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Let a service say which principal shape it is given.
-  
+
   `MongoCrudService` hard-coded `Principal`, the caller as the gateway's
   `X-User-*` headers describe them. federation's services are handed
   `TokenPrincipal`, the caller as the access token describes them, and read `uid`
   and `sub` off it — fields `Principal` does not have. The two shapes were kept
   side by side on purpose during the merge; the constructor quietly picked one.
-  
+
   It now takes a fourth type parameter, `P extends Principal | TokenPrincipal`,
   defaulting to `Principal` so nothing that compiles today changes.
 
