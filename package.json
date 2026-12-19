@@ -23,16 +23,16 @@
 		"nxgt:outdated": "bun run scripts/check-nxgt-versions.ts"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.5.15",
+		"@biomejs/biome": "^2.6.11",
 		"@changesets/changelog-github": "^1.0.1",
-		"@changesets/cli": "^3.0.3",
+		"@changesets/cli": "^3.2.0",
 		"@nxgt/ory-sdk": "^0.2.0",
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"stx-sdk": "^1.1.0",
 		"typescript": "~6.0.3"
 	},
 	"overrides": {
 		"typescript": "~6.0.3"
 	},
-	"packageManager": "bun@1.4.5"
+	"packageManager": "bun@1.5.0"
 }

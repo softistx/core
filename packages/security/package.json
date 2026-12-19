@@ -109,14 +109,14 @@
 	},
 	"dependencies": {
 		"@graphql-tools/utils": "^12.0.0",
-		"jose": "^6.2.18",
+		"jose": "^6.3.1",
 		"path-to-regexp": "^8.4.2",
 		"yaml": "^2.9.1",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@nxgt/ory-sdk": ">=0.1.0 <1",
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"graphql": "^17.1.0",
 		"hono": "^4.13.4"
 	},
