@@ -1,5 +1,16 @@
 # @nxgt/shared-graphql
 
+## 3.5.4
+
+### Patch Changes
+
+- [#497](https://github.com/softistx/core/pull/497) [`a657644`](https://github.com/softistx/core/commit/a6576442f6567c95ab635f8e42ea1b760ecb61f9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump runtime dependencies to their latest patch and minor versions (jose, bullmq, bunqueue, ioredis, graphql-ws, ws, bson, mongoose, intl-messageformat, snakecase-keys, @modelcontextprotocol/server, @apollo/subgraph).
+- Updated dependencies [[`a657644`](https://github.com/softistx/core/commit/a6576442f6567c95ab635f8e42ea1b760ecb61f9)]:
+  - @softistx/i18n@3.2.4
+  - @softistx/security@5.0.5
+  - @softistx/shared@1.2.4
+  - @softistx/shared-mongo@1.3.4
+
 ## 3.5.3
 
 ### Patch Changes
@@ -55,12 +66,13 @@
 ### Minor Changes
 
 - [#356](https://github.com/softistx/nxgt-core/pull/356) [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The package moved from `@nxgt/shared-graphql` (npm) to `@softistx/shared-graphql` on GitHub Packages, private. Nothing in the API changed: replace `@nxgt/shared-graphql` with `@softistx/shared-graphql` in your imports and `package.json`, and add the `@softistx` scope to `bunfig.toml` with a token that has `read:packages`:
-  
+
   ```toml
   [install.scopes]
   "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
   ```
-   `@nxgt/shared-graphql` gets no new version.
+
+  `@nxgt/shared-graphql` gets no new version.
 
 ### Patch Changes
 
@@ -126,7 +138,7 @@
 ### Patch Changes
 
 - [#237](https://github.com/softistx/nxgt-core/pull/237) [`38699bd`](https://github.com/softistx/nxgt-core/commit/38699bdd0c78f2a07f4877c6e1cd26b668c35f6f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createFormatError(translate, true)` hides internal detail from the client in production: an unexpected error — a plain `Error` a resolver threw, or anything thrown that is not an `Error` — answers `Unexpected error.` with `INTERNAL_SERVER_ERROR`, keeping its `path` and `locations`, as `createMaskError` masks it under Yoga; and no error carries `extensions.debugMessage` or `extensions.stacktrace`. Outside production, what a client receives is unchanged. Security note: an Apollo server that passes `production` should be upgraded, so that no error message meant for the server reaches its clients.
-  
+
   `createFormatError` is now typed as returning the function itself, never `undefined`, so `new ApolloServer({ formatError: createFormatError(...) })` compiles under `exactOptionalPropertyTypes`.
 
 - [#237](https://github.com/softistx/nxgt-core/pull/237) [`621331f`](https://github.com/softistx/nxgt-core/commit/621331fc7ff9fde2ab0fafb7b3bb8c1b9b008241) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createMaskError` no longer sends a `CustomException`'s `debugMessage` to the client unless Yoga's `isDev` is on: in production (`isDev` false) the answer carries the code, the status and the translated message only, as `createFormatError` does. An outage's `debugMessage` follows the same rule, and `useOryAuth` throws it during context building as a finished `GraphQLError` with no `originalError`, which any `maskError` passes through unchanged, so it decides where it is thrown and adds it only when `NODE_ENV` is `development`. `serviceUnavailableError(error, debug = false)`, which is public, used to always add `debugMessage`; it now does so only when `debug` is true. Yoga does not derive `isDev` from `NODE_ENV` for a custom `maskError`: pass `maskedErrors: { maskError, isDev: process.env.NODE_ENV === 'development' }` to get `debugMessage` in development.
@@ -146,7 +158,7 @@
 ### Patch Changes
 
 - [#183](https://github.com/softistx/nxgt-core/pull/183) [`46d6137`](https://github.com/softistx/nxgt-core/commit/46d61372f3551c97bc6dd9be93b011a792cd4845) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `useOryAuth()` and `useAuth()` still write `user`, `claims` and `token` as explicit keys, `undefined` included, so a request with no credential clears a `user`, `claims` or `token` the app's context factory set (Envelop merges `extendContext` with `Object.assign`, and Yoga runs the context factory before plugins). To allow that under `exactOptionalPropertyTypes`, `GraphQLBaseContext`, `PrincipalContext`, `OryContext#claims` and `resolveOryPrincipal`'s result now type `user`, `claims` and `token` as `T | undefined`. Without `exactOptionalPropertyTypes` this changes nothing. With it, code that assigns one of these types to a shape whose `user`, `claims` or `token` is `?: T` must add `| undefined` there; a plugin calling `extendContext({ user: undefined })` now compiles.
-  
+
   `toPrincipal` (exported) now omits `username`, `clientId`, `scope` and `exp` instead of setting them to `undefined`; `readPermissions`/`permissionArgs` (`message`), `scopeOf` (`namespaces`) and `guardField` (`subscribe`) omit keys the same way; and `mask-error` passes `nodes ?? null`.
 - Updated dependencies [[`750a1f7`](https://github.com/softistx/nxgt-core/commit/750a1f7a447d5c558b16ab021a612ad6ce3aedd7)]:
   - @nxgt/security@4.2.1
@@ -174,7 +186,7 @@
 ### Patch Changes
 
 - [#164](https://github.com/softistx/nxgt-core/pull/164) [`91261fd`](https://github.com/softistx/nxgt-core/commit/91261fd32566bfbdab1894bb2508a15777a9cede) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@nxgt/security/gateway`: `gatewaySecret`, `requireGatewayTrust`, `assertGatewaySecret`, `GATEWAY_SECRET_HEADER` and the `GatewayTrust` types — the one definition of "which gateway may name the caller". `@nxgt/shared-graphql` and `@nxgt/shared-hono` both re-export `gatewaySecret`, `GATEWAY_SECRET_HEADER` and the types, and each wraps `requireGatewayTrust` in a `requireGatewayTrust(options, caller)` of its own, so a gateway's secret means the same thing to a REST and a GraphQL service. The subpath imports nothing.
-  
+
   `@nxgt/shared-graphql` now re-exports it rather than carrying its own copy. Its exports, their behaviour and their error messages are unchanged.
 - Updated dependencies [[`91261fd`](https://github.com/softistx/nxgt-core/commit/91261fd32566bfbdab1894bb2508a15777a9cede)]:
   - @nxgt/security@4.2.0
@@ -184,7 +196,6 @@
 ### Major Changes
 
 - [#162](https://github.com/softistx/nxgt-core/pull/162) [`a0bc3e3`](https://github.com/softistx/nxgt-core/commit/a0bc3e3fc38544037f98438e3c06012a1d3e908b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - 3.0: the caller comes only from a verified source, `@check` is gone, and every denial is a `GraphQLError` with its status. Every break has a before and after in [Migrating to 3.0](https://github.com/softistx/nxgt-core/blob/develop/packages/shared-graphql/docs/guide/migrating-to-3.md).
-  
   - **Security — `useAuth()` and `extractJwtPlugin` no longer trust the request body.** They copied the caller from the GraphQL request's `extensions`, which any client writes, so a client reaching a service directly could name itself anyone. Both now take `{ trustedGateway }` and read `extensions` only for a request it vouches for; `gatewaySecret({ secret, header? })` is the stock proof (a header compared in constant time, `x-gateway-secret` by default, a secret of at least 16 characters). **Without a `trustedGateway`, both throw a `TypeError` when called.** **`extractJwtPlugin` is now a function**: `plugins: [extractJwtPlugin({ trustedGateway })]`. **It no longer logs the payload.** **A `user` / `payload` without a non-empty string `sub` is ignored.** **Over WebSocket, `useAuth()` reads no caller** — resolve it per connection with `resolveWsUser`. An API that resolves its own callers uses `useOryAuth(ory)`.
   - **`@check` is removed**, with `CHECK_DIRECTIVE_SDL`, `graphql/directives/check.graphqls`, `readChecks`, `readRequirements`, `CheckArgs` and `CheckDenial` (now `FieldPermission` and `PermissionDenial`). **`KETO_DIRECTIVES_SDL` is `@permission` alone.** **A field still carrying a `@check` of 2.x's shape is refused at build**, naming the field. **The mistakes 2.x only warned about on a `@check`** — an argument the field does not declare, a guard on an interface field — **are `TypeError`s**, as they are for `@permission`.
   - **`@authenticated` takes `type: [String!]`** and is enforced by the new `useAuthenticated()` / `applyAuthenticated()`: no caller is `UNAUTHENTICATED` (401), a caller of a type `type:` does not name is `FORBIDDEN` (403); the field's, its type's and its interfaces' directives are AND-ed, a guarded scalar or enum guards every field returning it, and a subscription is refused before its stream opens; `type: []`, an unknown type and disjoint restrictions are refused at build. **`SHARED_TYPE_DEFS` declares `@authenticated(type: [String!])`.** Federation's own argument-less `@authenticated`, which a subgraph imports, is read as "any caller", so `FEDERATION_DIRECTIVES` keeps federation's shape. New: `AUTHENTICATED_DIRECTIVE_SDL`, `CALLER_TYPES`.
@@ -193,7 +204,7 @@
   - **`@nxgt/ory-sdk` peered `>=0.1.0 <1`**; every published version is still inside it.
   - **`graphql` peered `^16.9.0 || ^17.0.0`** (was `^16.4.2 || ^17.0.0`).
   - **`sandboxExpolorer` renamed `sandboxExplorer`**, with no alias.
-  
+
   `applyKetoChecks` and `applyAuthenticated` mark the fields they guard and leave a marked field alone, so `useKetoChecks` and `useAuthenticated` settle beside each other in either order, `@authenticated` is checked before `@permission` on a field carrying both, and a merged schema's unguarded half is guarded when transformed again. A field whose resolver was replaced since is guarded again. On a subscription, `@permission` reading `args.*` is now asked before `subscribe`, so a refused subscription opens no stream; one reading `parent.*` is asked of each event, as before.
 
 ### Patch Changes
@@ -206,13 +217,13 @@
 ### Minor Changes
 
 - [#160](https://github.com/softistx/nxgt-core/pull/160) [`2957545`](https://github.com/softistx/nxgt-core/commit/29575452770a024a0ee9217c33fd1c7c5668424f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@permission(name, type, id, onDeny, message)` — one Keto question per directive, repeated for AND — answered by `useKetoChecks` alongside `@check`, in declaration order across both; `@check` is deprecated in its favour and keeps working. `id` accepts `parent.<path>` as well as `args.<path>` and `source.<path>`.
-  
+
   More is refused when the schema is built, as a `TypeError` naming `Type.field`: an `args.<name>` the field does not declare, a namespace outside `useKetoChecks(ory, { namespaces })` when given, and a guard on an interface field, which no resolver runs through. On a `@check` the undeclared argument and the interface field are logged as warnings instead, so every schema that booted on 2.0 still boots. `@permission` is read only when its declaration has `name` and `type`, so a schema's own `@permission` of another shape is left alone; `@permission` and `PermissionDenial` are now names this package's `graphql/` ships.
-  
+
   New: `requireUser(ctx)`, `can(ctx, { name, type, id })` (through the per-request memo; an outage throws, never answers `false`), the `OryGraphQLContext` type, `isOryUnavailable`, and the directive SDL as strings — `PERMISSION_DIRECTIVE_SDL`, `CHECK_DIRECTIVE_SDL`, `KETO_DIRECTIVES_SDL`.
-  
+
   `graphql` moves from `dependencies` to a peer, `^16.4.2 || ^17.0.0`, and the suite runs on both majors: on graphql 17 a `@check` term without an explicit `id` used to refuse the schema.
-  
+
   Fixes: `createFormatError` answers an Ory outage `SERVICE_UNAVAILABLE` rather than an internal error; both it and `createMaskError` recognise an `OryUnavailable` from a second copy of `@nxgt/ory-sdk`; and `createMaskError` masks a plain `Error` a resolver threw, as Yoga's default does, instead of passing its message to the client — a client that displayed those messages now sees `Unexpected error.`; throw a `CustomException` or a `GraphQLError` for a message meant for the caller.
 
 ## 2.0.1
@@ -221,7 +232,7 @@
 
 - [#92](https://github.com/softistx/nxgt-core/pull/92) [`70ca700`](https://github.com/softistx/nxgt-core/commit/70ca700bec2ce5553a7574b891a5c2fe6ce6f62b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ask for `@nxgt/security@^4.0.0`, the major these packages are actually built
   against.
-  
+
   `workspace:^` is substituted at pack time from `bun.lock`, not from the
   sibling's `package.json`. `changeset version` rewrites the manifests and leaves
   the lockfile alone, so 2.0.0 and 3.0.0 went to the registry asking for
@@ -229,7 +240,7 @@
   installed both majors: the 3.2.1 copy still reaches `stx-sdk/ory`, so
   `OryUnavailable` crossed a class boundary and a Kratos or Keto outage answered
   500 instead of 503.
-  
+
   `changeset:version` now runs `bun install`, and `verify:artifacts` fails a
   tarball whose sibling range excludes the sibling being published beside it.
 
@@ -238,25 +249,25 @@
 ### Major Changes
 
 - [#91](https://github.com/softistx/nxgt-core/pull/91) [`1494df8`](https://github.com/softistx/nxgt-core/commit/1494df8da29b8bc156f113cda7c5eae594cbd256) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Take the Ory layer from `@nxgt/ory-sdk` instead of `stx-sdk`.
-  
+
   The code that `evaluateRequirement`, `createOry`, `OryPrincipal` and
   `OryUnavailable` come from has moved to the repository that owns the Ory stack
   and publishes as [`@nxgt/ory-sdk`](https://www.npmjs.com/package/@nxgt/ory-sdk).
   Nothing about the behaviour changes — same functions, same wire format, same
   `OryUnavailable`-is-a-503 rule.
-  
+
   **This is breaking because the peer changed name.** Update your own manifest:
-  
+
   ```diff
   -"stx-sdk": ">=1.1.0"
   +"@nxgt/ory-sdk": ">=0.1.0"
   ```
-  
+
   `@nxgt/security` swaps it outright — it only ever used `stx-sdk/ory`.
   `@nxgt/shared-hono` and `@nxgt/shared-graphql` now declare **both**, because
   they still import `stx-sdk/auth` for the policy and MCP helpers. An app that
   uses neither Ory integration installs neither peer, as before.
-  
+
   Also removed: the `oryAuth` tests for tokens minted by the edge. The edge was
   deleted from the platform in September 2026 and `createOry` no longer takes an
   `edge:` option, so those five tests covered a branch that does not exist.
@@ -278,7 +289,7 @@
 ### Patch Changes
 
 - [#57](https://github.com/softistx/nxgt-core/pull/57) [`1154ac6`](https://github.com/softistx/nxgt-core/commit/1154ac642f4a0dd843f78f7637150b0fa7ec87dc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship complete npm pages for every package.
-  
+
   Each README now has the same shape — what it is, install, subpaths, usage,
   then the traps — and covers the public API a consumer actually imports,
   not just the one-line summary. `@nxgt/security` keeps the engine, keto,
@@ -297,7 +308,7 @@
 ### Minor Changes
 
 - [#44](https://github.com/softistx/nxgt-core/pull/44) [`2163604`](https://github.com/softistx/nxgt-core/commit/216360404ccea2373a109b3c8b7718119da64c72) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Claims speak Kratos, from one mapper instead of two
-  
+
   `PolicyClaims` is now Kratos/OIDC-shaped. `kind`, `email`, `email_verified`,
   `aal` and `aud` are first-class and documented — an Ory caller has carried them
   all along, but they existed only through the index signature, so a rule could
@@ -307,7 +318,7 @@
   retired in favour of Kratos/Hydra/Keto, and three rules documents in production
   still name those fields. `user` went from `any` to `unknown`; nothing in the
   parc reads it.
-  
+
   The new `@nxgt/security/integrations/ory` entrypoint exports
   `claimsFromOryPrincipal`, and `oryAuth()` (Hono) and `useOryAuth()` (Yoga) both
   call it. They used to build the object themselves, and had drifted: the REST one
@@ -318,16 +329,16 @@
   'aal2'"` guarded a REST route and silently guarded nothing on a field. One
   mapper is what stops that, the same way one `evaluateRequirement` stops the three
   Keto vocabularies disagreeing.
-  
+
   `useOryAuth()` now puts `claims` on the GraphQL context beside `user`. That is
   additive — `user` is unchanged, services read it — and it is what
   `applyGraphqlPolicy`'s `getClaims` should return: `TokenPrincipal` has nowhere to
   put `email_verified` or `aal`.
-  
+
   `policyGuard` also stopped logging every Ory-native decision against
   "anonymous". It named the caller by `username` only, which an Ory caller does
   not have; it now falls back to `sub`, then `clientId`.
-  
+
   Consumers: an Ory-native app that reads `claims.exp` gets a number where it got
   a string. No application that used it did. A GraphQL app can switch its `getClaims` from
   `context.user` to `context.claims` to gain the four claims it was missing.
@@ -356,11 +367,11 @@
 ### Minor Changes
 
 - [#27](https://github.com/softistx/nxgt-core/pull/27) [`cfd8215`](https://github.com/softistx/nxgt-core/commit/cfd8215a8a19f181cdc6aecc3fd5f64f5f58fab3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Let a check word its refusal like the layer beneath it.
-  
+
   `@check` and `ketoCheck` take a `message` — the i18n key a denial carries —
   falling back to the shared `errors.not-found` and
   `errors.insufficient-permissions` as before.
-  
+
   This is not cosmetic. A field or route guarded by one of these is guarded
   **twice**: once declaratively, and again by the `require<M>Access` its service
   calls, because the service is reachable from places the schema is not. Both
@@ -368,7 +379,7 @@
   differently — "Could not find the requested resource." from the directive,
   "Note not found." from the service — the wording alone tells the caller which
   layer spoke, and therefore whether the object exists.
-  
+
   That is the exact distinction `NOT_FOUND` is there to hide, and it appeared the
   first time a real API adopted the directive.
 
@@ -377,51 +388,51 @@
 ### Minor Changes
 
 - [#25](https://github.com/softistx/nxgt-core/pull/25) [`8f8da52`](https://github.com/softistx/nxgt-core/commit/8f8da521309ed9d6787d7e51bd9f4b00f6dd115b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Let a schema and a route say which Keto permission they require.
-  
+
   An Ory-native API knows two things about a caller and can express only one of
   them. `@authenticated` and a rules file's `authenticated: true` ask whether
   anyone is calling; nothing asks **may this caller `view` `Note:n1`** — a
   question about one object, which is the only kind Keto answers. So that
   question lived in prose: "Needs `edit`", "NOT_FOUND unless the caller holds
   `view`", written in a docstring or a comment, true until it was not.
-  
+
   Two integrations of one grammar now say it where it is read:
-  
+
   ```graphql
   note(id: ID!): Note!
   	@check(permissions: [[{ namespace: "Note", permit: "view" }]])
   ```
-  
+
   ```ts
   app.get('/:id',
     ketoCheck([[{ namespace: 'Bookmark', permit: 'view', id: 'param.id' }]]),
     handler);
   ```
-  
+
   `permissions` is disjunctive normal form — outer list OR, inner list AND — the
   same shape `@policy(policies: [["ADMIN"]])` already uses. Both are repeatable,
   and evaluated in declaration order with their own `onDeny`, which is how a
   denial stays a **404 for a stranger** (an id cannot be probed) and a **403 for
   a viewer** (who already knows the object exists). The evaluator itself is
   `@nxgt/ory-sdk`'s, so the two cannot drift.
-  
+
   `@nxgt/shared-graphql` adds `useKetoChecks(ory)`, `applyKetoChecks(schema)` and
   the SDL in `graphql/directives/check.graphqls` — shipped, so any schema built
   from `SHARED_SCHEMA_PATH` already declares `@check`.
-  
+
   `@nxgt/shared-hono` adds `ketoCheck()`, `useOry()` and `requireAuthenticated()`
   — the last being everything a rules file said about an Ory-native API, since
   `oryAuth()` lets an anonymous caller through on purpose.
-  
+
   Both put a **per-request loader** on the context that batches distinct
   questions into one `POST /relation-tuples/batch/check` and memoises identical
   ones. So the access layer that already asks Keto keeps asking, and the second
   question costs nothing.
-  
+
   Nothing changes for a consumer that does not use them. One that does needs
   `stx-sdk` **1.1.0**, where the grammar and `ory.checkMany` live: the peer range
   moved to `>=1.1.0`.
-  
+
   Neither covers a field or route that answers a **list** the caller is entitled
   to. That is not a check but a Keto query folded into the database filter before
   the read, and filtering after would make `totalCount` and the cursors lie.
@@ -431,14 +442,14 @@
 ### Patch Changes
 
 - [#17](https://github.com/softistx/nxgt-core/pull/17) [`f1829a2`](https://github.com/softistx/nxgt-core/commit/f1829a2f2284e216a7f786e5d3698c4743797a1a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Write a real README for every package.
-  
+
   The README is in `files`, so it is the package's page on npmjs — the first
   thing anyone outside these repositories reads. Ten of the twelve shipped the
   `bun init` boilerplate ("To run: `bun run src/index.ts`", which is not how a
   library is used), and five of those carried the **wrong package name** in the
   heading: `@nxgt/shared-logging` announced itself as `@nxgt/shared`,
   `@nxgt/shared-graphql` as `@nxgt/shared-exceptions`.
-  
+
   Each now says what the package is, tables its subpaths, and names what will
   bite a consumer — `SHARED_SCHEMA_PATH` rather than a path into `src/`, `code`
   against `errorCode`, why mongoose must be imported from `@nxgt/shared-mongo`,
@@ -456,14 +467,14 @@
 ### Patch Changes
 
 - [#14](https://github.com/softistx/nxgt-core/pull/14) [`c3b40bd`](https://github.com/softistx/nxgt-core/commit/c3b40bddd24a0843d4e1826935c66a378100e98e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Depend on siblings by range, not by exact version.
-  
+
   `workspace:*` publishes as the exact version, so `@nxgt/shared-hono@1.0.2`
   demanded `@nxgt/shared-mongo@1.0.0` while the consuming app's own `^1.0.0`
   resolved to `1.1.0`. Both landed in the tree, each registered the `Audit` and
   `Migration` Mongoose models, and the second threw `OverwriteModelError` — 52
   failing specs in nxgt-federation, and two copies of the package in
   the consumer monorepo already.
-  
+
   Internal dependencies are now `workspace:^`, which publishes as a caret range
   and dedupes. `verify-artifacts.ts` fails on an exact sibling pin so this cannot
   come back.
@@ -487,12 +498,12 @@
 ### Minor Changes
 
 - [#10](https://github.com/softistx/nxgt-core/pull/10) [`9d6777a`](https://github.com/softistx/nxgt-core/commit/9d6777a48edbfdf943b52c934c23ca4dc77f98b6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship the shared `.graphqls` in the tarball.
-  
+
   The package's SDL — the `Void` scalar, the filter inputs, the shared object
   types — lived under `src/`, which `files` excludes, so a consumer installing
   from the registry got the resolvers without the types they resolve. It now
   lives in `graphql/` at the package root and is published.
-  
+
   `SHARED_SCHEMA_PATH` points at it. It used to be `join(__dirname, './**/*.graphqls')`,
   which resolved to `dist/` in a published package and to `src/utils/` in the
   workspace — neither holds any SDL. It now walks up to the package root, which

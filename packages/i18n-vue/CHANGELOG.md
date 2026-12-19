@@ -1,5 +1,11 @@
 # @nxgt/i18n-vue
 
+## 0.5.4
+
+### Patch Changes
+
+- [#497](https://github.com/softistx/core/pull/497) [`a657644`](https://github.com/softistx/core/commit/a6576442f6567c95ab635f8e42ea1b760ecb61f9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump runtime dependencies to their latest patch and minor versions (jose, bullmq, bunqueue, ioredis, graphql-ws, ws, bson, mongoose, intl-messageformat, snakecase-keys, @modelcontextprotocol/server, @apollo/subgraph).
+
 ## 0.5.3
 
 ### Patch Changes
@@ -23,19 +29,20 @@
 ### Minor Changes
 
 - [#356](https://github.com/softistx/nxgt-core/pull/356) [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The package moved from `@nxgt/i18n-vue` (npm) to `@softistx/i18n-vue` on GitHub Packages, private. Nothing in the API changed: replace `@nxgt/i18n-vue` with `@softistx/i18n-vue` in your imports and `package.json`, and add the `@softistx` scope to `bunfig.toml` with a token that has `read:packages`:
-  
+
   ```toml
   [install.scopes]
   "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
   ```
-   `@nxgt/i18n-vue` gets no new version.
+
+  `@nxgt/i18n-vue` gets no new version.
 
 ## 0.4.0
 
 ### Minor Changes
 
 - [#301](https://github.com/softistx/nxgt-core/pull/301) [`2129dfe`](https://github.com/softistx/nxgt-core/commit/2129dfee781445e557b897b60be44c98a0793ab2) Thanks [@SteveGT96](https://github.com/SteveGT96)! - **`setLocale` now returns `Promise<void>` instead of `void`.** A call that ignores the result behaves exactly as before: a locale of `catalogues` switches synchronously and the promise is already resolved. Only code that implements the `I18n` interface by hand (a test double, a wrapper) has to return a promise from its `setLocale`.
-  
+
   `createI18n` takes an optional `loaders` record, `{ fr: () => import('./locales/fr.json') }`, to load a locale's catalogue on demand: the first `setLocale` to it runs the loader, checks the catalogue against the fallback locale, and switches once both are done, keeping `locale` and `t` on the previous locale meanwhile. The last call wins: a superseded call resolves without switching when its load succeeds, and still rejects when it fails. A locale has one load in flight at a time, and a failed load is retried on the next call. A module namespace is unwrapped to its default export when its `Symbol.toStringTag` is `'Module'`, when it mirrors its default export (every other key the same value as `default`'s, as a bundle without splitting answers), or when it is frozen, prototype-less and has an object `default` (Rollup's namespace when no top-level key of the JSON is an identifier); a plain `{ default: {...} }` stays a catalogue. It is plain `import()` and needs no plugin: Bun, Vite, webpack and esbuild import JSON as is, and plain Node ESM with `{ with: { type: 'json' } }`. Without `loaders`, the API and the generated plugin and types are unchanged, but `createI18n` now always carries the loader and switcher code: about +0.7 kB gzip in a catalogues-only client bundle. A `.ts` file that calls `setLocale` without awaiting it is now flagged by `@typescript-eslint/no-floating-promises`. New exports: the `CatalogueLoader` and `CatalogueLoaders` types. New errors: `setLocale: the catalogue of <locale> could not be loaded` (with the loader's error as `cause`), `setLocale: the loader of <locale> must answer a catalogue, or a module whose default export is one`, and four `createI18n: …` `TypeError`s for a wrong `loaders`, raised only when `loaders` is given.
 
 - [#303](https://github.com/softistx/nxgt-core/pull/303) [`d7cd742`](https://github.com/softistx/nxgt-core/commit/d7cd742a0ba4b76f149a5f3c848367ac9825c491) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@nxgt/i18n-vue/nuxt/runtime` adds `setupLazyNuxtI18n(context): Promise<I18n>`, `LazyNuxtI18nContext` and `CATALOGUE_STATE_KEY` (`'@nxgt/i18n-vue:catalogue'`), for a Nuxt plugin whose locales are loaded on demand. The locale is resolved as `setupNuxtI18n` resolves it (the state, the cookie, the requested languages, the fallback locale), among `locales`; a locale of `loaders` is loaded before the promise resolves, so the server renders in it, and the catalogue it rendered in travels in the payload (`useState(CATALOGUE_STATE_KEY)`), so the browser hydrates in it without calling the loader. A `setLocale` writes the state, the cookie and the catalogue state together, so `await setLocale(locale)` on the server renders and hydrates in it; a locale guessed from `Accept-Language` is still never written to the cookie. A loader that rejects while the locale is resolved rejects the setup with `setLocale: the catalogue of <locale> could not be loaded`. A catalogue a loader answers stays on `createI18n`'s `loaders` path and is never cached per request, so a loader that answers a new object each time does not grow a server's memory. A `locales` entry in neither `catalogues` nor `loaders` is refused up front with the `TypeError` `setupLazyNuxtI18n: locales holds <locale>, which is neither in catalogues nor in loaders — give each locale a catalogue or a loader`. `setupNuxtI18n` is unchanged.
@@ -55,7 +62,7 @@
 ### Minor Changes
 
 - [#149](https://github.com/softistx/nxgt-core/pull/149) [`9e9bee3`](https://github.com/softistx/nxgt-core/commit/9e9bee3a186ef97efe84020cd617d62067e7f7dc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Splits a catalogue across files, or generates it in code, and exposes the loader for another build
-  
+
   `dir` (the Vite plugin, the Nuxt module) now also reads
   `<dir>/<locale>/**/*.json`, alongside today's flat `<dir>/<locale>.json`: a
   folder file's path is a key prefix — `locales/en/mails.json` is `mails.*`,
@@ -64,23 +71,23 @@
   flat file and a folder file, or two folder files — **fails the build**,
   naming both files. A bad path segment (not camelCase or kebab-case) fails the
   same way, naming the file.
-  
+
   `messages` is a new, alternative option — not with `dir` — naming a module
   whose default export is the resources object (`{ en: {...}, fr: {...} }`) or
   a function that returns it, for catalogues generated in code rather than read
   from files. Import the same module in the app, so `createI18n` runs on
   exactly what the types were written from.
-  
+
   `@nxgt/i18n-vue/node` is a new, Node-only subpath: the shared loader
   (`loadCatalogues`, `loadMessages`, `readCatalogues`, `checkCatalogueSource`,
   and the types generator) `/vite` is built on, for a build that is neither
   Vite nor Nuxt.
-  
+
   `loadCatalogues` and `readCatalogues` are now **async**, and `readCatalogues`
   takes an added `fallbackLocale` parameter — both needed to load `messages`
   and to check a folder's file parity. `LoadedCatalogues` gains `files` and
   `folders`, the paths read, for a caller to watch.
-  
+
   See [Splitting catalogues](https://github.com/softistx/nxgt-core/blob/develop/packages/i18n-vue/docs/guide/catalogues.md#splitting-catalogues).
 
 ## 0.1.2
@@ -88,12 +95,12 @@
 ### Patch Changes
 
 - [#146](https://github.com/softistx/nxgt-core/pull/146) [`52705b9`](https://github.com/softistx/nxgt-core/commit/52705b9c04aa92d4ec4258ab66453353471c38bb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - No longer requires installing `@nxgt/i18n`
-  
+
   `Path` — the only thing this package ever imported from `@nxgt/i18n` — is now
   carried here instead of imported, so `@nxgt/i18n` is gone from
   `peerDependencies` and `devDependencies`. `CatalogueKey` behaves exactly the
   same; nothing about the public surface changes.
-  
+
   Installing `@nxgt/i18n-vue` no longer pulls in `@nxgt/i18n` and, through it,
   `hono` — a difference a consumer that only wants the Vue layer, such as
   `@nxgt/mail-i18n`, will notice in their install.
@@ -103,7 +110,7 @@
 ### Patch Changes
 
 - [#144](https://github.com/softistx/nxgt-core/pull/144) [`ad03dca`](https://github.com/softistx/nxgt-core/commit/ad03dca4d6b6b20c509c329e60a28e8342bbece7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accepts a message key segment written in kebab-case or camelCase
-  
+
   The convention is kebab-case, the one `@nxgt/i18n` uses — `'auth.sign-in'`,
   not `'auth.signIn'` — and a catalogue may now be written in it. camelCase is
   still accepted, for a catalogue written before this. Either way, `t()` finds
@@ -111,10 +118,10 @@
   the catalogue's own: a catalogue key `signIn` is found by `t('auth.sign-in')`
   and the other way round, on `createI18n().t`, `useI18n().t`, and the
   framework-free `createTranslator`.
-  
+
   The generated types (`i18nTypes()`, the Nuxt module) complete and check both
   spellings of a key, not only the one the catalogue happens to use.
-  
+
   This covers message key segments only — an ICU argument name (`{firstName}`)
   is still camelCase-only.
 - Updated dependencies [[`9dcd56d`](https://github.com/softistx/nxgt-core/commit/9dcd56d9c9c4155a2e7384c65210dc2110ca4cfd)]:
@@ -125,14 +132,13 @@
 ### Minor Changes
 
 - [#141](https://github.com/softistx/nxgt-core/pull/141) [`5ee21f8`](https://github.com/softistx/nxgt-core/commit/5ee21f8cc0c03bb3a6910affd5db35614e4b39fe) Thanks [@SteveGT96](https://github.com/SteveGT96)! - First release: i18n for a Vue or Nuxt app, on `@nxgt/i18n`'s conventions
-  
+
   `createI18n({ catalogues: { en, fr } })` checks the catalogues — the same keys
   in every locale, no argument the fallback locale does not declare, every
   message valid ICU — and installs as a Vue plugin: `t` in every template,
   `useI18n()` in code, a reactive locale switched with `setLocale`. `t` throws
   where `@nxgt/i18n` answers the key: an unknown key, an argument left out, one
   the message does not use or of the wrong kind.
-  
   - `@nxgt/i18n-vue/core` — the same without `vue`: `createTranslator`,
     `checkCatalogues`, `layerCatalogues`, and `pickLocale`,
     `parseAcceptLanguage`, `detectLocale` to choose the locale.
@@ -143,6 +149,6 @@
     server (the `language` cookie, then `Accept-Language`), sent in the payload
     so the browser hydrates in it, and written to the cookie on `setLocale`;
     the types of `t` go to `.nuxt/types/`, and `useI18n` is auto-imported.
-  
+
   `vue` and `@nxgt/i18n` are required peers; `vite`, `nuxt` and `@nuxt/kit`
   optional ones, imported only by their subpaths.

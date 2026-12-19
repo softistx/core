@@ -1,5 +1,11 @@
 # @nxgt/i18n
 
+## 3.2.4
+
+### Patch Changes
+
+- [#497](https://github.com/softistx/core/pull/497) [`a657644`](https://github.com/softistx/core/commit/a6576442f6567c95ab635f8e42ea1b760ecb61f9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump runtime dependencies to their latest patch and minor versions (jose, bullmq, bunqueue, ioredis, graphql-ws, ws, bson, mongoose, intl-messageformat, snakecase-keys, @modelcontextprotocol/server, @apollo/subgraph).
+
 ## 3.2.3
 
 ### Patch Changes
@@ -23,19 +29,19 @@
 ### Minor Changes
 
 - [#356](https://github.com/softistx/nxgt-core/pull/356) [`a52a2f2`](https://github.com/softistx/nxgt-core/commit/a52a2f2a9a8d0ed53c143afb107a0aca666f95c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The package moved from `@nxgt/i18n` (npm) to `@softistx/i18n` on GitHub Packages, private. Nothing in the API changed: replace `@nxgt/i18n` with `@softistx/i18n` in your imports and `package.json`, and add the `@softistx` scope to `bunfig.toml` with a token that has `read:packages`:
-  
+
   ```toml
   [install.scopes]
   "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
   ```
-   `@nxgt/i18n` gets no new version.
+
+  `@nxgt/i18n` gets no new version.
 
 ## 3.1.0
 
 ### Minor Changes
 
 - [#314](https://github.com/softistx/nxgt-core/pull/314) [`93847df`](https://github.com/softistx/nxgt-core/commit/93847df7169e2d3f23836ed52b308b210af31075) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Adds `parseMessage`, a `replace` option for `registerCatalogue`, and fixes seven built-in messages.
-  
   - `parseMessage(message)` parses an ICU message the way `translate` formats it. It returns each argument the message uses with its kind: `argument`, `number`, `date`, `time`, `select`, `plural`, `selectordinal` or `tag`. A message that does not parse throws a `MessageSyntaxError`, a `SyntaxError` with the parser's `code`, the `source`, the `offset`, `line` and `column`, and the parser's error as `cause`. A skeleton the parser refuses without a location has the code `INVALID_SKELETON` and no position; one it locates keeps its own code. An app that loads its catalogues from a database can check them without depending on the parser itself ([#312](https://github.com/softistx/nxgt-core/issues/312)). `@formatjs/icu-messageformat-parser` is now a direct dependency, with the same caret range that `intl-messageformat`'s pin falls within, so an install resolves one copy while `intl-messageformat` is current. A lockfile that keeps an older `intl-messageformat` can hold two.
   - `registerCatalogue(language, catalogue, { replace: true })` drops what was registered for that language before registering the new catalogue. A reload can therefore remove a retired key. The package's own messages stay underneath ([#313](https://github.com/softistx/nxgt-core/issues/313)).
   - Seven built-in messages were not valid ICU, so `translate` logged an error and returned their raw text. Five were missing the `}` that closes their plural, and they now format with the arguments they name: `validation.errors.email` and `validation.errors.url` in `en` and `fr`, and `validation.errors.not-null` in `en`. In `fr`, `validation.errors.not-blank` and `validation.errors.not-empty` lose their plural on `length`, which their callers never pass. They now read `Le champ '…' ne doit pas être vide.`, matching English.
@@ -45,16 +51,14 @@
 ### Major Changes
 
 - [#310](https://github.com/softistx/nxgt-core/pull/310) [`c9269f2`](https://github.com/softistx/nxgt-core/commit/c9269f29506896877a81d5b39d1f7b532efea3bb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Languages are open, and catalogues merge deeply.
-  
+
   **Breaking:**
-  
   - `Language` is `string`, no longer `'en' | 'fr'`. The new `BuiltInLanguage` type is that union. `getLanguage()` returns `string`, so code that narrowed it to the union now narrows it itself.
   - `FALLBACK_LANGUAGE` is removed. Use `getFallbackLanguage()` and `setFallbackLanguage()` instead.
   - `SUPPORTED_LANGUAGES` is a live `readonly string[]`: it grows when a language is registered. `languageFromSources()` returns `string | undefined`, and `LanguageProvider` takes any string.
   - A key missing from the requested language is looked up in the fallback language before the translator answers the key itself. This applies to `translate` and to any `createTranslator`, including a language that has no catalogue at all. A path that leads to a branch rather than a message answers the key.
-  
+
   **New:**
-  
   - `registerCatalogue(language, catalogue)` merges a catalogue over what that language already has. A new language becomes supported by `getLanguage()` and `translate`, and the package's messages stay under an override.
   - `setFallbackLanguage(language)` changes the language `getLanguage()` answers when nothing names one. It throws a `RangeError` for a language with no catalogue. `getFallbackLanguage()` reads it.
   - `mergeCatalogues(base, ...overrides)` is a deep merge in which the last override wins leaf by leaf. It never changes its inputs and ignores `__proto__`. A spread such as `{ ...resources.en, validation }` replaced the package's whole `validation` branch; this merge keeps the keys the app did not repeat.
@@ -85,14 +89,14 @@
 ### Minor Changes
 
 - [#144](https://github.com/softistx/nxgt-core/pull/144) [`9dcd56d`](https://github.com/softistx/nxgt-core/commit/9dcd56d9c9c4155a2e7384c65210dc2110ca4cfd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A `browser` export condition, for a client bundle
-  
+
   `import { translate } from '@nxgt/i18n'` is unchanged, but a bundler that
   resolves the `browser` condition (Vite, Nuxt's client build) now gets an
   entry that never imports `hono/context-storage` — the only thing here that
   is Node-only. `getLanguage()` behaves the same either way: it just drops the
   Hono request-context step there is no request to read in a browser, and
   falls straight to `localStorage`, then `FALLBACK_LANGUAGE`.
-  
+
   Also moves `intl-messageformat` to `^12.1.2`, to match the version
   `@nxgt/i18n-vue` pins.
 
@@ -107,7 +111,7 @@
 ### Patch Changes
 
 - [#57](https://github.com/softistx/nxgt-core/pull/57) [`1154ac6`](https://github.com/softistx/nxgt-core/commit/1154ac642f4a0dd843f78f7637150b0fa7ec87dc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship complete npm pages for every package.
-  
+
   Each README now has the same shape — what it is, install, subpaths, usage,
   then the traps — and covers the public API a consumer actually imports,
   not just the one-line summary. `@nxgt/security` keeps the engine, keto,
@@ -115,7 +119,7 @@
   paths and the Oathkeeper paragraph that no longer name anything.
 
 - [#53](https://github.com/softistx/nxgt-core/pull/53) [`49bb8a3`](https://github.com/softistx/nxgt-core/commit/49bb8a34c1b5002f1f5379c722379c597efe0b83) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship READMEs that name the traps, not just the install.
-  
+
   `@nxgt/i18n` now says how `getLanguage` resolves (request, then
   `localStorage`, then `'en'`) and that `createTranslator` takes a service's
   own catalogues. `@nxgt/shared-logging` now says that importing the package
@@ -129,14 +133,14 @@
 ### Patch Changes
 
 - [#17](https://github.com/softistx/nxgt-core/pull/17) [`f1829a2`](https://github.com/softistx/nxgt-core/commit/f1829a2f2284e216a7f786e5d3698c4743797a1a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Write a real README for every package.
-  
+
   The README is in `files`, so it is the package's page on npmjs — the first
   thing anyone outside these repositories reads. Ten of the twelve shipped the
   `bun init` boilerplate ("To run: `bun run src/index.ts`", which is not how a
   library is used), and five of those carried the **wrong package name** in the
   heading: `@nxgt/shared-logging` announced itself as `@nxgt/shared`,
   `@nxgt/shared-graphql` as `@nxgt/shared-exceptions`.
-  
+
   Each now says what the package is, tables its subpaths, and names what will
   bite a consumer — `SHARED_SCHEMA_PATH` rather than a path into `src/`, `code`
   against `errorCode`, why mongoose must be imported from `@nxgt/shared-mongo`,
@@ -147,14 +151,14 @@
 ### Patch Changes
 
 - [#14](https://github.com/softistx/nxgt-core/pull/14) [`c3b40bd`](https://github.com/softistx/nxgt-core/commit/c3b40bddd24a0843d4e1826935c66a378100e98e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Depend on siblings by range, not by exact version.
-  
+
   `workspace:*` publishes as the exact version, so `@nxgt/shared-hono@1.0.2`
   demanded `@nxgt/shared-mongo@1.0.0` while the consuming app's own `^1.0.0`
   resolved to `1.1.0`. Both landed in the tree, each registered the `Audit` and
   `Migration` Mongoose models, and the second threw `OverwriteModelError` — 52
   failing specs in nxgt-federation, and two copies of the package in
   the consumer monorepo already.
-  
+
   Internal dependencies are now `workspace:^`, which publishes as a caret range
   and dedupes. `verify-artifacts.ts` fails on an exact sibling pin so this cannot
   come back.
