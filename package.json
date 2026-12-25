@@ -23,7 +23,7 @@
 		"nxgt:outdated": "bun run scripts/check-nxgt-versions.ts"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.11",
+		"@biomejs/biome": "^2.6.12",
 		"@changesets/changelog-github": "^1.0.1",
 		"@changesets/cli": "^3.2.0",
 		"@nxgt/ory-sdk": "^0.2.0",
