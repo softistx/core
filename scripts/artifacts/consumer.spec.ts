@@ -16,14 +16,6 @@ describe('diagnosticsOf', () => {
 		expect(others).toHaveLength(1);
 	});
 
-	it('lets through only the known upstream error, in its own file', () => {
-		const known = `../node_modules/@softistx/shared-graphql/dist/security/policies/policy.types.d.ts(1,15): error TS2305: Module '"stx-sdk/auth"' has no exported member 'components'.`;
-		expect(diagnosticsOf(known).ours).toHaveLength(0);
-		expect(
-			diagnosticsOf(known.replace('policy.types', 'other')).ours,
-		).toHaveLength(1);
-	});
-
 	it('counts a dependency nested under one of ours as a dependency', () => {
 		const { others } = diagnosticsOf(
 			'node_modules/@softistx/shared/node_modules/x/a.d.ts(1,1): error TS1005: x',

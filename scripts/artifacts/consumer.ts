@@ -13,17 +13,6 @@ import type { Pkg } from './packages';
 const DIAGNOSTIC = /^(?:(.+?)\(\d+,\d+\): )?error TS\d+: /;
 
 /**
- * Errors reported in our files that are a dependency's fault and that nothing
- * here can fix. Each names one file, one code and one module, and goes away
- * with its issue.
- */
-const UPSTREAM = [
-	// Temporary, until softistx/stx-sdk#71: stx-sdk's declarations have
-	// extensionless imports, so under nodenext `stx-sdk/auth` exports nothing.
-	/@softistx\/shared-graphql\/dist\/security\/policies\/policy\.types\.d\.ts\(.*TS2305: Module '"stx-sdk\/auth"'/,
-];
-
-/**
  * The diagnostics that are this repository's: in an installed `@softistx`
  * package, in the probe itself, or in no file at all (a broken option). The
  * rest are a dependency's own, which `skipLibCheck: false` reads too. An
@@ -41,10 +30,9 @@ export function diagnosticsOf(output: string): {
 		if (!found) continue;
 		const file = found[1];
 		const mine =
-			!UPSTREAM.some((known) => known.test(line)) &&
-			(file === undefined ||
-				!file.includes('node_modules/') ||
-				/node_modules\/@softistx\/(?![^/]+\/node_modules\/)/.test(file));
+			file === undefined ||
+			!file.includes('node_modules/') ||
+			/node_modules\/@softistx\/(?![^/]+\/node_modules\/)/.test(file);
 		(mine ? ours : others).push(line);
 	}
 	return { ours, others };

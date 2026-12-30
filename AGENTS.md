@@ -227,9 +227,7 @@ import from `'bun'`.
 Last, `consumer.ts` type-checks a consumer that imports every subpath of every
 package, with `skipLibCheck: false`, under `nodenext` then `bundler`
 (softistx/core#508). A diagnostic in one of our own packages fails; one in a
-third party's declarations is counted and reported only. One line is allowed
-by name: `shared-graphql`'s `policy.types.d.ts` fails on `stx-sdk`'s own
-extensionless declarations under `nodenext`, until softistx/stx-sdk#71.
+third party's declarations is counted and reported only.
 
 It fails a `files` entry the tarball holds nothing under, with
 `<package>: files lists <entry>, which the tarball does not hold — build it
