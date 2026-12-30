@@ -1,8 +1,7 @@
 # @softistx/shared-events
 
-The event payload types and BullMQ queue plumbing shared by the two monorepos —
-one vocabulary for the messages they exchange, so a producer in one repository
-and a consumer in the other cannot drift.
+The event payload types and BullMQ queue plumbing shared between producers
+and consumers, so that the two cannot drift.
 
 ## Install
 
@@ -52,17 +51,23 @@ await queue.add(SALES_EVENT_NAMES.ORDER_CONFIRMED, { data: { order, items }, use
 
 `./core` re-exports `Job`, `Queue` and `Worker` from `bullmq`. Take them from
 here, not from `bullmq` directly, so there is one copy. `createWorker` defaults
-its Redis connection to `redis://localhost:6379` when you omit one.
+its Redis connection to `redis://localhost:6379` only when you omit the options
+argument entirely.
 
 Patient and customer events are **two queues** (`patient-events`,
 `customer-events`). A BullMQ worker competes for every job on the queue name
-it is attached to, so `health` and `platform` cannot share one queue without
-racing each other for jobs meant for the other side.
+it is attached to, so two services cannot share one queue without
+racing each other for jobs meant for the other one.
 
 ## Things that bite
 
 - **Adding an event is a release of this package before it is a change in
-  either consumer.** A type added in one monorepo and imported from `src/`
-  will typecheck there and 404 in the other.
+  either consumer.** A type imported from `src/`
+  typechecks locally and is missing for the other side.
 - **Do not import `Principal` here.** The cycle is what this package was split
   to break.
+
+## Documentation
+
+- [Guides](docs/README.md)
+- [Troubleshooting](docs/troubleshooting.md)

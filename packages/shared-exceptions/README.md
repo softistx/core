@@ -1,6 +1,6 @@
 # @softistx/shared-exceptions
 
-`CustomException` — the error class everything either monorepo throws is built
+`CustomException` — the error class every thrown error is built
 on — the `ErrorCode` enum, and `zErrorHandling` for Hono's Zod validator.
 
 ## Install
@@ -17,7 +17,7 @@ installs with either.
 
 ## `code` and `errorCode` are not the same field
 
-The two repositories had forked this class and neither behaviour was covered by
+Two earlier copies of this class had diverged and neither behaviour was covered by
 a test, so both were kept:
 
 - **`code` is the HTTP status** (a number). `@softistx/shared-hono`'s error handler
@@ -40,7 +40,7 @@ new CustomException({ message: 'users.errors.not-found', code: ErrorCode.NotFoun
 CustomException.notFound({ message: 'users.errors.not-found' });
 ```
 
-Every factory from both sides survives, so no call site in either repository
+Every factory from both sides survives, so no existing call site
 had to change:
 
 | Factory | Status | `ErrorCode` |
@@ -97,3 +97,8 @@ if (isPolicyRefusal(err)) {
   to `c.status` is a 500 of its own.
 - **Validation is 400, not 422.** That is the status federation's GraphQL
   error layer already answered; changing it would change what its clients see.
+
+## Documentation
+
+- [Guides](docs/README.md)
+- [Troubleshooting](docs/troubleshooting.md)

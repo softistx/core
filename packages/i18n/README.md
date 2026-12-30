@@ -48,8 +48,8 @@ too does the translator answer the key itself, never a throw.
 `LocaleKey` is `keyof` the flattened English catalogue — that is the type
 `CustomException.message` uses. `Language` is `string` since 3.0, and
 `BuiltInLanguage` is `'en' | 'fr'`, the languages this package ships.
-`resources`, `en` and `fr` are the package's catalogues themselves, never
-changed by a registration. Shared keys include `errors.not-found`,
+`resources` (`resources.en`, `resources.fr`) is the package's own catalogues,
+never changed by a registration. Shared keys include `errors.not-found`,
 `errors.unauthenticated`, `errors.insufficient-permissions` and
 `errors.service-unavailable`.
 
@@ -259,3 +259,8 @@ a source as a server does, or relies on `localStorage`.
   catalogue that is not an object throw a `TypeError`, and so does
   `mergeCatalogues(null, …)`. `setFallbackLanguage()` for a language with no
   catalogue throws a `RangeError`.
+
+## Documentation
+
+- [Guides](docs/README.md)
+- [Troubleshooting](docs/troubleshooting.md)

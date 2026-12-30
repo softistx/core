@@ -1,7 +1,7 @@
 # @softistx/shared-logging
 
-The Winston logger every `@softistx/*` package and every app in the two consumer
-repositories writes through, plus the Hono request-logging middleware.
+The Winston logger every `@softistx/*` package and every consumer app writes
+through, plus the Hono request-logging middleware.
 
 It has **no internal dependencies** — it sits at the bottom of the layering, so
 anything may log without creating a cycle.
@@ -28,10 +28,13 @@ import {
 	loggerProvider,
 	type Logger,
 } from '@softistx/shared-logging';
+import { contextStorage } from 'hono/context-storage';
 
 const log: Logger = createLogger({ name: 'orders-api', tag: 'orders' });
 log.info('ready');
 
+// getLogger() needs contextStorage() from 'hono/context-storage'
+app.use('*', contextStorage());
 app.use('*', loggerProvider());
 getLogger().info('from a service, uses the request logger when there is one');
 ```
@@ -71,12 +74,10 @@ been; parsers may depend on it.
 ## Things that bite
 
 - **`logs/` is relative to the process's working directory**, not to this
-  package. It must exist and be writable before the first line is written; a
-  container that mounts nothing there will crash on startup, not degrade
-  quietly.
+  package. It is created if missing, so the working directory must be writable.
 - **Importing the package constructs the default `logger`.** Even a process
-  that only wanted `createLogger` still opens `logs/server-*.log`. Create the
-  directory before the first import.
+  that only wanted `createLogger` still opens `logs/server-*.log`. The working
+  directory must allow it.
 - **`loggerProvider` does not replace the process logger.** `getLogger()`
   reads the context when a request is in flight and falls back to `logger`
   otherwise. A module-scope `const log = getLogger()` captures the fallback
@@ -88,3 +89,8 @@ The default label is now `app` for every logger: `createLogger` without `tag`,
 the default `logger`, `getLogger()` and the request logger. To keep your
 previous label, set `LOG_TAG=<previous label>` in the environment, or pass
 `tag` per logger. `tag` wins over `LOG_TAG`.
+
+## Documentation
+
+- [Guides](docs/README.md)
+- [Troubleshooting](docs/troubleshooting.md)
