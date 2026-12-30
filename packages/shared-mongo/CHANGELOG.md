@@ -1,5 +1,26 @@
 # @nxgt/shared-mongo
 
+## 1.4.0
+
+### Minor Changes
+
+- [#506](https://github.com/softistx/core/pull/506) [`408bb31`](https://github.com/softistx/core/commit/408bb315205de16e47310c091b96ff45877876d3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - - Export the `softDelete` plugin. It is not one of `MONGOOSE_PLUGINS`: apply it
+    to the schemas that need it.
+  - `addFilterCondition` skips `null` and `undefined` only. `false`, `0` and `''`
+    were dropped, so the query returned too much. If an empty request parameter
+    must mean no filter, pass `value || undefined`.
+  - `VALIDATORS.required` accepts booleans, dates, `bigint`, `ObjectId` and other
+    BSON values, which it reported as missing.
+
+### Patch Changes
+
+- [#504](https://github.com/softistx/core/pull/504) [`7ede6b7`](https://github.com/softistx/core/commit/7ede6b7cda7ac852c5f7a01a41e7c1b074187245) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship a docs/ folder (guides and troubleshooting) and correct the README.
+- Updated dependencies [[`7ede6b7`](https://github.com/softistx/core/commit/7ede6b7cda7ac852c5f7a01a41e7c1b074187245), [`408bb31`](https://github.com/softistx/core/commit/408bb315205de16e47310c091b96ff45877876d3)]:
+  - @softistx/i18n@3.3.1
+  - @softistx/shared@1.2.6
+  - @softistx/shared-exceptions@1.3.4
+  - @softistx/shared-logging@2.1.4
+
 ## 1.3.4
 
 ### Patch Changes
