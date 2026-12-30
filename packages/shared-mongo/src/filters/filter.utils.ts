@@ -351,15 +351,4 @@ export function combineFilters(
 		: { $or: validFilters as any };
 }
 
-/**
- * Helper to add a filter condition to a query object
- */
-export function addFilterCondition(
-	query: QueryFilter<any>,
-	field: string,
-	condition: any,
-): void {
-	if (condition) {
-		query[field] = condition;
-	}
-}
+export { addFilterCondition } from '../utils/filter.utils';

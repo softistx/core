@@ -45,3 +45,28 @@ describe('buildRegexFilter with addFilterCondition', () => {
 		expect(filter).toEqual({});
 	});
 });
+
+describe('addFilterCondition', () => {
+	test.each([
+		['false', false],
+		['zero', 0],
+		['an empty string', ''],
+	])('Should keep %s', (_name, condition) => {
+		const filter = {};
+
+		addFilterCondition(filter, 'field', condition);
+
+		expect(filter).toEqual({ field: condition });
+	});
+
+	test.each([
+		['null', null],
+		['undefined', undefined],
+	])('Should skip %s', (_name, condition) => {
+		const filter = {};
+
+		addFilterCondition(filter, 'field', condition);
+
+		expect(filter).toEqual({});
+	});
+});
