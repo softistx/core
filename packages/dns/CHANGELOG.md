@@ -1,5 +1,11 @@
 # @nxgt/dns
 
+## 0.2.3
+
+### Patch Changes
+
+- [#502](https://github.com/softistx/core/pull/502) [`683d71f`](https://github.com/softistx/core/commit/683d71fe3019e6da72632fd2025a214e6bf63320) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The Cloudflare provider no longer follows redirects, so the API token never travels to a redirect's target. A 3xx answer now fails with `UNAVAILABLE`.
+
 ## 0.2.2
 
 ### Patch Changes

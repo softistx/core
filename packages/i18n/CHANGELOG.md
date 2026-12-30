@@ -1,5 +1,15 @@
 # @nxgt/i18n
 
+## 3.3.0
+
+### Minor Changes
+
+- [#502](https://github.com/softistx/core/pull/502) [`683d71f`](https://github.com/softistx/core/commit/683d71fe3019e6da72632fd2025a214e6bf63320) Thanks [@SteveGT96](https://github.com/SteveGT96)! - An application can type the keys of the catalogues it registers: declare them on the new `LocaleKeys` interface and `translate()` accepts them. ([#332](https://github.com/softistx/core/issues/332))
+
+### Patch Changes
+
+- [#502](https://github.com/softistx/core/pull/502) [`683d71f`](https://github.com/softistx/core/commit/683d71fe3019e6da72632fd2025a214e6bf63320) Thanks [@SteveGT96](https://github.com/SteveGT96)! - French defaults have a non-breaking space (U+00A0) before `?` `:` `;` `!`, and lose a doubled space and a space before a full stop in the `validation` messages. Update a test that compares these strings with plain spaces. ([#331](https://github.com/softistx/core/issues/331))
+
 ## 3.2.4
 
 ### Patch Changes

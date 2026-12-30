@@ -1,5 +1,16 @@
 # @nxgt/shared-graphql
 
+## 3.5.5
+
+### Patch Changes
+
+- [#501](https://github.com/softistx/core/pull/501) [`8b761ca`](https://github.com/softistx/core/commit/8b761ca49b0e4ed07b231c3aa813044fabb66190) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Raise dependency ranges: `bullmq` 6.9.1, `bunqueue` 2.10.2, `snakecase-keys` 9.1.0, `@apollo/subgraph` 2.17.2, `@hono/zod-validator` 0.9.2 and `hono-rate-limiter` 0.5.5.
+- Updated dependencies [[`8b761ca`](https://github.com/softistx/core/commit/8b761ca49b0e4ed07b231c3aa813044fabb66190), [`683d71f`](https://github.com/softistx/core/commit/683d71fe3019e6da72632fd2025a214e6bf63320), [`683d71f`](https://github.com/softistx/core/commit/683d71fe3019e6da72632fd2025a214e6bf63320), [`683d71f`](https://github.com/softistx/core/commit/683d71fe3019e6da72632fd2025a214e6bf63320)]:
+  - @softistx/shared@1.2.5
+  - @softistx/shared-exceptions@1.3.3
+  - @softistx/i18n@3.3.0
+  - @softistx/security@5.0.6
+
 ## 3.5.4
 
 ### Patch Changes

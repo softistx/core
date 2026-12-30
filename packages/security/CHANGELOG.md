@@ -1,5 +1,11 @@
 # @nxgt/security
 
+## 5.0.6
+
+### Patch Changes
+
+- [#502](https://github.com/softistx/core/pull/502) [`683d71f`](https://github.com/softistx/core/commit/683d71fe3019e6da72632fd2025a214e6bf63320) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The remote policy pull no longer follows redirects: a 3xx answer fails the pull with `FETCH_FAILED`, so the bearer `token` never travels to a redirect's target. If your publisher redirects, point `url` at the final address. ([#485](https://github.com/softistx/core/issues/485))
+
 ## 5.0.5
 
 ### Patch Changes
