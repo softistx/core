@@ -16,7 +16,7 @@ Nothing yet.
 
 ## Not planned
 
-Nothing yet.
+- **New policy features** — the policy engine continues in [`@softistx/limix`](https://github.com/softistx/limix) ([migration guide](https://github.com/softistx/limix/blob/develop/packages/limix/docs/migrating-from-security.md)); 5.x takes security fixes only, until nothing imports it.
 
 ## Shipped
 

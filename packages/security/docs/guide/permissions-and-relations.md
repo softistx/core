@@ -1,5 +1,7 @@
 # Permissions and relations
 
+> 5.x takes security fixes only; the policy engine continues in `@softistx/limix` ([migration guide](https://github.com/softistx/limix/blob/develop/packages/limix/docs/migrating-from-security.md)).
+
 Two rule terms ask for more than `authorities` does:
 
 - `permissions`: named permissions as alternatives, answered from the token.
