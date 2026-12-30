@@ -1,5 +1,19 @@
 # @nxgt/shared-hono
 
+## 4.6.6
+
+### Patch Changes
+
+- [#509](https://github.com/softistx/core/pull/509) [`cfcd502`](https://github.com/softistx/core/commit/cfcd5021c53fd2db33c2627c9762e0a47afeeb5a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The declarations now resolve under `moduleResolution: "nodenext"`: their
+  relative imports end in `.js`. Nothing in the API changes.
+- Updated dependencies [[`cfcd502`](https://github.com/softistx/core/commit/cfcd5021c53fd2db33c2627c9762e0a47afeeb5a)]:
+  - @softistx/i18n@3.3.2
+  - @softistx/security@5.0.7
+  - @softistx/shared@1.2.7
+  - @softistx/shared-exceptions@1.3.5
+  - @softistx/shared-logging@2.1.5
+  - @softistx/shared-mongo@1.4.1
+
 ## 4.6.5
 
 ### Patch Changes
