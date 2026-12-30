@@ -246,11 +246,11 @@ export class GridFSService {
 
 		return new Promise<ObjectId>((resolve, reject) => {
 			stream.on('finish', () => {
-				uploaded.delete();
+				void uploaded.delete();
 				resolve(fileId);
 			});
 			stream.on('error', () => {
-				uploaded.delete();
+				void uploaded.delete();
 				reject();
 			});
 		});

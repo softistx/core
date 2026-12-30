@@ -89,7 +89,7 @@
 		"build": "bun run ../../build.ts",
 		"schema:gen": "bun run src/policy/schema/generate.ts && biome check --write schema/rules.schema.json",
 		"test": "bun test src",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "bun check --no-script"
 	},
 	"nxgt": {
 		"entrypoints": [

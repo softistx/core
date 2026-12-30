@@ -54,6 +54,10 @@ jobs:
         run: bun run build
       - name: Type checking
         run: bun run typecheck
+      # An un-awaited `.resolves`, `.rejects` or async `toThrow` asserts
+      # nothing. After the build, since it reads types through `dist/`.
+      - name: Floating promises
+        run: bun run lint:promises
       # `@softistx/shared-mongo`'s migration suite drives a real MongoDB — it asserts
       # on transactions, so a single-node **replica set** and not a plain
       # `mongod`. No auth: the URI below is passed in the environment, which

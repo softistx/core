@@ -1,7 +1,7 @@
 import type { OryPrincipal } from '@nxgt/ory-sdk';
 import type { Language } from '@softistx/i18n';
 import type { Principal } from '@softistx/shared/models';
-import type { KetoChecker } from '../middlewares/keto-check';
+import type { KetoChecker } from '../middlewares/keto-check.js';
 
 declare module 'hono' {
 	interface ContextVariableMap {

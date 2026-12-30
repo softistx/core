@@ -3,7 +3,7 @@ import type {
 	IConnection,
 	NestedPaginationOptions,
 	PaginationOptions,
-} from '../models/pagination';
+} from '../models/pagination.js';
 import type {
 	CursorPaginateOptions,
 	ICursorPaginatedType,
@@ -11,7 +11,7 @@ import type {
 	NestedOffsetPaginationOptions,
 	PaginateOffsetOptions,
 	SoftDeleteScope,
-} from '../plugins/pagination/types';
+} from '../plugins/pagination/types.js';
 
 /**
  * Five statics, because the two repositories put different meanings on

@@ -211,6 +211,15 @@ describe('publish', () => {
 		expect(publishVerdict(false, 'npm error code E403')).toBe('failed');
 		expect(publishVerdict(true, '')).toBe('published');
 	});
+
+	test('a 403 "previously published" answer is skipped, not failed', () => {
+		const there =
+			'npm error code E403\nnpm error 403 Forbidden - You cannot publish over the previously published versions: 1.0.0.';
+		expect(publishVerdict(false, there)).toBe('skipped');
+		expect(
+			publishVerdict(false, 'npm error 403 Forbidden - no permission'),
+		).toBe('failed');
+	});
 });
 
 describe('publishFlags', () => {

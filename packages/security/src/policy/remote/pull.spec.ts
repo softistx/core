@@ -16,9 +16,9 @@ const publisher = Bun.serve({
 			? new Response(null, { status: 304 })
 			: Response.redirect(`${target.url}stolen`, 307),
 });
-afterAll(() => {
-	publisher.stop(true);
-	target.stop(true);
+afterAll(async () => {
+	await publisher.stop(true);
+	await target.stop(true);
 });
 
 const pull = (path: string) =>

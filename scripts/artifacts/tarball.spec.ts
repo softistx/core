@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+	aotProblems,
 	licenseProblems,
 	missingFiles,
 	TEST_CODE,
@@ -108,5 +109,17 @@ describe('testCodeProblems', () => {
 		expect(TEST_CODE.test('dist/specimens/index.js')).toBe(false);
 		expect(TEST_CODE.test('dist/a.spec/index.js')).toBe(false);
 		expect(TEST_CODE.test('dist/fixtures/index.js')).toBe(false);
+	});
+});
+
+describe('aotProblems', () => {
+	test('refuses an AOT source, and leaves declarations and JavaScript', () => {
+		expect(
+			aotProblems({ name: 'x' }, [
+				'package/dist/index.js',
+				'package/dist/index.d.ts',
+				'package/dist/index.aot.ts',
+			]),
+		).toEqual(['x: the tarball ships an AOT source: dist/index.aot.ts']);
 	});
 });

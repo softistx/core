@@ -75,9 +75,13 @@ package because they differ only in their entry points. It produces two things:
   process singleton, and `@softistx/shared-mongo` re-exports it, so a second copy
   in the graph means models registered against one connection and looked up on
   another.
-- **Declarations**, from `tsc --emitDeclarationOnly` against
-  `tsconfig.build.json` — which excludes `*.spec.ts`, while `tsconfig.json`
-  still typechecks them.
+- **Declarations**, from the same `Bun.build`, with `dts: true`: one `.d.ts`
+  per source file an entry point reaches, its relative imports ending in
+  `.js`, so a consumer resolves them under `nodenext` as well as `bundler`.
+  `tsc --emitDeclarationOnly` wrote `from './x'`, which `nodenext` does not
+  resolve (softistx/core#508). A source no entry point reaches emits nothing.
+  `build.ts` refuses a written declaration with a relative import that has no
+  extension, so a hand-written `.d.ts` writes `.js` itself.
 
 Every check runs with `skipLibCheck: true`, which also skips the hand-written
 `packages/shared-mongo/src/types/*.d.ts` that augment mongoose's `Model`.
@@ -108,12 +112,12 @@ resolve — `@softistx/shared-logging` exports `Logger` for exactly this, and
 `minio.service.ts` names its result types through the public `Client`
 (`Awaited<ReturnType<Client['putObject']>>`) rather than duplicating shapes.
 
-**Hand-written `.d.ts` files are copied, not emitted.** `tsc` passes them
-through untouched, so an ambient module augmentation would never reach `dist/`
+**Hand-written `.d.ts` files are copied, not emitted.** The declaration build
+writes nothing for them, so an ambient module augmentation would never reach `dist/`
 and the type it declares would silently vanish for every consumer —
 `shared-mongo`'s `types/pagination.d.ts`, which declares `Model.paginate`, is
 the one that matters most. `build.ts` copies them, and **fails** if a copy
-would overwrite something `tsc` emitted: that means a `.d.ts` sits next to a
+would overwrite something the build emitted: that means a `.d.ts` sits next to a
 `.ts` of the same basename and the copy would replace a module's real API with
 an ambient file. `shared-logging/src/logger.d.ts` was exactly that, a dead
 duplicate of `src/types/hono.d.ts`, and it was deleted.
@@ -195,7 +199,7 @@ every `@softistx/*` package there depends only on its siblings.
 
 Then it reads each `.d.ts` import's types (`types.ts`, with `resolve-types.ts`): every package a built declaration file names must resolve types for a consumer, either its own or an `@types` package (`@scope/x` → `@types/scope__x`) in `dependencies`, `peerDependencies` or `optionalDependencies`, found in the install by Node's lookup (`<package>: dist/<file> imports "<specifier>", which ships no types, and @types/<name> is not declared`). Its own types are read for the import's subpath, close to how tsc under `bundler`, Bun's resolution, reads them, not by tsc itself: with `exports`, only that subpath's entry counts (the exact key, then the longest `*` pattern, the longer key at a tie), and in it only the conditions tsc matches there (`import`, `types`, `types@…` and `default`, in order, stopping at a `null`), never `node`, which only `node16` adds, nor `require` or `browser`. A target passes as a declaration file or TypeScript source that is there, or with a declaration file beside it (`.d.mts` beside `.mjs`). yargs 18 types `./browser` alone, so `yargs` itself fails. Without `exports`, `types`, `typings`, `main` or an `index.d.ts`, an extensionless path read as `<path>.d.ts` or `<path>/index.d.ts`; a `typesVersions` there counts as typed unresolved, since its ranges match the consumer's TypeScript. An `@types` left in `devDependencies` passes everything else, since the workspace installs it, and gives a consumer TS7016, or a silent `any` under `skipLibCheck`: nxgt-core's `@softistx/shared` shipped that with `nodemailer` (softistx/core#194). The runtime's own (`bun`, `bun:*`, Node's built-ins, `/// <reference types="node" />`) is exempt: every package here targets Bun and lists `@types/bun` as a devDependency only, as in all five repositories, so the consumer's own `@types/bun` or `@types/node` supplies them, and an `@types/node` dependency would pin one on every consumer. A package the install does not hold (an optional peer on no registry) is printed as `skip`, not failed. Like `imports.ts`, it reads `.d.ts` files only, not a `.d.mts` or `.d.cts` a build emits.
 
-Last, it emits the declarations of each package's `test/declarations/*.ts`
+Then it emits the declarations of each package's `test/declarations/*.ts`
 against the install, under a consumer's strict settings with this
 repository's `@types/bun` (`emit.ts`, from softistx/alxia#87). An exported
 value whose inferred type holds a type the entry does not export fails there
@@ -220,6 +224,13 @@ that is a precaution: neither fixture reaches a `bun` type today (measured:
 the emitted `.d.ts` are the same either way), though `shared` and others
 import from `'bun'`.
 
+Last, `consumer.ts` type-checks a consumer that imports every subpath of every
+package, with `skipLibCheck: false`, under `nodenext` then `bundler`
+(softistx/core#508). A diagnostic in one of our own packages fails; one in a
+third party's declarations is counted and reported only. One line is allowed
+by name: `shared-graphql`'s `policy.types.d.ts` fails on `stx-sdk`'s own
+extensionless declarations under `nodenext`, until softistx/stx-sdk#71.
+
 It fails a `files` entry the tarball holds nothing under, with
 `<package>: files lists <entry>, which the tarball does not hold — build it
 first, or drop it from files` — npm skips such an entry without a word, and
@@ -228,11 +239,12 @@ six packages ship a folder beside `dist/` that only `files` names: `schema/`,
 `shared-openapi`, and `docs/` in `env`, `i18n-vue`, `shared-graphql` and
 `shared-hono`.
 
-It also fails a tarball that ships test code — a `*.spec.*`, a `*.test.*`, a
+It refuses an `.aot.ts` file, which Bun's declaration build writes and
+`build.ts` removes. It also fails a tarball that ships test code — a `*.spec.*`, a `*.test.*`, a
 snapshot, or a `<subject>.fixtures.*` — with
 `<package>: the tarball ships test code: <path>`. A plain `fixtures.*`
-passes: the dotted prefix is what marks the fixtures specs share. Every
-`tsconfig.build.json` excludes `test/` and `**/*.spec.ts`, and no `src/`
+passes: the dotted prefix is what marks the fixtures specs share. The
+build emits only what an entry point reaches, and no `src/`
 holds any other kind, so no tarball holds any today; this check is what holds
 that. `TEST_CODE` in `tarball.ts` and `NOT_A_BUILD_INPUT` in `stale.ts` name
 the same files, so a spec's fixtures cannot make `dist/` stale either; a new
@@ -277,7 +289,7 @@ documented, and the ordinary rules hold:
 is declared honestly: a peer of both packages, and a root devDependency so the
 workspace typechecks. Nothing needs a checkout next door any more — which is
 what kept CI red, since a GitHub-hosted runner has no `../stx-sdk` and
-`tsc --emitDeclarationOnly` cannot emit past a missing module.
+the declaration build of that time could not emit past a missing module.
 
 `@nxgt/material` and `@nxgt/map` are still on no registry and will stay there —
 `@nxgt/material` for licence reasons, since it vendors Font Awesome Pro assets.
@@ -728,7 +740,8 @@ Measured under 7.0.2 when the ranges widened (2026-10-10), by the "Newest
 peers" flow run locally: `build.ts`'s `tsc --emitDeclarationOnly` emits all
 thirteen packages, the same files as 6 (members and unions reordered, a type
 named through its source import, never a TS2883); `typecheck`, the package
-suites and `verify:artifacts` pass; every subpath imports under Bun, and under
+suites and `verify:artifacts` pass (measured while `tsc` still emitted the
+declarations); every subpath imports under Bun, and under
 Node the same 28 of 37 as with 6 (the other nine reach `'bun'`); a consumer's
 tsc 7 resolves every subpath's declarations. Left to Bun, `verify:artifacts`'
 probe would take the newest `typescript` the peers allow, 7 in both CI jobs;
@@ -746,18 +759,19 @@ peers" job rewrites both root fields to `^7.0.0` and runs everything else on
 7, codegen's TS 7 branch included. Raising the root to 7 waits for `vue-tsc`
 to run on it.
 
-**`bun check` does not replace tsc here.** Bun 1.4.3's built-in checker
-(there is no `bun tsc`) reported the same result as `tsc --noEmit` on all
-thirteen packages after a build, and the same five planted errors at the same
-positions (TS2322, TS2578, TS7006, TS2305, TS2339), about eight times faster
-(1.8 s against 13.9 s in total, measured 2026-10-14). Three things keep tsc:
-`bun check` checks with the TypeScript 6.0.3 Bun embeds, not the
-`typescript` the workspace installs, so the "Newest peers" job would check 6
-while claiming 7, and the fourteen packages' peer
-`typescript: ^6.0.3 || ^7.0.0` would go untested at its newest end; it emits
-no declarations, so `build.ts`'s `tsc --emitDeclarationOnly` stays; and at
-the root, `bun check` runs the `check` script (Biome) instead. `vue-tsc`
-keeps the `.vue` checks either way.
+**`typecheck` runs `bun check --no-script`** in every package and for
+`scripts/` (since softistx/core#508). On Bun 1.5.0 it reported the same result
+as `tsc --noEmit` on all fourteen packages and the scripts: a clean tree, and
+one planted TS2322 each. `--no-script` is needed at the root, where `bun check`
+would run the `check` script (Biome). `bun check` checks with the TypeScript
+Bun embeds, not the workspace's `typescript`, so in the "Newest peers" job the
+typecheck does not test 7: `verify:artifacts` still runs the installed
+compiler over every package's fixtures. `vue-tsc` keeps the `.vue` checks, and
+`typecheck:declarations` keeps `tsc`, whose diagnostics it parses.
+
+`bun run lint` also runs `lint:promises`, `bun lint` with only
+`no-floating-promises`, so an un-awaited `.resolves`, `.rejects` or async
+`toThrow` fails; CI runs it after the build.
 
 ### The issues a release fixed are closed by a job of `publish.yml`
 
