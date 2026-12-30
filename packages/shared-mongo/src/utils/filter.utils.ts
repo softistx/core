@@ -44,13 +44,17 @@ export function buildArrayFilter(arrayFilter?: StringArrayFilter | null) {
 
 /**
  * Helper to add a filter condition to a query object
+ *
+ * Only `null` and `undefined` mean "no condition". `false`, `0` and `''` are
+ * values a document can hold, so they are written to the query: a caller that
+ * treats an empty request parameter as no filter passes `value || undefined`.
  */
 export function addFilterCondition(
 	query: QueryFilter<any>,
 	field: string,
 	condition: any,
 ): void {
-	if (condition) {
+	if (condition !== null && condition !== undefined) {
 		query[field] = condition;
 	}
 }

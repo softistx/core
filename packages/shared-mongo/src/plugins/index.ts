@@ -21,3 +21,4 @@ export function applyPlugins(schema: Schema, plugins: any[]) {
 
 export * from './consts';
 export * from './pagination/types';
+export * from './soft-delete';

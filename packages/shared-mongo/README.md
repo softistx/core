@@ -70,6 +70,9 @@ applyPlugins(schema, [
 ]);
 ```
 
+`softDelete` is exported on its own and is not part of `MONGOOSE_PLUGINS`; see
+[the plugins guide](docs/guide/plugins.md#soft-delete).
+
 Model statics the pagination plugin adds:
 
 | Method | What it returns |

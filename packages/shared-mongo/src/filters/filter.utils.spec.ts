@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { QueryFilter } from 'mongoose';
+import { addFilterCondition as rootAddFilterCondition } from '../utils/filter.utils';
 import {
 	addFilterCondition,
 	buildLogicalFilter,
@@ -82,5 +83,11 @@ describe('buildLogicalFilter', () => {
 		const result = buildDemoFilter({ AND: null, OR: undefined, active: true });
 
 		expect(result).toEqual({ active: true });
+	});
+});
+
+describe('the subpath addFilterCondition', () => {
+	it('is the root one', () => {
+		expect(addFilterCondition).toBe(rootAddFilterCondition);
 	});
 });

@@ -31,5 +31,6 @@ const filter = combineFilters(
 | `buildSort` | a sort object with `'ASC'` or `'DESC'` |
 
 The `REGEX` string operator is not escaped: do not give it user input.
-`addFilterCondition` skips a falsy condition, so a result of `false` or `0` is
-dropped; assign those yourself.
+`addFilterCondition` skips `null` and `undefined` only. `false`, `0` and `''`
+are conditions and are written to the query: to treat an empty request
+parameter as no filter, pass `value || undefined`.

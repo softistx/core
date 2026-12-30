@@ -41,5 +41,6 @@ except with `required`.
 `objectId`, `past`, `pattern`, `phone`, `positive`, `range`, `required`,
 `size`, `ssn`, `street`, `time`, `url`, `uuid`, `zipCode`.
 
-`required` rejects booleans and `Date` values, because it treats them as empty.
-Use Mongoose's own `required: true` for those.
+`required` refuses `null`, `undefined`, an empty string, array, object, map,
+set or buffer. A boolean, a number, a `bigint`, a `Date`, an `ObjectId` and
+any other BSON value count as present, `false` and `0` included.
