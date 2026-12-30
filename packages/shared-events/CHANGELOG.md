@@ -1,5 +1,12 @@
 # @nxgt/shared-events
 
+## 1.2.7
+
+### Patch Changes
+
+- [#509](https://github.com/softistx/core/pull/509) [`cfcd502`](https://github.com/softistx/core/commit/cfcd5021c53fd2db33c2627c9762e0a47afeeb5a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The declarations now resolve under `moduleResolution: "nodenext"`: their
+  relative imports end in `.js`. Nothing in the API changes.
+
 ## 1.2.6
 
 ### Patch Changes
