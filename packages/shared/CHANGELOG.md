@@ -1,5 +1,18 @@
 # @nxgt/shared
 
+## 1.2.6
+
+### Patch Changes
+
+- [#504](https://github.com/softistx/core/pull/504) [`7ede6b7`](https://github.com/softistx/core/commit/7ede6b7cda7ac852c5f7a01a41e7c1b074187245) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship a docs/ folder (guides and troubleshooting) and correct the README.
+
+- [#506](https://github.com/softistx/core/pull/506) [`408bb31`](https://github.com/softistx/core/commit/408bb315205de16e47310c091b96ff45877876d3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `REGEX.ssn` matches social security numbers again: its backslashes were
+  doubled, so it matched none. `VALIDATORS.ssn` of `@softistx/shared-mongo`,
+  which uses it, refused every value until this release.
+- Updated dependencies [[`7ede6b7`](https://github.com/softistx/core/commit/7ede6b7cda7ac852c5f7a01a41e7c1b074187245), [`408bb31`](https://github.com/softistx/core/commit/408bb315205de16e47310c091b96ff45877876d3)]:
+  - @softistx/shared-events@1.2.6
+  - @softistx/shared-logging@2.1.4
+
 ## 1.2.5
 
 ### Patch Changes

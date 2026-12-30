@@ -1,5 +1,13 @@
 # @nxgt/shared-exceptions
 
+## 1.3.4
+
+### Patch Changes
+
+- [#504](https://github.com/softistx/core/pull/504) [`7ede6b7`](https://github.com/softistx/core/commit/7ede6b7cda7ac852c5f7a01a41e7c1b074187245) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Ship a docs/ folder (guides and troubleshooting) and correct the README.
+- Updated dependencies [[`7ede6b7`](https://github.com/softistx/core/commit/7ede6b7cda7ac852c5f7a01a41e7c1b074187245)]:
+  - @softistx/i18n@3.3.1
+
 ## 1.3.3
 
 ### Patch Changes
