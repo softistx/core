@@ -11,6 +11,8 @@
 		"typecheck:scripts": "tsc --noEmit -p scripts/tsconfig.json",
 		"typecheck:declarations": "bun scripts/check-shared-mongo-declarations.ts",
 		"test": "bun run --filter '*' test && bun test ./scripts/",
+		"plugins:index": "bun scripts/plugin-index.ts",
+		"plugins:check": "bun test ./scripts/plugin-index.spec.ts",
 		"test:graphql17": "bun run scripts/graphql-17.ts",
 		"check": "biome check",
 		"format": "biome format",

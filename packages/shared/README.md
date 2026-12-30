@@ -66,5 +66,10 @@ people:
 - **`Principal` and `TokenPrincipal` are not aliases.** Importing the wrong
   one typechecks until you read `id` vs `uid`.
 - **The root re-exports logging.** Importing `@softistx/shared` constructs the
-  default `logger` and therefore needs `logs/` to exist. Import
+  default `logger` which writes `logs/` under the working directory. Import
   `@softistx/shared/helpers` or `@softistx/shared/types` when you do not want that.
+
+## Documentation
+
+- [Guides](docs/README.md)
+- [Troubleshooting](docs/troubleshooting.md)

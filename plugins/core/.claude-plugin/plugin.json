@@ -1,0 +1,8 @@
+{
+	"name": "core",
+	"displayName": "core",
+	"description": "For applications that use the packages of softistx/core (dns, env, i18n, i18n-vue, security and the shared-* libraries): a skill that picks the package by need, pointing at the README and docs each package ships. An agent upgrades an app between two versions from the CHANGELOG.",
+	"author": {
+		"name": "softistx"
+	}
+}

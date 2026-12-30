@@ -83,6 +83,13 @@ bun run test         # one process per package, then the scripts/ specs; never b
 To try a change from a consuming repo without publishing, build the package and
 `bun link` it there. See `AGENTS.md` for the loop and its traps.
 
+## Claude Code plugin
+
+The `core` plugin (`plugins/core`, listed by the softistx/plugins marketplace)
+gives an agent the `use-core` skill and an upgrade assistant. Its
+`references/packages.md` is generated: run `bun run plugins:index` after a
+change to a package's description, exports, peers or `docs/`.
+
 ## Releasing
 
 Changesets, independent versions per package:

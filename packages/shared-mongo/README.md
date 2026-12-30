@@ -63,8 +63,8 @@ import { applyPlugins, MONGOOSE_PLUGINS } from '@softistx/shared-mongo';
 
 applyPlugins(schema, [
 	MONGOOSE_PLUGINS.shared,      // timestamps, toJSON, …
-	MONGOOSE_PLUGINS.errors,      // duplicate-key → CustomException.conflict
-	MONGOOSE_PLUGINS.pagination,  // paginate + paginateCursor
+	MONGOOSE_PLUGINS.errors,      // duplicate key → CustomException.badRequest
+	MONGOOSE_PLUGINS.pagination,  // paginate + cursorPaginate
 	MONGOOSE_PLUGINS.leanVirtuals,
 	MONGOOSE_PLUGINS.autopopulate,
 ]);
@@ -137,3 +137,8 @@ under `.name` puts every blocker in the process under one key.
 
   The operator builders only work through `findOneAndUpdate` and friends:
   assigned onto a document and saved, `$addToSet` is dropped without a word.
+
+## Documentation
+
+- [Guides](docs/README.md)
+- [Troubleshooting](docs/troubleshooting.md)
