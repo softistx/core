@@ -49,7 +49,7 @@ describe('createI18n', () => {
 		const i18n = createI18n({ catalogues });
 		const title = computed(() => i18n.t('home.title'));
 		expect(title.value).toBe('Welcome');
-		i18n.setLocale('fr');
+		void i18n.setLocale('fr');
 		expect(i18n.locale.value).toBe('fr');
 		expect(title.value).toBe('Bienvenue');
 	});
@@ -227,7 +227,7 @@ describe('catalogues given up front, with no loaders', () => {
 
 	test('setLocale switches before the next line runs, with nothing to await', async () => {
 		const i18n = createI18n({ catalogues });
-		i18n.setLocale('fr');
+		void i18n.setLocale('fr');
 		expect(i18n.locale.value).toBe('fr');
 		expect(i18n.t('home.title')).toBe('Bienvenue');
 		const app = createSSRApp({
@@ -235,7 +235,7 @@ describe('catalogues given up front, with no loaders', () => {
 				return h('p', this.t('home.title'));
 			},
 		}).use(i18n);
-		i18n.setLocale('en');
+		void i18n.setLocale('en');
 		expect(await renderToString(app)).toBe('<p>Welcome</p>');
 	});
 
@@ -243,7 +243,7 @@ describe('catalogues given up front, with no loaders', () => {
 		const i18n = createI18n({ catalogues });
 		let threw = false;
 		try {
-			i18n.setLocale('de');
+			void i18n.setLocale('de');
 		} catch {
 			threw = true;
 		}
@@ -317,7 +317,7 @@ describe('catalogues loaded on demand', () => {
 		expect(i18n.locale.value).toBe('en');
 		expect(back).toBeInstanceOf(Promise);
 		expect(await back).toBeUndefined();
-		i18n.setLocale('fr');
+		void i18n.setLocale('fr');
 		expect(i18n.locale.value).toBe('fr');
 		expect(i18n.t('home.title')).toBe('Bienvenue');
 	});
@@ -335,7 +335,7 @@ describe('catalogues loaded on demand', () => {
 		const i18n = createI18n({ catalogues: { en }, loaders: { fr } });
 		await Promise.all([i18n.setLocale('fr'), i18n.setLocale('fr')]);
 		expect(fr.calls).toBe(1);
-		i18n.setLocale('en');
+		void i18n.setLocale('en');
 		await i18n.setLocale('fr');
 		expect(fr.calls).toBe(1);
 		expect(i18n.locale.value).toBe('fr');
@@ -382,12 +382,12 @@ describe('catalogues loaded on demand', () => {
 		const loader = counted(() => fr.promise);
 		const i18n = createI18n({ catalogues: { en }, loaders: { fr: loader } });
 		const toFr = i18n.setLocale('fr');
-		i18n.setLocale('en');
+		void i18n.setLocale('en');
 		fr.resolve(freshFr());
 		await toFr;
 		expect(i18n.locale.value).toBe('en');
 		// Loaded all the same: the next switch is synchronous, the loader not called again.
-		i18n.setLocale('fr');
+		void i18n.setLocale('fr');
 		expect(i18n.locale.value).toBe('fr');
 		expect(loader.calls).toBe(1);
 	});
@@ -547,7 +547,7 @@ describe('catalogues loaded on demand', () => {
 	test('a locale in both is already loaded: its loader is never called', async () => {
 		const fr = counted(async () => ({}));
 		const i18n = createI18n({ catalogues, loaders: { fr } });
-		i18n.setLocale('fr');
+		void i18n.setLocale('fr');
 		expect(i18n.locale.value).toBe('fr');
 		expect(i18n.t('home.title')).toBe('Bienvenue');
 		expect(fr.calls).toBe(0);

@@ -35,6 +35,10 @@
  * build on, against the install: a type a consumer's `.d.ts` must name and
  * the entry does not export fails there with TS2883, and nowhere else.
  *
+ * Last, a consumer of every subpath is type-checked with `skipLibCheck: false`
+ * under `nodenext` and `bundler`: a relative import with no extension in our
+ * declarations shows up only there.
+ *
  * It packs `dist/`, and it does not build. In CI a Build step runs first and
  * `changeset:publish` builds too, so only a bare local `bun run verify:artifacts`
  * can reach a `dist/` older than its `src/` — and `dist/` is gitignored, so the
@@ -53,6 +57,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { browserSubpathsStayClear } from './artifacts/browser';
 import { classesDefinedOnce } from './artifacts/classes';
+import { consumerTypechecks } from './artifacts/consumer';
 import { declarationsEmit } from './artifacts/emit';
 import { importsDeclared } from './artifacts/imports';
 import { installAsConsumer, type Packed, pack } from './artifacts/install';
@@ -115,7 +120,8 @@ async function main(): Promise<boolean> {
 			(await importsDeclared(workdir, packages)) &&
 			(await typesReachConsumer(workdir, packages)) &&
 			(await binsRun(workdir, packages)) &&
-			(await declarationsEmit(workdir, packages))
+			(await declarationsEmit(workdir, packages)) &&
+			(await consumerTypechecks(workdir, packages))
 		);
 	} finally {
 		await rm(workdir, { recursive: true, force: true });

@@ -65,7 +65,7 @@ export async function generateOpenapiTS(
 
 	const writer = output.writer();
 
-	writer.write(astToString(ast));
+	await writer.write(astToString(ast));
 
 	await writer.end();
 }

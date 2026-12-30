@@ -6,7 +6,7 @@
  * `mongodb://:@/shared-mongo-test…` — a URI with no host — so those suites are
  * skipped rather than failing for an absent database.
  *
- * Test-only: `tsconfig.build.json` excludes `src/test`, so nothing here is
+ * Test-only: no entry point imports it, so nothing here is
  * emitted into `dist/`.
  */
 export function hasMongoHost(

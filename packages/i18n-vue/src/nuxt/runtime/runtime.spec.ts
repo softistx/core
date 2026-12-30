@@ -124,7 +124,7 @@ describe('setLocale', () => {
 	test('writes the state and the cookie, so the next page renders in it', () => {
 		const ctx = context({ requested: 'en' });
 		const i18n = setupNuxtI18n(ctx);
-		i18n.setLocale('fr');
+		void i18n.setLocale('fr');
 		expect(ctx.state.value).toBe('fr');
 		expect(ctx.cookie.value).toBe('fr');
 		expect(i18n.t('home.title')).toBe('Bienvenue');

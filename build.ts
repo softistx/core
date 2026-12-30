@@ -5,31 +5,50 @@
  * one script rather than one per package because they differ only in
  * their entry points, which they declare themselves under `nxgt.entrypoints`.
  *
- * Two outputs, from two tools:
+ * Both outputs come from `Bun.build`:
  *
- *   - JavaScript, from `Bun.build` with `packages: 'external'`. A library must
- *     not bundle its dependencies: mongoose in particular is a singleton whose
- *     model registry breaks the moment two copies exist in one process, and
+ *   - JavaScript, with `packages: 'external'`. A library must not bundle its
+ *     dependencies: mongoose in particular is a singleton whose model registry
+ *     breaks the moment two copies exist in one process, and
  *     `@softistx/shared-mongo` re-exports it (see AGENTS.md).
- *   - Declarations, from `tsc --emitDeclarationOnly` against
- *     `tsconfig.build.json`, which excludes the `*.spec.ts` files that
- *     `tsconfig.json` still typechecks.
+ *   - Declarations, with `dts: true`: one `.d.ts` per source file the entry
+ *     points reach, type checked first against the package's `tsconfig.json`,
+ *     their relative imports given the `.js` Node needs. No `*.spec.ts` is
+ *     reached, and Bun writes no declaration maps.
  *
- * Hand-written `.d.ts` files are copied, not emitted: tsc passes them through
- * untouched, so an ambient module augmentation like `shared-mongo`'s
+ * `dts: true` also writes `.aot.ts` files (experimental, for `bun compile`).
+ * None ships: they are removed here, and verify:artifacts refuses a tarball
+ * that holds one.
+ *
+ * Bun copies a hand-written `.d.ts` only when the types import it, so every
+ * one is copied here too: an ambient module augmentation like `shared-mongo`'s
  * `types/pagination.d.ts` would otherwise never reach `dist/` and the
  * `Model.paginate` it declares would vanish for every consumer.
  */
 
-import { readdir } from 'node:fs/promises';
-import { dirname, join, relative } from 'node:path';
+import { existsSync } from 'node:fs';
+import { readdir, rm } from 'node:fs/promises';
+import { dirname, join, relative, resolve } from 'node:path';
 import { $ } from 'bun';
+import { declarationSpecifiers } from './scripts/artifacts/declarations';
 
 const pkg = await Bun.file('package.json').json();
 const name: string = pkg.name;
 const entrypoints: string[] = pkg.nxgt?.entrypoints ?? ['src/index.ts'];
 
-await $`rm -rf dist`.quiet();
+// Built over the last build, not after deleting it: an editor's TypeScript
+// server that reads `dist/` mid-build then still finds each declaration,
+// instead of caching a sibling as a package without types until it restarts.
+// What this build did not write is removed at the end.
+const written = new Set<string>();
+
+async function* walk(dir: string): AsyncGenerator<string> {
+	for (const entry of await readdir(dir, { withFileTypes: true })) {
+		const full = join(dir, entry.name);
+		if (entry.isDirectory()) yield* walk(full);
+		else yield full;
+	}
+}
 
 const result = await Bun.build({
 	entrypoints,
@@ -48,6 +67,7 @@ const result = await Bun.build({
 	// screens written specifically to answer 503, through a green build.
 	splitting: true,
 	sourcemap: 'linked',
+	dts: true,
 	naming: { entry: '[dir]/[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]' },
 });
 
@@ -57,34 +77,97 @@ if (!result.success) {
 	process.exit(1);
 }
 
-await $`tsc -p tsconfig.build.json --emitDeclarationOnly`;
-
-// Copy hand-written declarations, preserving their path under src/.
-async function* walk(dir: string): AsyncGenerator<string> {
-	for (const entry of await readdir(dir, { withFileTypes: true })) {
-		const full = join(dir, entry.name);
-		if (entry.isDirectory()) yield* walk(full);
-		else yield full;
+for (const output of result.outputs) {
+	if (output.kind === 'aot-source') {
+		await rm(output.path, { force: true });
+		continue;
 	}
+	written.add(resolve(output.path));
 }
 
+// Copy hand-written declarations, preserving their path under src/.
 let copied = 0;
 for await (const file of walk('src')) {
 	if (!file.endsWith('.d.ts')) continue;
 	const target = join('dist', relative('src', file));
-	// tsc got here first, which means a `.ts` next door has the same basename
-	// and this copy would replace that module's real declarations with an
-	// ambient file. Refuse rather than silently truncate the public API.
-	if (await Bun.file(target).exists()) {
+	// A `.ts` next door has the same basename, so this copy would replace
+	// that module's real declarations with an ambient file. Refuse rather
+	// than silently truncate the public API.
+	const base = file.slice(0, -'.d.ts'.length);
+	if (existsSync(`${base}.ts`) || existsSync(`${base}.tsx`)) {
 		console.error(
-			`${name}: ${file} collides with the declarations tsc emitted for ` +
-				`${target}. Rename it, or move it under src/types/.`,
+			`${name}: ${file} collides with the declarations of ${base}. ` +
+				'Rename it, or move it under src/types/.',
 		);
 		process.exit(1);
 	}
 	await $`mkdir -p ${dirname(target)}`.quiet();
 	await Bun.write(target, Bun.file(file));
+	written.add(resolve(target));
 	copied++;
+}
+
+// A relative import without an extension fails under `nodenext`, where every
+// name re-exported through it vanishes (TS2305). Read with the scanner
+// verify:artifacts uses, strings and template types handled.
+for (const file of written) {
+	if (!file.endsWith('.d.ts')) continue;
+	const extensionless = declarationSpecifiers(
+		await Bun.file(file).text(),
+	).filter((path) => path.startsWith('.') && !/\.[cm]?js$/.test(path));
+	if (extensionless.length > 0) {
+		console.error(
+			`${name}: ${file} imports ${extensionless.join(', ')} without an extension`,
+		);
+		process.exit(1);
+	}
+}
+
+// What the last build wrote and this one did not: a module since moved or
+// deleted, which would otherwise ship.
+let pruned = 0;
+for await (const file of walk('dist')) {
+	if (written.has(resolve(file))) continue;
+	await rm(file);
+	pruned++;
+}
+async function removeEmpty(dir: string): Promise<void> {
+	for (const entry of await readdir(dir, { withFileTypes: true })) {
+		if (!entry.isDirectory()) continue;
+		const inner = join(dir, entry.name);
+		await removeEmpty(inner);
+		if ((await readdir(inner)).length === 0)
+			await rm(inner, { recursive: true });
+	}
+}
+await removeEmpty('dist');
+
+// Every `types` the manifest points at must exist, or the package ships
+// without declarations and each consumer fails with TS7016. Fail here, in the
+// package that lost them, rather than in the next one to typecheck.
+const typesPaths = new Set<string>();
+function collectTypes(value: unknown, key?: string): void {
+	if (typeof value === 'string') {
+		if (key === 'types' || key === 'typings') typesPaths.add(value);
+		return;
+	}
+	if (value === null || typeof value !== 'object') return;
+	for (const [k, v] of Object.entries(value)) collectTypes(v, k);
+}
+collectTypes(pkg.exports);
+collectTypes({ types: pkg.types, typings: pkg.typings });
+const missingTypes: string[] = [];
+for (const path of typesPaths) {
+	if (!path.includes('*') && !(await Bun.file(path).exists())) {
+		missingTypes.push(path);
+	}
+}
+if (missingTypes.length > 0) {
+	console.error(
+		`${name}: the manifest's types point at ${missingTypes.join(', ')}, ` +
+			'which this build did not leave in dist/.',
+	);
+	process.exit(1);
 }
 
 // A bin runs as a file: it keeps the `#!` line Bun.build carries over from
@@ -104,6 +187,7 @@ for (const [command, target] of Object.entries(bins)) {
 }
 
 console.log(
-	`${name}: ${result.outputs.length} artifact(s)` +
-		(copied ? `, ${copied} hand-written declaration(s) copied` : ''),
+	`${name}: ${result.outputs.filter((o) => o.kind !== 'aot-source').length} artifact(s)` +
+		(copied ? `, ${copied} hand-written declaration(s) copied` : '') +
+		(pruned ? `, ${pruned} stale file(s) removed` : ''),
 );
