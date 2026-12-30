@@ -70,17 +70,26 @@ describe('accessProblems', () => {
 		access: 'restricted',
 	};
 
-	test('accepts the npmjs, public pair', () => {
+	test('accepts the npmjs, restricted pair', () => {
 		expect(
 			accessProblems({ name: '@softistx/shared', publishConfig: ok }),
 		).toEqual([]);
 	});
 
-	test('refuses a package published as public', () => {
+	test('accepts a package published as public', () => {
+		expect(
+			accessProblems({
+				name: '@softistx/i18n-vue',
+				publishConfig: { ...ok, access: 'public' },
+			}),
+		).toEqual([]);
+	});
+
+	test('refuses an unknown access', () => {
 		expect(
 			accessProblems({
 				name: '@softistx/shared',
-				publishConfig: { ...ok, access: 'public' },
+				publishConfig: { ...ok, access: 'other' },
 			}),
 		).toHaveLength(1);
 	});
@@ -101,7 +110,7 @@ describe('accessProblems', () => {
 
 	test('refuses a package with no publishConfig', () => {
 		expect(accessProblems({ name: '@softistx/shared' })).toEqual([
-			'@softistx/shared: publishConfig must be { registry: "https://registry.npmjs.org", access: "restricted" }; every package is private on npmjs',
+			'@softistx/shared: publishConfig must be { registry: "https://registry.npmjs.org", access: "restricted" | "public" }; every package is published to npmjs only',
 		]);
 	});
 

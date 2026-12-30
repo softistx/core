@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/i18n-vue",
-	"version": "0.5.2",
+	"version": "0.5.4",
 	"description": "i18n for a Vue or Nuxt app on @softistx/i18n's conventions: ICU catalogues checked for missing keys and argument kinds, t() typed and completed in templates, reactive locale switching, and a Nuxt module that resolves the locale on the server.",
 	"license": "MIT",
 	"type": "module",
@@ -61,7 +61,7 @@
 	},
 	"publishConfig": {
 		"registry": "https://registry.npmjs.org",
-		"access": "restricted"
+		"access": "public"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -83,14 +83,14 @@
 	},
 	"dependencies": {
 		"@formatjs/icu-messageformat-parser": "3.5.23",
-		"intl-messageformat": "12.2.1"
+		"intl-messageformat": "12.2.2"
 	},
 	"devDependencies": {
-		"@nuxt/kit": "4.5.2",
-		"@types/bun": "^1.4.5",
-		"nuxt": "4.5.2",
-		"vue": "3.5.46",
-		"vue-tsc": "^3.3.14"
+		"@nuxt/kit": "4.7.1",
+		"@types/bun": "^1.5.0",
+		"nuxt": "4.7.1",
+		"vue": "3.5.48",
+		"vue-tsc": "^3.4.4"
 	},
 	"peerDependencies": {
 		"@nuxt/kit": "^4.0.0",

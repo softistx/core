@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/shared-hono",
-	"version": "4.6.2",
+	"version": "4.6.4",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -37,7 +37,7 @@
 	},
 	"publishConfig": {
 		"registry": "https://registry.npmjs.org",
-		"access": "restricted"
+		"access": "public"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -52,9 +52,9 @@
 		]
 	},
 	"dependencies": {
-		"@hono/zod-validator": "^0.9.0",
+		"@hono/zod-validator": "^0.9.2",
 		"@modelcontextprotocol/hono": "^2.0.2",
-		"@modelcontextprotocol/server": "^2.4.0",
+		"@modelcontextprotocol/server": "^2.6.0",
 		"@softistx/i18n": "workspace:^",
 		"@softistx/security": "workspace:^",
 		"@softistx/shared": "workspace:^",
@@ -64,16 +64,16 @@
 		"@upstash/redis": "^1.41.1",
 		"dataloader": "^2.2.3",
 		"hono": "^4.13.22",
-		"hono-rate-limiter": "^0.5.4",
-		"ioredis": "^6.1.0",
+		"hono-rate-limiter": "^0.5.5",
+		"ioredis": "^6.2.0",
 		"lodash": "^4.18.1",
 		"openapi-fetch": "^0.17.0",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.5",
-		"@types/lodash": "^4.17.27",
-		"jose": "^6.2.18"
+		"@types/bun": "^1.5.0",
+		"@types/lodash": "^4.17.28",
+		"jose": "^6.3.1"
 	},
 	"peerDependencies": {
 		"@nxgt/ory-sdk": ">=0.1.0 <1",

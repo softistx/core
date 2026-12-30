@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/shared-openapi",
-	"version": "2.2.1",
+	"version": "2.2.2",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -28,7 +28,7 @@
 	},
 	"publishConfig": {
 		"registry": "https://registry.npmjs.org",
-		"access": "restricted"
+		"access": "public"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -42,7 +42,7 @@
 	},
 	"devDependencies": {
 		"@hey-api/openapi-ts": "^0.99.0",
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"openapi-typescript": "^7.13.0"
 	},
 	"peerDependencies": {

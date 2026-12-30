@@ -25,7 +25,7 @@ env:
 jobs:
   ci:
     name: CI
-    # The runner comes from the org variable CI_RUNNER_LIBS (the vps runner);
+    # The runner comes from the org variable CI_RUNNER_LIBS (a self-hosted runner);
     # it falls back to ubuntu-latest when the variable is not set.
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Measured on the 60 runs up to 2026-09-27: the job took 1 to 2¼ minutes,

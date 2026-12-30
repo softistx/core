@@ -42,9 +42,20 @@ export function publishBunfig(registry: Registry): string {
 	return `[install.scopes]\n"@softistx" = { url = "${registry.url}/", token = "$${registry.tokenEnv}" }\n`;
 }
 
-/** The flags of one `bun publish`: every package is public. */
-export function publishFlags(dryRun: boolean): string[] {
-	return [...(dryRun ? ['--dry-run'] : []), '--access', 'restricted'];
+/** The flags of one `bun publish`: the access is the package's own `publishConfig.access`. */
+export function publishFlags(
+	dryRun: boolean,
+	access: 'public' | 'restricted' = 'restricted',
+): string[] {
+	return [...(dryRun ? ['--dry-run'] : []), '--access', access];
+}
+
+/** The `publishConfig.access` a package.json declares; `restricted` when it declares none. */
+export async function accessOf(dir: string): Promise<'public' | 'restricted'> {
+	const manifest = (await Bun.file(join(dir, 'package.json')).json()) as {
+		publishConfig?: { access?: string };
+	};
+	return manifest.publishConfig?.access === 'public' ? 'public' : 'restricted';
 }
 
 /**
@@ -64,7 +75,7 @@ export async function publishTo(
 ): Promise<{ ok: boolean; output: string }> {
 	const config = join(dir, `${registry.tokenEnv}.bunfig.toml`);
 	await Bun.write(config, publishBunfig(registry));
-	const flags = publishFlags(dryRun);
+	const flags = publishFlags(dryRun, await accessOf(pkg.dir));
 	const result =
 		await $`bun publish ${tarball} --config=${config} --registry=${registry.url} ${flags}`
 			.cwd(pkg.dir)
