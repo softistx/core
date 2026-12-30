@@ -23,6 +23,8 @@ function app(gateway?: GatewaySecretOptions) {
 			request,
 		} as never);
 		const headers = (result instanceof Request ? result : request).headers;
+		const sent = result instanceof Request ? result : request;
+		ctx.header('x-redirect', sent.redirect);
 		return ctx.json(Object.fromEntries(headers));
 	});
 	return hono;
@@ -38,6 +40,13 @@ describe('openfetchServiceUser', () => {
 		const headers = await response.json();
 		expect(headers[USER_HEADERS.ID.toLowerCase()]).toBe('idn-1');
 		expect(headers[GATEWAY_SECRET_HEADER]).toBe(SECRET);
+	});
+
+	test('follows no redirect with the secret', async () => {
+		const response = await app({ secret: SECRET }).request('/', {
+			headers: trusted,
+		});
+		expect(response.headers.get('x-redirect')).toBe('error');
 	});
 
 	test('forwards no proof without one', async () => {

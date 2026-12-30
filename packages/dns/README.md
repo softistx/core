@@ -36,6 +36,9 @@ const zone = await dns.findZone('mail.example.co.uk');
 // { id: '...', name: 'example.co.uk' }
 ```
 
+No request follows a redirect: a 3xx answer throws `UNAVAILABLE`, so the token
+never travels to its target.
+
 The token needs `Zone:Read` and `DNS:Edit`. A missing zone throws
 `NOT_FOUND`.
 

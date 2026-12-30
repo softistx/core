@@ -2,7 +2,7 @@
 export async function onRegistry(name: string): Promise<boolean> {
 	const res = await fetch(
 		`https://registry.npmjs.org/${name.replace('/', '%2F')}`,
-		{ method: 'HEAD', headers: npmAuth() },
+		{ method: 'HEAD', headers: npmAuth(), redirect: 'error' },
 	).catch(() => null);
 	return res?.ok ?? false;
 }

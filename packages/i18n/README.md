@@ -94,6 +94,28 @@ A language registered with only the app's keys has none of the package's
 `errors`, `validation` and `zod` messages, and `translate` answers those in the
 fallback language. Register them in that language too to have them translated.
 
+### Typing your own keys
+
+`translate` takes a `LocaleKey`: the keys of the package's own messages. To
+pass the keys of a catalogue you register, declare them on `LocaleKeys`, in any
+`.ts` file of your project that is a module:
+
+```ts
+import { registerCatalogue, translate } from '@softistx/i18n';
+
+declare module '@softistx/i18n' {
+  interface LocaleKeys {
+    'labels.item': true;
+  }
+}
+
+registerCatalogue('fr', { labels: { item: 'Élément du {date}' } });
+translate('labels.item', { date: '5 mars 2030' }, 'fr');
+```
+
+Each property name becomes a `LocaleKey`; its type is not read. The declaration
+checks names only: registering the message is still your catalogue's job.
+
 ### `mergeCatalogues`
 
 `mergeCatalogues(base, ...overrides)` is the merge `registerCatalogue` uses,

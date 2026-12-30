@@ -4,9 +4,7 @@ import { GraphQLError } from 'graphql';
 
 /** The refusals a guard answers, each with its HTTP status. */
 export type DenialCode =
-	| ErrorCode.Unauthenticated
-	| ErrorCode.Forbidden
-	| ErrorCode.NotFound;
+	ErrorCode.Unauthenticated | ErrorCode.Forbidden | ErrorCode.NotFound;
 
 const STATUS: Record<DenialCode, number> = {
 	[ErrorCode.Unauthenticated]: 401,

@@ -7,7 +7,7 @@
 		},
 		"templates": {
 			"verification": {
-				"message": "Nous sommes heureux de vous compter parmi nous ! Utilisez votre code de vérification pour activer votre compte. Code de vérification :",
+				"message": "Nous sommes heureux de vous compter parmi nous\u00a0! Utilisez votre code de vérification pour activer votre compte. Code de vérification\u00a0:",
 				"verify": "Vérifier l''e-mail",
 				"notes": "Nous ne sommes pas responsables si vous décidez de partager les informations d''identification de votre compte. Veillez à garder le secret."
 			}

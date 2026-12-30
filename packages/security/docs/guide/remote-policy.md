@@ -28,6 +28,9 @@ accepted only for `localhost`, `127.0.0.1` and `::1`.
 
 ## Polling and the last good copy
 
+A pull follows no redirect: a 3xx answer fails with `FETCH_FAILED`, so the
+bearer `token` never travels to its target. Give `url` its final address.
+
 A pull sends `If-None-Match` with the held ETag. A 304 keeps the rules and
 resets `age()`. A `ver` lower than the held one is refused (`STALE_VERSION`).
 An equal `ver` keeps the held rules: with identical rules (a re-signing) it

@@ -8,7 +8,7 @@
 	},
 	"files": {
 		"ignoreUnknown": false,
-		"includes": ["**", "!**/dist", "!**/*.yaml", "!**/*.yml"]
+		"includes": ["**", "!**/dist", "!**/*.yaml", "!**/*.yml", "!**/*.md"]
 	},
 	"formatter": {
 		"enabled": true,

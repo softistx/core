@@ -111,6 +111,8 @@ describe('findZone', () => {
 		await cloudflare({ token: TOKEN, fetch }).findZone('a.com');
 		const headers = calls[0]?.init.headers as Record<string, string>;
 		expect(headers['Authorization']).toBe(`Bearer ${TOKEN}`);
+		// A 3xx must not carry the token elsewhere.
+		expect(calls[0]?.init.redirect).toBe('error');
 	});
 });
 

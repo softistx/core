@@ -3,8 +3,7 @@ import { messageOf, within } from './deadline';
 import { RemotePolicyError } from './errors';
 
 export type Pulled =
-	| { notModified: true }
-	| { notModified: false; jws: string; etag?: string };
+	{ notModified: true } | { notModified: false; jws: string; etag?: string };
 
 export interface PullOptions {
 	url: string;
@@ -42,8 +41,9 @@ export async function pullSigned(options: PullOptions): Promise<Pulled> {
 	let body = '';
 	try {
 		const { signal } = options;
+		// `redirect: 'error'`: a 3xx must not carry the bearer token elsewhere.
 		response = await within(
-			options.fetch(options.url, { headers, signal }),
+			options.fetch(options.url, { headers, signal, redirect: 'error' }),
 			options.timeoutMs,
 			signal,
 		);
