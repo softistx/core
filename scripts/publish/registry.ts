@@ -22,6 +22,7 @@ export async function isPublished(
 	const token = process.env[registry.tokenEnv];
 	const res = await fetcher(`${registry.url}/${name.replace('/', '%2F')}`, {
 		headers: token ? { authorization: `Bearer ${token}` } : {},
+		redirect: 'error',
 	});
 	if (res.status === 404) return false;
 	if (!res.ok) {

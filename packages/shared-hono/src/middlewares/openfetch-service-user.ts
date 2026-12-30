@@ -11,6 +11,9 @@ import { gatewayProof } from '../utils/gateway-proof';
  *
  *     client.use(openfetchServiceUser({ secret: env.GATEWAY_SECRET }));
  *
+ * With it, a redirect answer fails the request instead of being followed,
+ * so the secret never leaves the service it was sent to.
+ *
  * Without it the headers still go out, and the service ignores them.
  */
 export function openfetchServiceUser(
@@ -61,7 +64,11 @@ export function openfetchServiceUser(
 				);
 				request.headers.set('X-Service', 'gateway');
 			}
-			return request;
+			// `fetch` keeps custom headers across a redirect, even to another
+			// origin: a request carrying the gateway's secret follows none.
+			return proof && request.headers.has(proof.header)
+				? new Request(request, { redirect: 'error' })
+				: request;
 		},
 	};
 }

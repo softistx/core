@@ -1,11 +1,5 @@
 export type DnsRecordType =
-	| 'A'
-	| 'AAAA'
-	| 'MX'
-	| 'TXT'
-	| 'CNAME'
-	| 'SRV'
-	| 'CAA';
+	'A' | 'AAAA' | 'MX' | 'TXT' | 'CNAME' | 'SRV' | 'CAA';
 
 /** The structured fields of an SRV or a CAA record. */
 export type DnsRecordData = Record<string, string | number | boolean>;

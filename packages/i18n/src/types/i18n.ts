@@ -1,7 +1,21 @@
 import type { resources } from '../resources';
 import type { FlatObject } from './path';
 
-export type LocaleKey = keyof FlatObject<typeof resources.en, string>;
+/**
+ * The keys an application registers at run time (`registerCatalogue`), for it
+ * to declare. Empty here; each property name widens `LocaleKey`:
+ *
+ *     declare module '@softistx/i18n' {
+ *         interface LocaleKeys {
+ *             'labels.item': true;
+ *         }
+ *     }
+ */
+// biome-ignore lint/suspicious/noEmptyInterface: an application augments it.
+export interface LocaleKeys {}
+
+export type LocaleKey =
+	keyof FlatObject<typeof resources.en, string> | (keyof LocaleKeys & string);
 
 /**
  * A language name, as a catalogue is registered under it: `'en'`, `'fr'`,

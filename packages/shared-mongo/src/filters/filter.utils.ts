@@ -7,14 +7,7 @@ export type SortObject = Record<string, SortDirection>;
 export type LogicalOperator = 'AND' | 'OR';
 
 export type NumberOperator =
-	| 'EQ'
-	| 'NE'
-	| 'GT'
-	| 'GTE'
-	| 'LT'
-	| 'LTE'
-	| 'IN'
-	| 'NOT_IN';
+	'EQ' | 'NE' | 'GT' | 'GTE' | 'LT' | 'LTE' | 'IN' | 'NOT_IN';
 
 export type StringOperator =
 	| 'EQ'

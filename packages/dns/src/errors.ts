@@ -1,10 +1,6 @@
 /** Why a provider call failed. */
 export type DnsProviderErrorCode =
-	| 'AUTH'
-	| 'NOT_FOUND'
-	| 'RATE_LIMITED'
-	| 'INVALID'
-	| 'UNAVAILABLE';
+	'AUTH' | 'NOT_FOUND' | 'RATE_LIMITED' | 'INVALID' | 'UNAVAILABLE';
 
 export interface DnsProviderErrorInit {
 	/** The HTTP status the provider answered, when there was an answer. */

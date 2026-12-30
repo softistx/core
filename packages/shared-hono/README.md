@@ -189,6 +189,8 @@ route it shares handlers with.
 the current `USER_HEADERS` context onto outbound REST calls, with the
 downstream service's gateway secret, so a GraphQL resolver talking to a REST
 service forwards the same principal the gateway set.
+A request carrying the secret follows no redirect: a 3xx answer fails it, since
+`fetch` would send the secret on to the redirect's target.
 
 ## Rate limiter
 

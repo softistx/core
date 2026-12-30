@@ -50,6 +50,7 @@ export async function remoteIntegrity(
 	if (!token) return null;
 	const res = await fetcher(`${registry.url}/${name.replace('/', '%2F')}`, {
 		headers: { authorization: `Bearer ${token}` },
+		redirect: 'error',
 	});
 	if (!res.ok) return null;
 	const doc = (await res.json().catch(() => null)) as {

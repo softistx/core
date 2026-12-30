@@ -25,6 +25,7 @@ export function extractLastModifiedDateFromList(
 	const latestModified = data.reduce(
 		(latest, item) => {
 			const itemDate = getLastModifiedDate(item, prefix);
+			// biome-ignore lint/complexity/useMathMinMax: these are Dates, and Math.max would answer a number.
 			return itemDate > latest ? itemDate : latest;
 		},
 		getLastModifiedDate(data[0], prefix),

@@ -8,12 +8,7 @@ import { pick } from 'lodash';
 const MAX_SIZE = 100;
 
 export type GridFSBucketNames =
-	| 'avatars'
-	| 'uploads'
-	| 'images'
-	| 'videos'
-	| 'files'
-	| string;
+	'avatars' | 'uploads' | 'images' | 'videos' | 'files' | string;
 
 export interface IBucketOptions {
 	bucketName?: GridFSBucketNames;

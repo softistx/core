@@ -1,9 +1,6 @@
 /** What {@link pickLocale} accepts as the wanted locales. */
 export type WantedLocales =
-	| string
-	| null
-	| undefined
-	| readonly (string | null | undefined)[];
+	string | null | undefined | readonly (string | null | undefined)[];
 
 const normalise = (locale: string) =>
 	locale.trim().replace(/_/g, '-').toLowerCase();

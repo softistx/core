@@ -37,6 +37,8 @@ export async function call(
 	try {
 		res = await ctx.fetch(url.toString(), {
 			method,
+			// A 3xx must not carry the API token elsewhere.
+			redirect: 'error',
 			headers: {
 				Authorization: `Bearer ${ctx.token}`,
 				'Content-Type': 'application/json',
