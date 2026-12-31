@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # `changeset status --since=origin/develop` needs the base branch.
           fetch-depth: 0
@@ -88,7 +88,7 @@ jobs:
       # scripts/seaweedfs.ts — byte for byte nxgt-data's, which says why it is
       # not MinIO. Cached, keyed on the script that pins the version.
       - name: Cache the SeaweedFS binary
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/seaweedfs
           key: seaweedfs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/seaweedfs.ts') }}
@@ -173,7 +173,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
         with:
@@ -215,7 +215,7 @@ jobs:
       # scripts/seaweedfs.ts — byte for byte nxgt-data's, which says why it is
       # not MinIO. Cached, keyed on the script that pins the version.
       - name: Cache the SeaweedFS binary
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/seaweedfs
           key: seaweedfs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/seaweedfs.ts') }}
