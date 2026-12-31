@@ -40,7 +40,7 @@ jobs:
       TITLE: "@nxgt/* devDependencies behind npm latest"
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       # The script reads package.json and bun.lock and asks the registry;
       # it imports nothing installed, so no `bun install`.
       - name: Setup Bun
