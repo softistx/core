@@ -1,4 +1,8 @@
-/** How two values of a field are compared. */
+/**
+ * How two values of a field are compared. `date` reads a `Date` as its UTC day:
+ * one built at local midnight east of UTC is the day before. Give such a field
+ * a `get` that answers `YYYY-MM-DD`.
+ */
 export type Comparison = 'exact' | 'text' | 'date' | 'phone' | 'identifier';
 
 /** The kind of difference between two values of a field. Never the values. */
@@ -38,6 +42,11 @@ export interface RecordTypeConfig<R extends object> {
 	names?: { first: keyof R & string; last: keyof R & string };
 	/** Each rule gives a key when all its parts have a value. */
 	blocking: readonly (readonly BlockingPart<keyof R & string>[])[];
+	/**
+	 * The fields whose change brings a dismissed pair back: what `fingerprint`
+	 * covers. Their order does not matter. Default: every declared field.
+	 */
+	dismissal?: readonly (keyof R & string)[];
 	/** Lowest score of each level. Default `{ possible: 0.7, strong: 0.9 }`. */
 	thresholds?: Partial<Thresholds>;
 	/**
@@ -68,6 +77,9 @@ export interface RecordType<R extends object> {
 	/** Keys to store with a record and to look candidates up by. */
 	blockingKeys(record: R): string[];
 	score(a: R, b: R): Match;
-	/** The same for `(a, b)` and `(b, a)`; changes when a declared field does. */
+	/**
+	 * The same for `(a, b)` and `(b, a)`; changes when a field of `dismissal`
+	 * does (any declared field without that option).
+	 */
 	fingerprint(a: R, b: R): string;
 }

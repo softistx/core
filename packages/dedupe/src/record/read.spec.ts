@@ -31,6 +31,12 @@ describe('readValues', () => {
 		});
 	});
 
+	test('reads a Date as its UTC day', () => {
+		// Midnight of 4 March one hour east of UTC.
+		const made = new Date('1990-03-04T00:00:00+01:00');
+		expect(readValues(fields, { made }).get('made')).toBe('1990-03-03');
+	});
+
 	test('absent, null and an invalid Date are no value', () => {
 		const values = readValues(fields, {
 			name: null,

@@ -53,6 +53,13 @@ export const validate = <R extends object>(
 			}
 		}
 	});
+	if (config.dismissal) {
+		if (config.dismissal.length === 0)
+			fail('dismissal: give at least one field, or leave it out');
+		config.dismissal.forEach((name, index) => {
+			declared(`dismissal[${index}]`, name);
+		});
+	}
 	checkLevels('thresholds', thresholds);
 	checkLevels('coverage', coverage);
 };

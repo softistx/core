@@ -19,9 +19,13 @@ export const defineRecordType = <R extends object>(
 	const names = config.names && { ...config.names };
 	const scoring = { fields, names, thresholds, coverage };
 	const blocking = { fields, names, rules: config.blocking };
+	const listed = config.dismissal && new Set<string>(config.dismissal);
+	const dismissal = listed
+		? fields.filter((field) => listed.has(field.name))
+		: fields;
 	return {
 		blockingKeys: (record) => keysOf(blocking, record),
 		score: (a, b) => scorePair(scoring, a, b),
-		fingerprint: (a, b) => fingerprintPair(fields, a, b),
+		fingerprint: (a, b) => fingerprintPair(dismissal, a, b),
 	};
 };

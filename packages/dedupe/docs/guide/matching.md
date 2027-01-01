@@ -16,6 +16,21 @@ same as an international one that ends with it (`+33 6 12 34 56 78`) when they
 share at least 8 digits. A date in another format is `missing`: give the field
 a `get()` or a `normalise()`.
 
+A `Date` is read as its **UTC** day; no time zone is guessed. A date built at
+local midnight east of UTC (`new Date(1990, 2, 4)` in Paris) is therefore read
+as the day before. Answer the day yourself:
+
+```ts
+birthDate: {
+  compare: 'date',
+  weight: 3,
+  get: (contact) => contact.birthDate && format(contact.birthDate, 'yyyy-MM-dd'),
+}
+```
+
+Here `format` stands for whatever writes the day in the zone the date was
+entered in.
+
 ```ts
 fields: {
   releasedOn: {
@@ -79,8 +94,22 @@ different fields.
 
 ## Fingerprints
 
-`fingerprint(a, b)` is a SHA-256 over the normalised values of every declared
-field of both records, the same in either order. Writing a value another way
-(case, accents where the comparison drops them) does not change it. Adding or
-removing a declared field does: dismissed pairs are offered again once. It is
-derived from the values: store it as personal data when they are.
+`fingerprint(a, b)` is a SHA-256 over the normalised values of both records, the
+same in either order. It covers the fields listed in `dismissal`, every declared
+field without it:
+
+```ts
+defineRecordType<Contact>({
+  fields,
+  blocking,
+  // A new e-mail address does not bring a dismissed pair back.
+  dismissal: ['firstName', 'lastName', 'birthDate'],
+});
+```
+
+Writing a value another way (case, accents where the comparison drops them) does
+not change it. Changing the list does, and so does declaring or removing a field
+when there is no list: dismissed pairs are offered again once.
+
+It is a hash of guessable values (names, dates), which can be found again by
+trying them: store it with the same protection as the record.

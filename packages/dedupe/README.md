@@ -41,6 +41,7 @@ export const contacts = defineRecordType<Contact>({
     vatNumber: { compare: 'identifier', weight: 4, rulesOut: true },
   },
   names: { first: 'firstName', last: 'lastName' },
+  dismissal: ['firstName', 'lastName', 'birthDate', 'vatNumber'],
   blocking: [
     ['lastName', 'birthDate'],
     ['phone'],
@@ -85,7 +86,9 @@ date, often a phone. A typo in a first name therefore gives `possible`.
 ## Dismissed pairs
 
 Keep the fingerprint with a pair somebody marked "not duplicates". Offer the
-pair again only when the fingerprint differs:
+pair again only when the fingerprint differs. List in `dismissal` the fields
+whose change should bring it back (default: every declared field), and protect
+the fingerprint like the record:
 
 ```ts
 const print = contacts.fingerprint(a, b);

@@ -63,6 +63,26 @@ phone: { compare: 'phone', weight: 2, get: (contact) => contact.phones?.[0] }
 No message. `blockingKeys` of the two records share no key: add a rule on other
 fields, or a `prefix` rule for the ones with typos.
 
+## A date is one day early
+
+A `Date` is read as its UTC day. One built at local midnight east of UTC is the
+day before. Give the field a `get` that answers `YYYY-MM-DD`:
+
+```ts
+birthDate: { compare: 'date', weight: 3, get: (contact) => contact.birthDay }
+```
+
+Here `birthDay` is the day as it was entered, a `YYYY-MM-DD` string.
+
+## `dismissal: give at least one field, or leave it out`
+
+Without `dismissal`, every declared field counts. A name that is not in `fields`
+is refused too: `dismissal[<n>]: "<name>" is not declared in fields`.
+
+```ts
+dismissal: ['lastName', 'birthDate']
+```
+
 ## A date is always `missing`
 
 Only `YYYY-MM-DD` (with an optional time) and `Date` are read. Convert in

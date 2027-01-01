@@ -38,6 +38,8 @@ describe('validate', () => {
 		],
 		[{ names: { first: 'name', last: 'code' } }, 'names.last'],
 		[{ names: { first: 'name', last: 'name' } }, 'two different fields'],
+		[{ dismissal: [] }, 'dismissal: give at least one field'],
+		[{ dismissal: ['name', 'code'] }, 'dismissal[1]: "code" is not declared'],
 		[{ blocking: [] }, 'blocking: give at least one rule'],
 		[{ blocking: [[]] }, 'blocking[0]'],
 		[{ blocking: [['code']] }, '"code" is not declared'],

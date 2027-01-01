@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { type Field, readValues } from '../record/read';
 
 /**
- * A SHA-256 of the normalised declared fields of both records, the same in
- * either order. It changes when one of these values does, and when a field is
- * added to or removed from the description.
+ * A SHA-256 of the given fields of both records, normalised, the same in either
+ * order. It changes when one of these values does, and when the list of fields
+ * does.
  */
 export const fingerprintPair = <R extends object>(
 	fields: readonly Field<R>[],
