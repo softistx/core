@@ -1,7 +1,7 @@
 {
 	"name": "@softistx/dedupe",
 	"version": "0.0.0",
-	"description": "Find the records an application holds twice: a description of a record type, typo tolerant matching with reasons, blocking keys and dismissed pairs. No database, no framework.",
+	"description": "Find the records an application holds twice, merge them and undo: typo tolerant matching with reasons, merge plans, dry runs, resumable steps through ports. No database, no framework.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -18,6 +18,11 @@
 			"types": "./dist/index.d.ts",
 			"import": "./dist/index.js",
 			"default": "./dist/index.js"
+		},
+		"./testing": {
+			"types": "./dist/testing/index.d.ts",
+			"import": "./dist/testing/index.js",
+			"default": "./dist/testing/index.js"
 		},
 		"./package.json": "./package.json"
 	},
@@ -37,7 +42,8 @@
 	},
 	"nxgt": {
 		"entrypoints": [
-			"src/index.ts"
+			"src/index.ts",
+			"src/testing/index.ts"
 		]
 	},
 	"devDependencies": {

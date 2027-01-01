@@ -23,7 +23,7 @@ writing code: they match the installed version. A version released before its
 | Need | Package |
 | --- | --- |
 | Create or update DNS records at a provider (never delete) | `@softistx/dns` |
-| Find records held twice, score a pair, remember dismissed ones | `@softistx/dedupe` |
+| Find records held twice, score a pair, remember dismissed ones, merge two records and undo | `@softistx/dedupe` |
 | Generate a `.env` from `.env.example` | `@softistx/env` |
 | Message catalogues with ICU formatting | `@softistx/i18n` |
 | The same in Vue or Nuxt | `@softistx/i18n-vue` |
