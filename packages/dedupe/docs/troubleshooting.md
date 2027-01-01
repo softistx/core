@@ -87,3 +87,78 @@ dismissal: ['lastName', 'birthDate']
 
 Only `YYYY-MM-DD` (with an optional time) and `Date` are read. Convert in
 `get()`.
+
+## `planMerge: give two different records`
+
+Code `SAME_RECORD`. Both records have the same id. Drop the pair of a record with
+itself from your candidates.
+
+## `fields: list at least one field` (or `fields[<n>]`, `rules[<n>]`)
+
+Code `INVALID_MERGE`. `defineMerge` needs fields, each named once, and rules with
+distinct codes.
+
+## `leaseMs: give a number above 0`, `references: give one source per kind`
+
+Code `INVALID_MERGE`, from `createMergeExecutor`. Fix the option, or join the two
+sources of one kind into one.
+
+## `keep: give the id of one of the two records`, `take.<field>: choose a field that is a conflict`
+
+Code `INVALID_CHOICE`. `take` only settles a field that both records fill with
+different values. Plan once without choices to see them.
+
+## `the rules of the application refuse this merge`
+
+Code `REFUSED`; `error.refusals` holds the codes of your rules. Change what the
+rule reports, then plan again.
+
+## `a record of the merge is not in the store`
+
+Code `RECORD_NOT_FOUND`. A record was deleted, or the plan names another
+environment. Restore it from a backup before an undo.
+
+## `one of these records was already merged into another`
+
+Code `RECORD_CLOSED`. Follow `mergedInto` and plan with that record.
+
+## `a record changed since it was planned`
+
+Code `STALE_PLAN`. Load both records again and call `planMerge` again. If it
+happens at every call, a field changes on its own: give `defineMerge` a
+`revision`, or make `store.load` answer the same shape as the records you plan.
+
+## `another merge or undo holds one of these records`
+
+Code `LEASE_HELD`. Try again later. After a crash, the lease ends after
+`leaseMs`.
+
+## `the lease expired and was taken over`
+
+Code `LEASE_LOST`. A write took longer than `leaseMs`. Raise it, then
+`resume(mergeId)`.
+
+## `the journal has no such merge`
+
+Code `MERGE_NOT_FOUND`. Take the `mergeId` from the report of `execute`, or from
+`journal.list(recordId)`.
+
+## `a merge or an undo of one of these records stopped half way`
+
+Code `MERGE_UNFINISHED`, with `error.mergeId`. Call `resume(error.mergeId)`.
+
+## `a later merge stands on this one`
+
+Code `UNDO_OUT_OF_ORDER`. Undo the later merge first; `error.mergeId` names it
+when the journal knows it.
+
+## `references: add the source of kind "<kind>"`
+
+Code `UNKNOWN_REFERENCE_KIND`. The journal moved references of a kind the
+executor no longer has. Keep a source for every kind that was ever merged.
+
+## `references "<kind>": one id refers to both records`
+
+Code `AMBIGUOUS_REFERENCE`. `list` answered one id for both records, so an undo
+could not tell which reference to give back. Give each link its own id (the
+join row, not the document that holds it), or make each column its own source.

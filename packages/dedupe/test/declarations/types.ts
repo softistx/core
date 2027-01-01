@@ -3,11 +3,18 @@
 // that the record does not have must not compile.
 
 import {
+	createMergeExecutor,
 	DedupeError,
+	type DedupeErrorCode,
+	defineMerge,
 	defineRecordType,
 	type Match,
+	type MergeExecutor,
+	type MergePlan,
+	type Merger,
 	type RecordType,
 } from '@softistx/dedupe';
+import { type Memory, memoryPorts } from '@softistx/dedupe/testing';
 
 interface Product {
 	label: string;
@@ -31,10 +38,35 @@ export const match: Match = products.score(
 
 export const keys: string[] = products.blockingKeys({ label: 'a' });
 
-export const code: 'INVALID_RECORD_TYPE' | 'INVALID_VALUE' = new DedupeError(
-	'INVALID_VALUE',
-	'message',
-).code;
+export const code: DedupeErrorCode = new DedupeError('INVALID_VALUE', 'message')
+	.code;
+
+interface Item {
+	id: string;
+	label?: string;
+}
+
+export const merger: Merger<Item> = defineMerge<Item>({
+	id: (item) => item.id,
+	fields: ['label'],
+});
+
+export const memory: Memory<Item> = memoryPorts<Item>({
+	records: { a: { id: 'a' }, b: { id: 'b' } },
+});
+
+export const plan: MergePlan = merger.planMerge({ id: 'a' }, { id: 'b' });
+
+export const executor: MergeExecutor = createMergeExecutor(
+	merger,
+	memory.ports,
+);
+
+export const wrongMergeField = defineMerge<Item>({
+	id: (item) => item.id,
+	// @ts-expect-error -- an Item has no `colour`
+	fields: ['colour'],
+});
 
 export const wrongField = defineRecordType<Product>({
 	fields: {

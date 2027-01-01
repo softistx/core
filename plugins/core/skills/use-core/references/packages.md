@@ -6,14 +6,15 @@ One entry per package: what it is, its entry points, its peers and the docs its 
 
 ## @softistx/dedupe
 
-Find the records an application holds twice: a description of a record type, typo tolerant matching with reasons, blocking keys and dismissed pairs. No database, no framework.
+Find the records an application holds twice, merge them and undo: typo tolerant matching with reasons, merge plans, dry runs, resumable steps through ports. No database, no framework.
 
-- Entry points: `@softistx/dedupe`
+- Entry points: `@softistx/dedupe`, `@softistx/dedupe/testing`
 - Peers: `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/dedupe/README.md`
 - Shipped docs:
   - `node_modules/@softistx/dedupe/docs/README.md`: `@softistx/dedupe` docs
   - `node_modules/@softistx/dedupe/docs/guide/matching.md`: Matching
+  - `node_modules/@softistx/dedupe/docs/guide/merging.md`: Merging and undoing
   - `node_modules/@softistx/dedupe/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/dedupe/docs/troubleshooting.md`: Troubleshooting
 

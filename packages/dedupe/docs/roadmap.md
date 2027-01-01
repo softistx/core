@@ -4,8 +4,6 @@ A direction, not a commitment. The version a change shipped in is the only numbe
 
 ## Now
 
-- **Merge and undo** — a merge plan between two records, execution through ports with a dry run by default, and an undo that puts both records back.
-
 ## Next
 
 ## Later
@@ -15,3 +13,5 @@ A direction, not a commitment. The version a change shipped in is the only numbe
 - **A database driver or a user interface** — the package works through what the application gives it.
 
 ## Shipped
+
+- **0.1.0** — record types, matching with reasons, blocking keys, dismissed pairs; merge plans, execution through ports with a dry run by default, and undo.

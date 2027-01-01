@@ -1,12 +1,15 @@
 # @softistx/dedupe
 
-Find the records an application holds twice. Describe a record type, fetch a
-few candidates from your own store with blocking keys, and score each pair with
-the reasons field by field. No database, no framework, no AI: pure functions.
+Find the records an application holds twice, merge them, and undo a merge.
+Describe a record type, fetch a few candidates from your own store with blocking
+keys, and score each pair with the reasons field by field. No database, no
+framework, no AI: matching and planning are pure functions, and a merge writes
+only through ports you give.
 
 | Import | What |
 | --- | --- |
-| `@softistx/dedupe` | `defineRecordType`, the default normalisers, `DedupeError`, and the types |
+| `@softistx/dedupe` | `defineRecordType`, `defineMerge`, `createMergeExecutor`, the default normalisers, `DedupeError`, and the types |
+| `@softistx/dedupe/testing` | `memoryPorts`: the ports kept in memory, for the specs of your rules |
 
 ## Install
 
@@ -97,3 +100,26 @@ const stillDismissed = saved.print === contacts.fingerprint(a, b);
 ```
 
 More in [`docs/`](./docs/README.md).
+
+## Merge two records
+
+```ts
+import { createMergeExecutor, defineMerge } from '@softistx/dedupe';
+
+const contactMerge = defineMerge<Contact & { id: string; blocked?: boolean }>({
+  id: (contact) => contact.id,
+  fields: ['firstName', 'lastName', 'birthDate', 'phone', 'email', 'vatNumber'],
+  rules: [{ code: 'BLOCKED', refuses: (a, b) => !!(a.blocked || b.blocked) }],
+});
+
+const plan = contactMerge.planMerge(a, b); // pure: what would be kept, what differs
+const executor = createMergeExecutor(contactMerge, ports); // your store, journal, lease…
+const preview = await executor.execute(plan); // a dry run: nothing is written
+const done = await executor.execute(plan, { apply: true });
+await executor.undo(done.mergeId as string, { apply: true });
+```
+
+The other record is closed and points to the kept one, never deleted. The
+journal holds record values: **it is personal data** when the records are. See
+[Merging](./docs/guide/merging.md) for the ports, the order of the steps and
+what an undo leaves in place.

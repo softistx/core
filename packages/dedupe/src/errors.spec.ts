@@ -10,3 +10,15 @@ describe('DedupeError', () => {
 		expect(error.message).toBe('field "a": fix it');
 	});
 });
+
+describe('DedupeError details', () => {
+	test('carries the refusals and the merge in the way', () => {
+		const error = new DedupeError('REFUSED', 'no', {
+			refusals: ['A'],
+			mergeId: 'm',
+		});
+		expect(error.refusals).toEqual(['A']);
+		expect(error.mergeId).toBe('m');
+		expect(new DedupeError('REFUSED', 'no').mergeId).toBeUndefined();
+	});
+});
