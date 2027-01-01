@@ -1,5 +1,16 @@
 # Matching
 
+A field is named after a key of the record. With a `get()`, it takes any name,
+for a value the record does not hold as such; `blocking`, `names` and
+`dismissal` use that name.
+
+```ts
+fields: {
+  mainEmail: { compare: 'exact', weight: 2, get: (contact) => contact.emails?.[0] },
+},
+blocking: [['mainEmail']],
+```
+
 ## Comparisons
 
 | `compare` | Normalised to | Differences |

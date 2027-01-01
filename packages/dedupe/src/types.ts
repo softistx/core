@@ -33,20 +33,26 @@ export interface Thresholds {
 	strong: number;
 }
 
+/** A key of the record, or the name of a field read through `get`. */
+type FieldName<R> = (keyof R & string) | (string & {});
+
 export interface RecordTypeConfig<R extends object> {
-	fields: Partial<Record<keyof R & string, FieldSpec<R>>>;
+	/** Named after a key of the record, or any name for a field with a `get`. */
+	fields:
+		| Partial<Record<keyof R & string, FieldSpec<R>>>
+		| Record<string, FieldSpec<R> & { get: (record: R) => unknown }>;
 	/**
 	 * The two name fields. They are also compared crosswise, and a strong match
 	 * needs the same first name on both records.
 	 */
-	names?: { first: keyof R & string; last: keyof R & string };
+	names?: { first: FieldName<R>; last: FieldName<R> };
 	/** Each rule gives a key when all its parts have a value. */
-	blocking: readonly (readonly BlockingPart<keyof R & string>[])[];
+	blocking: readonly (readonly BlockingPart<FieldName<R>>[])[];
 	/**
 	 * The fields whose change brings a dismissed pair back: what `fingerprint`
 	 * covers. Their order does not matter. Default: every declared field.
 	 */
-	dismissal?: readonly (keyof R & string)[];
+	dismissal?: readonly FieldName<R>[];
 	/** Lowest score of each level. Default `{ possible: 0.7, strong: 0.9 }`. */
 	thresholds?: Partial<Thresholds>;
 	/**

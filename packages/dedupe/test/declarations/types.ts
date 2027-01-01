@@ -91,5 +91,40 @@ export const wrongField = defineRecordType<Product>({
 	blocking: [['label']],
 });
 
+// A field with a `get` takes any name, beside fields named after a key.
+export const virtualField = defineRecordType<Product>({
+	fields: {
+		barcode: { compare: 'identifier', weight: 3 },
+		initial: {
+			compare: 'exact',
+			weight: 1,
+			get: (product) => product.label.slice(0, 1),
+		},
+	},
+	blocking: [['barcode'], [{ field: 'initial', prefix: 1 }]],
+	dismissal: ['initial'],
+});
+
+export const untypedGet = defineRecordType<Product>({
+	fields: {
+		initial: {
+			compare: 'exact',
+			weight: 1,
+			// @ts-expect-error -- `get` is handed a Product, which has no `colour`
+			get: (product) => product.colour,
+		},
+	},
+	blocking: [['initial']],
+});
+
+export const wrongFieldBesideVirtual = defineRecordType<Product>({
+	fields: {
+		initial: { compare: 'exact', weight: 1, get: (product) => product.label },
+		// @ts-expect-error -- without `get`, a Product has no `colour`
+		colour: { compare: 'text', weight: 1 },
+	},
+	blocking: [['initial']],
+});
+
 // @ts-expect-error -- a Product needs a label
 products.blockingKeys({ barcode: '1' });
