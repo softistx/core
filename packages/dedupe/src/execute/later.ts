@@ -3,11 +3,10 @@ import type { LaterChange, MergeEntry } from './entry';
 import { sameSlot, slotOf } from './snapshot';
 
 /**
- * What happened to both records since the merge: fields that hold neither
- * their value from before it nor the one it wrote, and references the kept
- * record got since. An undo leaves all of it in place.
+ * The fields of both records that hold neither their value from before the
+ * merge nor the one it writes.
  */
-export const laterChanges = async <R extends object>(
+export const laterFields = async <R extends object>(
 	context: Context<R>,
 	entry: MergeEntry,
 ): Promise<LaterChange[]> => {
@@ -25,6 +24,18 @@ export const laterChanges = async <R extends object>(
 				changes.push({ type: 'field', record: side, field });
 		}
 	}
+	return changes;
+};
+
+/**
+ * What happened to both records since the merge: those fields, and references
+ * the kept record got since. An undo leaves all of it in place.
+ */
+export const laterChanges = async <R extends object>(
+	context: Context<R>,
+	entry: MergeEntry,
+): Promise<LaterChange[]> => {
+	const changes = await laterFields(context, entry);
 	for (const [kind, held] of Object.entries(entry.held)) {
 		const known = new Set([...held, ...(entry.moved[kind] ?? [])]);
 		for (const id of await sourceOf(context, kind).list(entry.keptId))

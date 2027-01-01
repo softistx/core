@@ -77,6 +77,7 @@ const execute = async <R extends object>(
 			closedId: entry.closedId,
 			fields: writtenFields(entry),
 			references: countsOf(toMove),
+			later: [],
 		};
 	}
 	return withLease(context, [plan.keptId, plan.closedId], async (guard) => {

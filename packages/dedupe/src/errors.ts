@@ -15,12 +15,13 @@ export type DedupeErrorCode =
 	| 'MERGE_UNFINISHED'
 	| 'UNDO_OUT_OF_ORDER'
 	| 'AMBIGUOUS_REFERENCE'
+	| 'RECORD_BUSY'
 	| 'UNKNOWN_REFERENCE_KIND';
 
 export interface DedupeErrorDetails {
 	/** The codes of the rules that refuse, with `REFUSED`. */
 	refusals?: readonly string[];
-	/** The merge in the way, with `MERGE_UNFINISHED` and `UNDO_OUT_OF_ORDER` when one is known. */
+	/** The merge in the way or to resume, with `MERGE_UNFINISHED`, `RECORD_BUSY` and, when one is known, `UNDO_OUT_OF_ORDER`. */
 	mergeId?: string;
 }
 

@@ -162,3 +162,10 @@ executor no longer has. Keep a source for every kind that was ever merged.
 Code `AMBIGUOUS_REFERENCE`. `list` answered one id for both records, so an undo
 could not tell which reference to give back. Give each link its own id (the
 join row, not the document that holds it), or make each column its own source.
+
+## `the kept record changed at every write`
+
+Code `RECORD_BUSY`, with `error.mergeId`. Five writes in a row were refused: the
+record is being edited without a pause, or `store.write` never matches. Check
+that it compares the very `version` that `load` gave, then call
+`resume(error.mergeId)`.

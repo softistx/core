@@ -20,7 +20,7 @@ export interface Memory<R> {
 		records: Record<string, StoredRecord<R>>;
 		references: Record<string, Record<string, string>>;
 	};
-	/** An edit of the application, not counted in `writes`. */
+	/** An edit of the application, not counted in `writes`. Changes the version. */
 	edit(id: string, change: (record: R) => void): void;
 	/** A reference the application adds or repoints, not counted in `writes`. */
 	refer(kind: string, itemId: string, recordId: string): void;
@@ -39,6 +39,9 @@ export const memoryPorts = <R extends object>(
 	const references = structuredClone(seed.references ?? {});
 	const journal = new Map<string, MergeEntry>();
 	const leases = new Map<string, { holder: string; expiresAt: number }>();
+	const versions = new Map<string, number>();
+	const versionOf = (id: string): number => versions.get(id) ?? 0;
+	const bump = (id: string) => versions.set(id, versionOf(id) + 1);
 	let time = (seed.now ?? new Date(0)).getTime();
 	let writes = 0;
 	const stored = (id: string): StoredRecord<R> => {
@@ -52,12 +55,18 @@ export const memoryPorts = <R extends object>(
 	const ports: MergePorts<R> = {
 		clock: { now: () => new Date(time) },
 		store: {
-			load: async (id) => structuredClone(records.get(id)),
-			write: async (id, patch) => {
+			load: async (id) => {
+				const found = records.get(id);
+				return found && { ...structuredClone(found), version: versionOf(id) };
+			},
+			write: async (id, patch, version) => {
 				writes += 1;
+				if (version !== versionOf(id)) return false;
 				const record = stored(id).record as Record<string, unknown>;
 				Object.assign(record, structuredClone(patch.set));
 				for (const field of patch.unset) delete record[field];
+				bump(id);
+				return true;
 			},
 			close: async (id, keptId) => {
 				writes += 1;
@@ -139,7 +148,10 @@ export const memoryPorts = <R extends object>(
 				records: Object.fromEntries(records),
 				references,
 			}),
-		edit: (id, change) => change(stored(id).record),
+		edit: (id, change) => {
+			change(stored(id).record);
+			bump(id);
+		},
 		refer: (kind, itemId, recordId) => {
 			const items = references[kind];
 			if (!items) throw new Error('memoryPorts: no such reference kind');

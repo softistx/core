@@ -29,6 +29,8 @@ export interface MergeEntry {
 	held: Record<string, string[]>;
 	/** What the merge moves from the closed record, per kind. */
 	moved: Record<string, string[]>;
+	/** The fields of both records found changed when the merge ended. */
+	changedDuring?: LaterChange[];
 	/** Set by the undo. */
 	later?: LaterChange[];
 }

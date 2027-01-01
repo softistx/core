@@ -1,8 +1,8 @@
-import { type Context, loadRecord, sourceOf } from './context';
+import { type Context, sourceOf } from './context';
 import type { MergeEntry } from './entry';
 import { laterChanges } from './later';
 import type { Guard } from './lease';
-import { isNoop, patchOf, writtenFields } from './snapshot';
+import { writeKept } from './write';
 
 /** The steps of an undo. Each may run again. */
 export const runBackward = async <R extends object>(
@@ -22,17 +22,7 @@ export const runBackward = async <R extends object>(
 		await guard();
 		await source.move(ids, entry.keptId, entry.closedId);
 	}
-	const { record } = await loadRecord(context, entry.keptId);
-	const patch = patchOf(
-		record,
-		writtenFields(entry),
-		entry.after,
-		entry.before.kept,
-	);
-	if (!isNoop(patch)) {
-		await guard();
-		await store.write(entry.keptId, patch);
-	}
+	await writeKept(context, entry, guard, entry.after, entry.before.kept);
 	// Last: the closed record is not used while it is half restored.
 	await guard();
 	await store.reopen(entry.closedId);

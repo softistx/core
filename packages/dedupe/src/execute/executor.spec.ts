@@ -14,6 +14,7 @@ describe('execute', () => {
 			closedId: 'b',
 			fields: ['phone', 'since', 'note'],
 			references: { orders: 2, notes: 1 },
+			later: [],
 		});
 		expect(memory.writes()).toBe(0);
 		expect(memory.dump()).toEqual(before);

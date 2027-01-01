@@ -8,10 +8,13 @@ import {
 	type DedupeErrorCode,
 	defineMerge,
 	defineRecordType,
+	type LaterChange,
 	type Match,
 	type MergeExecutor,
 	type MergePlan,
+	type MergeReport,
 	type Merger,
+	type RecordStore,
 	type RecordType,
 } from '@softistx/dedupe';
 import { type Memory, memoryPorts } from '@softistx/dedupe/testing';
@@ -61,6 +64,18 @@ export const executor: MergeExecutor = createMergeExecutor(
 	merger,
 	memory.ports,
 );
+
+export const store: RecordStore<Item> = {
+	load: async (id) => ({ record: { id }, version: 1 }),
+	write: async (_id, _patch, version) => version === 1,
+	close: async () => {},
+	reopen: async () => {},
+};
+
+export const changed = async (): Promise<LaterChange[]> => {
+	const report: MergeReport = await executor.execute(plan);
+	return report.later;
+};
 
 export const wrongMergeField = defineMerge<Item>({
 	id: (item) => item.id,

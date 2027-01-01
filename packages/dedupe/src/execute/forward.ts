@@ -1,7 +1,8 @@
-import { type Context, loadRecord } from './context';
+import type { Context } from './context';
 import type { MergeEntry } from './entry';
+import { laterFields } from './later';
 import type { Guard } from './lease';
-import { isNoop, patchOf, writtenFields } from './snapshot';
+import { writeKept } from './write';
 
 const moveReferences = async <R extends object>(
 	context: Context<R>,
@@ -37,18 +38,10 @@ export const runForward = async <R extends object>(
 	const { store, journal, clock } = context.ports;
 	await guard();
 	await store.close(entry.closedId, entry.keptId);
-	const { record } = await loadRecord(context, entry.keptId);
-	const patch = patchOf(
-		record,
-		writtenFields(entry),
-		entry.before.kept,
-		entry.after,
-	);
-	if (!isNoop(patch)) {
-		await guard();
-		await store.write(entry.keptId, patch);
-	}
+	await writeKept(context, entry, guard, entry.before.kept, entry.after);
 	await moveReferences(context, entry, guard);
+	// Read last: an edit made while the merge ran is there to be sorted.
+	entry.changedDuring = await laterFields(context, entry);
 	entry.status = 'merged';
 	entry.finishedAt = clock.now();
 	await guard();

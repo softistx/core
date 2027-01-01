@@ -22,6 +22,21 @@ describe('memoryPorts', () => {
 		expect(memory.writes()).toBe(1);
 	});
 
+	test('refuses a write of a version that is gone', async () => {
+		const memory = seed();
+		const { store } = memory.ports;
+		const first = await store.load('a');
+		memory.edit('a', (record) => {
+			record.name = 'edited';
+		});
+		const patch = { set: { name: 'z' }, unset: [] };
+		expect(await store.write('a', patch, first?.version)).toBe(false);
+		expect(memory.dump().records['a']?.record.name).toBe('edited');
+		const second = await store.load('a');
+		expect(await store.write('a', patch, second?.version)).toBe(true);
+		expect(await store.write('a', patch, second?.version)).toBe(false);
+	});
+
 	test('a lease is all or nothing', async () => {
 		const { ports } = seed();
 		const now = new Date(0);
