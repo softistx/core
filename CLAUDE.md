@@ -5,13 +5,12 @@ It deliberately holds no guidance of its own.
 
 ## Read AGENTS.md first
 
-**[AGENTS.md](./AGENTS.md) is the single source of truth.** Everything that
-applies to any coding agent working here lives there — the layering and the
-no-cycles rule, why declarations are the hard part of the build, the traps that
-have already cost time (star re-exports below an entry point, requiring a peer
-that is on no registry, the `typescript` peer widened together, the absent `.npmrc`), how
-releasing works, and the table of duplications that are deliberate and must not
-be "cleaned up".
+**[AGENTS.md](./AGENTS.md) is the single source of truth.** Everything that applies to any coding agent
+working here is there, or in the topic files of `docs/agents/` its table names: the layering and the no-cycles
+rule, why declarations are the hard part of the build, the traps that have already cost time (star re-exports
+below an entry point, requiring a peer that is on no registry, the `typescript` peer widened together, the
+absent `.npmrc`), how releasing works, and the table of duplications that are deliberate and must not be
+"cleaned up".
 
 ## Skills
 

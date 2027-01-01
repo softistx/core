@@ -91,7 +91,7 @@ export async function consumerTypechecks(
 	if (broken) {
 		console.error(
 			'\nOur declarations do not type-check in a consumer. A TS2834 or TS2305\n' +
-				'under nodenext is a relative import with no extension. See AGENTS.md.',
+				'under nodenext is a relative import with no extension. See docs/agents/verify-artifacts.md.',
 		);
 	}
 	return !broken;

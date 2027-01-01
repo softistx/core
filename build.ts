@@ -10,7 +10,7 @@
  *   - JavaScript, with `packages: 'external'`. A library must not bundle its
  *     dependencies: mongoose in particular is a singleton whose model registry
  *     breaks the moment two copies exist in one process, and
- *     `@softistx/shared-mongo` re-exports it (see AGENTS.md).
+ *     `@softistx/shared-mongo` re-exports it (see docs/agents/build.md).
  *   - Declarations, with `dts: true`: one `.d.ts` per source file the entry
  *     points reach, type checked first against the package's `tsconfig.json`,
  *     their relative imports given the `.js` Node needs. No `*.spec.ts` is

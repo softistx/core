@@ -110,7 +110,7 @@ export async function browserSubpathsStayClear(
 			`\n${result.exitCode} browser subpath(s) reach a Node ` +
 				'built-in or hono/context-storage through the browser export\n' +
 				'condition. A bundler resolving `browser` would ship that into a ' +
-				'client bundle. See AGENTS.md.',
+				'client bundle. See docs/agents/verify-artifacts.md.',
 		);
 		return false;
 	}
