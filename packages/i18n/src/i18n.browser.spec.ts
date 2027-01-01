@@ -53,7 +53,7 @@ describe('the browser entry point', () => {
 	});
 
 	// Skips gracefully when run before a build — this is the same ordering the
-	// rest of the workspace already depends on (AGENTS.md: "The build must run
+	// rest of the workspace already depends on (docs/agents/build.md: "The build must run
 	// before typecheck and tests"). CI always builds first.
 	const distIndex = new URL('../dist/index.browser.js', import.meta.url);
 	const distExists = (() => {

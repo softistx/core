@@ -6,7 +6,7 @@ import type { TokenPrincipal } from '@softistx/shared';
  * a decoded JWT: `sub`, `uid`, `scope`. `Principal` is the gateway-header
  * shape, and the two survived the merge under different names precisely
  * because they are different models of the caller. See the duplication table
- * in AGENTS.md.
+ * in docs/agents/duplication.md.
  */
 import type { YogaInitialContext } from 'graphql-yoga';
 

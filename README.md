@@ -82,7 +82,7 @@ bun run test         # one process per package, then the scripts/ specs; never b
 ```
 
 To try a change from a consuming repo without publishing, build the package and
-`bun link` it there. See `AGENTS.md` for the loop and its traps.
+`bun link` it there. See `docs/agents/releasing.md` for the loop and its traps.
 
 ## Claude Code plugin
 
