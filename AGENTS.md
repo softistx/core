@@ -13,12 +13,13 @@ registry.
 
 "The consumer monorepo" is this file's name for the one private repository, beside `nxgt-federation`, that consumes these packages. No private application name appears anywhere in this repository, nor an internal name for the set of applications ("the parc", "the estate") (owner, 2026-10-11): use generic wording such as "the consumer monorepo" or "the applications that use these packages". Repository names under `nxgt-*` are fine.
 
-It holds fourteen packages: the nine extracted from the consumer monorepo, the two
+It holds fifteen packages: the nine extracted from the consumer monorepo, the two
 that existed only in `nxgt-federation` — `shared-events`, `shared-graphql` —
 `env`, written here on 2026-09-22 and the first with a `bin`, and `i18n-vue`,
 written here on 2026-09-27 from the Vue layer of nxgt-mail's
 `@nxgt/mail-i18n`, and the first with `.vue` files and a Nuxt module, and `dns`, written here on
-2026-11-02 (a `DnsProvider` interface and a Cloudflare implementation). A
+2026-11-02 (a `DnsProvider` interface and a Cloudflare implementation), and
+`dedupe`, written here for finding records held twice. A
 third from `nxgt-federation`, `datasource-rest`, moved to `softistx/nxgt-http`
 on 2026-09-14, with its history. `openapi-codegen`, written here and published
 from here at 0.1.0, followed it there the same day: its releases from 0.2.0 on
@@ -37,7 +38,7 @@ the owner and how sessions work together are the owner's global rules, in
 ## Layering
 
 ```
-shared-logging   shared-openapi   shared-events   i18n   env   i18n-vue   dns   security   (no internal dependencies)
+shared-logging   shared-openapi   shared-events   i18n   env   i18n-vue   dns   security   dedupe   (no internal dependencies)
 
 package             depends on
 shared-exceptions   i18n
