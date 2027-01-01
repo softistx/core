@@ -2,11 +2,11 @@
 name: use-core
 description: >-
   Wire and use the packages of softistx/core in an application: pick the package
-  by need (DNS records, .env generation, message catalogues, Vue or Nuxt i18n,
+  by need (DNS records, duplicate records, .env generation, message catalogues, Vue or Nuxt i18n,
   the security rules engine, and the shared-* service libraries: errors,
   logging, Mongoose, events, storage, OpenAPI, Hono, GraphQL), respect the
   layering and read what each package ships. This is the index: the packages
-  ship the detail. Use when an app depends on any of @softistx/dns, env, i18n,
+  ship the detail. Use when an app depends on any of @softistx/dns, dedupe, env, i18n,
   i18n-vue, security or shared-*, when it imports one, or when an error mentions
   CustomException, DnsProviderError or a security policy.
 ---
@@ -23,6 +23,7 @@ writing code: they match the installed version. A version released before its
 | Need | Package |
 | --- | --- |
 | Create or update DNS records at a provider (never delete) | `@softistx/dns` |
+| Find records held twice, score a pair, remember dismissed ones | `@softistx/dedupe` |
 | Generate a `.env` from `.env.example` | `@softistx/env` |
 | Message catalogues with ICU formatting | `@softistx/i18n` |
 | The same in Vue or Nuxt | `@softistx/i18n-vue` |
