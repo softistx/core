@@ -4,6 +4,8 @@ A direction, not a commitment. The version a change shipped in is the only numbe
 
 ## Now
 
+- **`@softistx/dedupe`** — find the records an application holds twice (matching, dismissed pairs), merge them with a dry run by default, and undo a merge ([#514](https://github.com/softistx/core/issues/514)).
+
 ## Next
 
 ## Later

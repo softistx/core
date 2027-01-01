@@ -15,6 +15,7 @@ repository is the single copy.
 | `@softistx/shared-logging` | Winston logger, Hono request logging |
 | `@softistx/shared-openapi` | Shared OpenAPI 3.2 components and codegen |
 | `@softistx/dns` | A `DnsProvider` interface and a Cloudflare implementation: find a zone, list, create and update records, no delete |
+| `@softistx/dedupe` | Find records held twice: typo tolerant matching with reasons, blocking keys, dismissed pairs, merge and undo through ports |
 | `@softistx/i18n` | Message catalogues, ICU formatting, `LocaleKey` |
 | `@softistx/i18n-vue` | Checked ICU catalogues, `t` typed in Vue templates, a reactive locale, a Vite plugin and a Nuxt module |
 | `@softistx/shared` | Domain types, the two principal shapes, helpers |
@@ -33,7 +34,7 @@ this table, before importing.
 ## Layering
 
 ```
-shared-logging   shared-openapi   shared-events   i18n   i18n-vue   (no internal dependencies)
+shared-logging   shared-openapi   shared-events   i18n   i18n-vue   dedupe   (no internal dependencies)
 
 package             depends on
 shared-exceptions   i18n

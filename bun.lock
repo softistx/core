@@ -14,6 +14,16 @@
         "typescript": "~6.0.3",
       },
     },
+    "packages/dedupe": {
+      "name": "@softistx/dedupe",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "^1.5.0",
+      },
+      "peerDependencies": {
+        "typescript": "^6.0.3 || ^7.0.0",
+      },
+    },
     "packages/dns": {
       "name": "@softistx/dns",
       "version": "0.2.4",
@@ -802,6 +812,8 @@
     "@sindresorhus/merge-streams": ["@sindresorhus/merge-streams@4.0.0", "", {}, "sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ=="],
 
     "@so-ric/colorspace": ["@so-ric/colorspace@1.1.6", "", { "dependencies": { "color": "^5.0.2", "text-hex": "1.0.x" } }, "sha512-/KiKkpHNOBgkFJwu9sh48LkHSMYGyuTcSFK/qMBdnOAlrRJzRSXAOFB5qwzaVQuDl8wAvHVMkaASQDReTahxuw=="],
+
+    "@softistx/dedupe": ["@softistx/dedupe@workspace:packages/dedupe"],
 
     "@softistx/dns": ["@softistx/dns@workspace:packages/dns"],
 

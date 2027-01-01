@@ -1,0 +1,55 @@
+{
+	"name": "@softistx/dedupe",
+	"version": "0.0.0",
+	"description": "Find the records an application holds twice, merge them and undo: typo tolerant matching with reasons, merge plans, dry runs, resumable steps through ports. No database, no framework.",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"docs",
+		"README.md",
+		"package.json",
+		"LICENSE"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./testing": {
+			"types": "./dist/testing/index.d.ts",
+			"import": "./dist/testing/index.js",
+			"default": "./dist/testing/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/core.git",
+		"directory": "packages/dedupe"
+	},
+	"publishConfig": {
+		"registry": "https://registry.npmjs.org",
+		"access": "public"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"typecheck": "bun check --no-script",
+		"test": "bun test src"
+	},
+	"nxgt": {
+		"entrypoints": [
+			"src/index.ts",
+			"src/testing/index.ts"
+		]
+	},
+	"devDependencies": {
+		"@types/bun": "^1.5.0"
+	},
+	"peerDependencies": {
+		"typescript": "^6.0.3 || ^7.0.0"
+	}
+}
