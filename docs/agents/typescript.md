@@ -2,8 +2,8 @@
 
 ## `typescript` is a peer, 6 or 7, widened together
 
-Every package declares `typescript: ^6.0.3 || ^7.0.0`, and the fourteen
-ranges move together. Two packages arrived from `nxgt-federation` on
+Every package declares `typescript: ^6.0.3 || ^7.0.0`, and every
+package's range moves together. Two packages arrived from `nxgt-federation` on
 `~7.0.2` while the others said `^6.0.3`: two ranges with no version in common,
 so a consumer installing the set got a peer conflict. `scripts/newest-peers.ts`
 fails when the packages disagree on a peer's newest end (`The packages
@@ -55,7 +55,7 @@ to run on it.
 
 **`typecheck` runs `bun check --no-script`** in every package and for
 `scripts/` (since softistx/core#508). On Bun 1.5.0 it reported the same result
-as `tsc --noEmit` on all fourteen packages and the scripts: a clean tree, and
+as `tsc --noEmit` on every package and the scripts: a clean tree, and
 one planted TS2322 each. `--no-script` is needed at the root, where `bun check`
 would run the `check` script (Biome). `bun check` checks with the TypeScript
 Bun embeds, not the workspace's `typescript`, so in the "Newest peers" job the

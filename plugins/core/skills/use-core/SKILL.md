@@ -1,14 +1,10 @@
 ---
 name: use-core
 description: >-
-  Wire and use the packages of softistx/core in an application: pick the package
-  by need (DNS records, duplicate records, .env generation, message catalogues, Vue or Nuxt i18n,
-  the security rules engine, and the shared-* service libraries: errors,
-  logging, Mongoose, events, storage, OpenAPI, Hono, GraphQL), respect the
-  layering and read what each package ships. This is the index: the packages
-  ship the detail. Use when an app depends on any of @softistx/dns, dedupe, env, i18n,
-  i18n-vue, security or shared-*, when it imports one, or when an error mentions
-  CustomException, DnsProviderError or a security policy.
+  Use softistx/core packages: DNS, dedupe, env, i18n, security, shared-*
+  libraries. Use when an app depends on or imports @softistx/dns, dedupe, env,
+  i18n, i18n-vue (Vue/Nuxt), security or shared-*, or on a CustomException,
+  DnsProviderError or security policy error.
 ---
 
 # Using the core packages
