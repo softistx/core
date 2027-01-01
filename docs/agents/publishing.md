@@ -1,13 +1,14 @@
 # Publishing to npmjs
 
-## No registry configuration: every package is on npmjs
+## No install token: every package is on npmjs
 
-There is no `bunfig.toml` and no install token here: every `@softistx/*`
+There is no install token to set here: every `@softistx/*`
 package is a workspace of this repository, and every third-party one
 (`@nxgt/ory-sdk`, `stx-sdk`, ...) is on npmjs. The packages are **public on
 npmjs** (owner, 2026-11-19) and published there only, never to
 npm.softistx.com nor GitHub Packages. Apps install `@softistx` from npmjs
-with no `bunfig.toml` scope entry and no token.
+with no `bunfig.toml` scope entry and no token. The root `bunfig.toml` maps
+`@softistx` to npmjs with `$NPM_SOFTISTX_READ_TOKEN`, which Bun omits when unset.
 
 Publishing runs in CI only: `.github/workflows/publish.yml`, with the org
 secret `NPM_TOKEN`. `scripts/publish.ts` (with `scripts/publish/`) packs each
@@ -61,10 +62,10 @@ to re-run, and it names the two failures that mean something:
 
 **When creating the granular token, select the *scope*, not packages.** Under
 *Packages and scopes* → *Read and write*, choosing "only select packages" and
-searching for `@nxgt/…` finds nothing on a first release — none are published
+searching for `@softistx/…` finds nothing on a first release — none are published
 yet — so the token is issued covering zero packages, and every publish 404s in
 a way that reads like a missing package. Pick **All packages**, or add the
-`@nxgt` **scope** entry.
+`@softistx` **scope** entry.
 
 **Check which token you are actually sending.** `~/.npmrc` and `$NPM_TOKEN` can
 hold different values, one of them stale, and the publish path reads the

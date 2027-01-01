@@ -1,13 +1,10 @@
 ---
 name: core-upgrade-assistant
 description: >-
-  Upgrades an application from one version of the softistx/core packages to
-  another: reads the installed and target versions, collects the CHANGELOG
-  entries in between, lists the migrations that apply to this app, applies them
-  and runs the app's typecheck and the specs it touched. Use when asked to
-  upgrade or bump @softistx/dns, env, i18n, i18n-vue, security or a shared-*
-  package, when a Renovate or Dependabot PR bumps one, or when an app broke
-  after a bump.
+  Upgrades an app between softistx/core package versions and applies CHANGELOG
+  migrations. Use when asked to upgrade or bump @softistx/dns, dedupe, env,
+  i18n, i18n-vue, security or a shared-* package, on a Renovate or Dependabot
+  PR for one, or when an app broke after a bump.
 tools: Read, Grep, Glob, Bash, Write, Edit
 skills:
   - core:use-core

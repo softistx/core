@@ -14,7 +14,7 @@ HttpError: GitHub Actions is not permitted to create or approve pull requests.
 
 Two switches carry that message, both named *Settings → Actions → General →
 Workflow permissions*, and both had to be turned on — the **organisation** one
-on `softistx`, and the **repository** one on `nxgt-core`. Each needs *Read and
+on `softistx`, and the **repository** one on `softistx/core`. Each needs *Read and
 write permissions* as well as the *"Allow GitHub Actions to create and approve
 pull requests"* checkbox: the action pushes the branch before it opens the PR,
 so the checkbox alone is not enough.
