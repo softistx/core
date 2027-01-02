@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/dedupe",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Find the records an application holds twice, merge them and undo: typo tolerant matching with reasons, merge plans, dry runs, resumable steps through ports. No database, no framework.",
 	"license": "MIT",
 	"type": "module",
